@@ -8,7 +8,7 @@ Prioridad por valor y dependencias (el estudiante puede reordenar). Marcar `[x]`
 - [x] `backend/scripts/seed_lavadero.py`: lavadero + administrador inicial (BR-17, BR-19).
 
 ## Fase 1 — Identidad y configuración (bloquea todo lo demás)
-- [ ] SPEC-015 identificación y acceso por Telegram (`/start <lavadero_id>`, `/miid`)
+- [x] SPEC-015 identificación y acceso por Telegram (`/start <lavadero_id>`, `/miid`)
 - [ ] SPEC-009 configuración del establecimiento
 - [ ] SPEC-013 gestión de empleados
 

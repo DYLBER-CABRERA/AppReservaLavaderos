@@ -1,0 +1,98 @@
+"""Adaptadores SQL (SQLAlchemy Core) de los puertos de identidad_acceso."""
+from __future__ import annotations
+
+from typing import Any, Self
+from uuid import UUID
+
+from sqlalchemy import text
+from sqlalchemy.orm import Session, sessionmaker
+
+from src.modules.identidad_acceso.domain.modelo import Membresia, Usuario
+from src.shared.contexto import Rol
+
+
+class UsuarioSql:
+    def __init__(self, s: Session) -> None:
+        self._s = s
+
+    def por_telegram_id(self, telegram_id: int) -> Usuario | None:
+        r = self._s.execute(
+            text("SELECT id, telegram_id, nombre FROM usuario WHERE telegram_id = :t"), {"t": telegram_id}
+        ).first()
+        return Usuario(r.id, r.telegram_id, r.nombre) if r else None
+
+    def obtener_o_crear(self, telegram_id: int, nombre: str) -> Usuario:
+        self._s.execute(
+            text(
+                "INSERT INTO usuario (telegram_id, nombre) VALUES (:t, :n) "
+                "ON CONFLICT (telegram_id) DO NOTHING"
+            ),
+            {"t": telegram_id, "n": nombre},
+        )
+        u = self.por_telegram_id(telegram_id)
+        assert u is not None
+        return u
+
+
+class MembresiaSql:
+    def __init__(self, s: Session) -> None:
+        self._s = s
+
+    @staticmethod
+    def _map(r: Any) -> Membresia:
+        return Membresia(r.id, r.usuario_id, r.lavadero_id, Rol(r.rol), r.activo)
+
+    def obtener(self, usuario_id: UUID, lavadero_id: UUID) -> Membresia | None:
+        r = self._s.execute(
+            text(
+                "SELECT id, usuario_id, lavadero_id, rol, activo FROM membresia "
+                "WHERE usuario_id = :u AND lavadero_id = :l"
+            ),
+            {"u": usuario_id, "l": lavadero_id},
+        ).first()
+        return self._map(r) if r else None
+
+    def obtener_o_crear(self, usuario_id: UUID, lavadero_id: UUID, rol: Rol) -> tuple[Membresia, bool]:
+        r = self._s.execute(
+            text(
+                "INSERT INTO membresia (usuario_id, lavadero_id, rol, activo) VALUES (:u, :l, :r, true) "
+                "ON CONFLICT (usuario_id, lavadero_id) DO NOTHING "
+                "RETURNING id, usuario_id, lavadero_id, rol, activo"
+            ),
+            {"u": usuario_id, "l": lavadero_id, "r": rol.value},
+        ).first()
+        if r:
+            return self._map(r), True
+        existente = self.obtener(usuario_id, lavadero_id)
+        assert existente is not None
+        return existente, False
+
+
+class LavaderoSql:
+    """Lectura minima de `lavadero` (dueno: `configuracion`; sustituir por su application cuando exista)."""
+
+    def __init__(self, s: Session) -> None:
+        self._s = s
+
+    def existe(self, lavadero_id: UUID) -> bool:
+        fila = self._s.execute(text("SELECT 1 FROM lavadero WHERE id = :l"), {"l": lavadero_id}).first()
+        return fila is not None
+
+
+class IdentidadUowSql:
+    def __init__(self, session_factory: sessionmaker[Session]) -> None:
+        self._sf = session_factory
+
+    def __enter__(self) -> Self:
+        self._s = self._sf()
+        self.usuarios = UsuarioSql(self._s)
+        self.membresias = MembresiaSql(self._s)
+        self.lavaderos = LavaderoSql(self._s)
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self._s.rollback()  # no-op si ya hubo commit
+        self._s.close()
+
+    def commit(self) -> None:
+        self._s.commit()

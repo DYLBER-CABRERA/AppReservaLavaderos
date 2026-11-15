@@ -1,0 +1,42 @@
+"""Puertos del modulo identidad_acceso (implementados en infrastructure)."""
+from __future__ import annotations
+
+from typing import Protocol, Self
+from uuid import UUID
+
+from src.modules.identidad_acceso.domain.modelo import Membresia, Usuario
+from src.shared.contexto import Rol
+
+
+class UsuarioRepo(Protocol):
+    def por_telegram_id(self, telegram_id: int) -> Usuario | None: ...
+
+    def obtener_o_crear(self, telegram_id: int, nombre: str) -> Usuario:
+        """Idempotente y seguro ante concurrencia (telegram_id unico)."""
+        ...
+
+
+class MembresiaRepo(Protocol):
+    def obtener(self, usuario_id: UUID, lavadero_id: UUID) -> Membresia | None: ...
+
+    def obtener_o_crear(self, usuario_id: UUID, lavadero_id: UUID, rol: Rol) -> tuple[Membresia, bool]:
+        """Devuelve (membresia, creada). Un rol por usuario por lavadero (DEC-018): si existe, no la toca."""
+        ...
+
+
+class LavaderoLectura(Protocol):
+    def existe(self, lavadero_id: UUID) -> bool: ...
+
+
+class IdentidadUoW(Protocol):
+    """Unidad de trabajo: una transaccion corta."""
+
+    usuarios: UsuarioRepo
+    membresias: MembresiaRepo
+    lavaderos: LavaderoLectura
+
+    def __enter__(self) -> Self: ...
+
+    def __exit__(self, *exc: object) -> None: ...
+
+    def commit(self) -> None: ...

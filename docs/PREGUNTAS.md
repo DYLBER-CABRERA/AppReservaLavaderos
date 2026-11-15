@@ -9,3 +9,10 @@
 - **P0-06 `historial_estado.responsable_membresia_id`** NOT NULL (BR-07); `estado_anterior` nullable (alta de la reserva).
 - **P0-07 Integridad de lavadero entre tablas**: las FK no son compuestas con `lavadero_id`; los casos de uso deben garantizar que servicio/tipo/membresia pertenezcan al mismo lavadero (BR-17).
 - **P0-08 `precio > 0` tambien en `reserva`** (copia de la tarifa, que ya exige > 0).
+
+## SPEC-015 (backend-dev)
+- **P15-01 Lavadero inexistente**: `identidad_acceso` lee la tabla `lavadero` por un puerto propio (`LavaderoLectura`) porque `configuracion.application` aun no existe; sustituir cuando SPEC-009 exponga su API. Un UUID bien formado pero inexistente se trata igual que un enlace invalido (EnlaceInvalido, AC-015-02).
+- **P15-02 Membresia desactivada**: si un empleado desactivado abre el enlace, no se reactiva ni se duplica: se rechaza con SinPerfilEnLavadero (supuesto conservador; la reactivacion es de SPEC-013).
+- **P15-03 Nombre**: se normaliza (espacios colapsados), obligatorio, max 120, sin caracteres de control. `usuario.nombre` es global (un usuario, un nombre): si ya existe por otro lavadero se conserva el primero y el nombre enviado se ignora.
+- **P15-04 `/miid`**: no requiere perfil ni lavadero; devuelve el telegram_id recibido del borde (HU de SPEC-013 "/miid sin perfil").
+- **P15-05 Vinculacion de empleado (DEC-018)**: el cambio de rol cliente->empleado pertenece a SPEC-013; aqui solo se garantiza que `RegistrarCliente` nunca degrada un rol existente.

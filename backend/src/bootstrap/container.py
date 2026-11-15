@@ -7,6 +7,15 @@ from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from src.bootstrap.config import Config, cargar_config
+from src.modules.identidad_acceso.application import (
+    Autorizacion,
+    IdentidadApi,
+    IniciarBot,
+    ObtenerMiId,
+    RegistrarCliente,
+    ResolverContexto,
+)
+from src.modules.identidad_acceso.infrastructure.sql import IdentidadUowSql
 from src.shared.clock import Clock, RelojSistema
 
 
@@ -20,15 +29,31 @@ class Aplicacion:
     engine: Engine
     session_factory: sessionmaker[Session]
     reloj: Clock
+    identidad: IdentidadApi
     # Specs posteriores: casos de uso por modulo (identidad, catalogo, reservas, ...).
+
+
+def componer_identidad(sf: sessionmaker[Session]) -> IdentidadApi:
+    def uow() -> IdentidadUowSql:
+        return IdentidadUowSql(sf)
+
+    return IdentidadApi(
+        iniciar_bot=IniciarBot(uow),
+        registrar_cliente=RegistrarCliente(uow),
+        resolver_contexto=ResolverContexto(uow),
+        obtener_mi_id=ObtenerMiId(),
+        autorizacion=Autorizacion(uow),
+    )
 
 
 def componer(config: Config | None = None, reloj: Clock | None = None) -> Aplicacion:
     config = config or cargar_config()
     engine = crear_engine(config)
+    sf = sessionmaker(engine, expire_on_commit=False)
     return Aplicacion(
         config=config,
         engine=engine,
-        session_factory=sessionmaker(engine, expire_on_commit=False),
+        session_factory=sf,
+        identidad=componer_identidad(sf),
         reloj=reloj or RelojSistema(),
     )
