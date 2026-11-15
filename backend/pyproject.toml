@@ -9,3 +9,12 @@ dev = ["pytest", "pytest-asyncio", "pytest-cov", "import-linter", "ruff", "testc
 pythonpath = ["."]
 testpaths = ["tests"]
 markers = ["concurrency: pruebas de concurrencia (requieren PostgreSQL)", "ac(id): criterio de aceptación que cubre la prueba"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = [".venv"]
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["E501"]

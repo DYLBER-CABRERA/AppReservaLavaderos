@@ -1,5 +1,6 @@
 [importlinter]
 root_package = src
+include_external_packages = True
 
 [importlinter:contract:domain-puro]
 name = El dominio no importa frameworks ni capas externas

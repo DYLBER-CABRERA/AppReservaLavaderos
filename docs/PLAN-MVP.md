@@ -3,9 +3,9 @@
 Prioridad por valor y dependencias (el estudiante puede reordenar). Marcar `[x]` al cerrar con pruebas verdes.
 
 ## Fase 0 — Base
-- [ ] Entorno: `docker compose up -d`, `pip install -e backend[dev]`, migración inicial (Alembic) con el ER de `docs/ARQUITECTURA.md`.
-- [ ] `shared`: `Clock`, errores de dominio, contexto `lavadero_id`, paginación.
-- [ ] `scripts/seed_lavadero.py`: lavadero + administrador inicial (BR-17, BR-19).
+- [x] Entorno: `docker compose up -d`, `pip install -e backend[dev]`, migración inicial (Alembic) con el ER de `docs/ARQUITECTURA.md`.
+- [x] `shared`: `Clock`, errores de dominio, contexto `lavadero_id`, paginación.
+- [x] `backend/scripts/seed_lavadero.py`: lavadero + administrador inicial (BR-17, BR-19).
 
 ## Fase 1 — Identidad y configuración (bloquea todo lo demás)
 - [ ] SPEC-015 identificación y acceso por Telegram (`/start <lavadero_id>`, `/miid`)
