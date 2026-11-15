@@ -1,0 +1,32 @@
+# Plan de implementación del MVP
+
+Prioridad por valor y dependencias (el estudiante puede reordenar). Marcar `[x]` al cerrar con pruebas verdes.
+
+## Fase 0 — Base
+- [ ] Entorno: `docker compose up -d`, `pip install -e backend[dev]`, migración inicial (Alembic) con el ER de `docs/ARQUITECTURA.md`.
+- [ ] `shared`: `Clock`, errores de dominio, contexto `lavadero_id`, paginación.
+- [ ] `scripts/seed_lavadero.py`: lavadero + administrador inicial (BR-17, BR-19).
+
+## Fase 1 — Identidad y configuración (bloquea todo lo demás)
+- [ ] SPEC-015 identificación y acceso por Telegram (`/start <lavadero_id>`, `/miid`)
+- [ ] SPEC-009 configuración del establecimiento
+- [ ] SPEC-013 gestión de empleados
+
+## Fase 2 — Catálogo
+- [ ] SPEC-010 servicios · SPEC-011 tipos de vehículo y tarifas · SPEC-012 duración y puestos
+- [ ] SPEC-001 consulta de servicios y tarifas
+
+## Fase 3 — Núcleo de reservas (el centro de la demo)
+- [ ] SPEC-002 disponibilidad
+- [ ] SPEC-003 creación de reserva (+ prueba de concurrencia del último cupo + idempotencia)
+- [ ] SPEC-004 modificación y cancelación
+
+## Fase 4 — Operación
+- [ ] SPEC-007 agenda y atención · SPEC-008 gestión por el negocio · SPEC-005 notificaciones
+
+## Fase 5 — Consultas y cierre
+- [ ] SPEC-006 historial · SPEC-014 reportes
+- [ ] Manual corto de usuario, plan de pruebas, guion de demo, `docs/evidencia/uso-agentes.md` completo.
+
+## Demo mínima si el tiempo aprieta
+Fases 0–3 + recordatorio simple de SPEC-005. Documentar lo demás como "especificado, no implementado".

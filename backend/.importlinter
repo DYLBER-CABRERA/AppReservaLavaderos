@@ -1,0 +1,32 @@
+[importlinter]
+root_package = src
+
+[importlinter:contract:domain-puro]
+name = El dominio no importa frameworks ni capas externas
+type = forbidden
+source_modules =
+    src.modules.identidad_acceso.domain
+    src.modules.configuracion.domain
+    src.modules.catalogo.domain
+    src.modules.reservas.domain
+    src.modules.atencion.domain
+    src.modules.notificaciones.domain
+    src.modules.consultas.domain
+forbidden_modules =
+    sqlalchemy
+    telegram
+    src.interfaces
+    src.bootstrap
+
+[importlinter:contract:interfaz-no-toca-infra]
+name = Telegram no importa infraestructura de módulos
+type = forbidden
+source_modules = src.interfaces
+forbidden_modules =
+    src.modules.identidad_acceso.infrastructure
+    src.modules.configuracion.infrastructure
+    src.modules.catalogo.infrastructure
+    src.modules.reservas.infrastructure
+    src.modules.atencion.infrastructure
+    src.modules.notificaciones.infrastructure
+    src.modules.consultas.infrastructure

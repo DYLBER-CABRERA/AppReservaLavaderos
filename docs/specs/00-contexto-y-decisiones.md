@@ -1,0 +1,86 @@
+# Contexto y decisiones de ReservaLavadero (transversal a todas las SPEC)
+
+> Generado automáticamente desde `docs/contexto-reservalavadero.md`. Cada SPEC enlaza aquí en lugar de repetirlo.
+
+## Problema
+Los lavaderos de vehículos suelen recibir solicitudes por llamadas o mensajes sin una agenda centralizada. Esto produce cruces de horarios, tiempos de espera, sobrecarga de capacidad y dificultad para organizar el trabajo diario. El cliente no sabe qué horarios hay libres, cuánto cuesta ni cuánto demora el servicio para su tipo de vehículo; el lavadero no tiene un registro confiable de reservas, estados ni historial.
+
+## Solución
+**ReservaLavadero** es un aplicativo, operado desde un **bot de Telegram** y respaldado por un backend, que administra las reservas de servicios de lavado y cuidado de vehículos. Permite:
+- Consultar los servicios del lavadero, con su duración y con su tarifa según el **tipo de vehículo**.
+- Consultar fechas y franjas con disponibilidad real y reservar una de ellas.
+- Reservar (la reserva se confirma automáticamente si hay cupo), modificar y cancelar reservas, con notificaciones (confirmación, recordatorios y avisos de cambio o cancelación).
+- Que el personal consulte la agenda del día y actualice el estado del servicio hasta finalizarlo.
+- Que el administrador configure servicios, tarifas, duración, horarios, capacidad, empleados y reglas de reserva, y consulte reportes.
+
+Cada lavadero opera de forma independiente y sus datos están separados de los de otros establecimientos.
+
+## Roles
+> **Nota:** son los tres roles definidos en la asignación. **No existe** rol de super-administrador de plataforma (DEC-005); los lavaderos se crean con datos iniciales (script de carga).
+
+| Rol | Descripción | Puede | No puede |
+|-----|-------------|-------|----------|
+| **Cliente** | Persona que solicita servicios para su vehículo. Se identifica mediante su cuenta de Telegram. | Consultar servicios, tarifas y disponibilidad; seleccionar tipo de vehículo; solicitar, modificar y cancelar **sus** reservas; recibir notificaciones; consultar **su** historial. | Ver o modificar reservas de otros clientes; cambiar configuración, precios o estados de atención. |
+| **Empleado u operario** | Personal del lavadero que atiende los vehículos. | Consultar la agenda del lavadero; ver el detalle de las reservas; actualizar el estado de los servicios que atiende. | Crear reservas, confirmar, modificar o cancelar reservas; crear, editar o eliminar servicios, tarifas, horarios, capacidad o empleados; ver reportes. |
+| **Administrador del lavadero** | Responsable del establecimiento. | Configurar datos del lavadero, servicios, tipos de vehículo, tarifas, duración, horarios, capacidad, reglas de reserva y empleados (vincularlos o desactivarlos por su ID de Telegram); gestionar (modificar, cancelar) reservas confirmadas, sin el límite de 2 h (BR-18); la confirmación es automática (BR-12); consultar reportes. | Acceder a datos de otro lavadero. |
+
+## Reglas de negocio
+- **BR-01:** Cada cliente solo puede ver, modificar y cancelar sus propias reservas y su propio historial.
+- **BR-02:** La disponibilidad se calcula considerando **simultáneamente** la duración del servicio y la capacidad real del lavadero. No basta con que una hora esté libre: el sistema impide reservas que se superpongan o excedan los recursos disponibles.
+- **BR-03:** Una reserva exige tipo de vehículo, servicio, fecha y franja; la tarifa se deriva del par servicio + tipo de vehículo y la duración del servicio. Desactivar un servicio o tipo de vehículo con reservas futuras no las cancela: se atienden normalmente y deja de ofrecerse para nuevas reservas (DEC-016).
+- **BR-04:** Solo el administrador configura datos del lavadero, servicios, tarifas, duración, horarios, capacidad, reglas de reserva y empleados.
+- **BR-05:** El empleado solo consulta la agenda y el detalle de las reservas y actualiza el estado de los servicios que atiende; no crea ni modifica reservas, no ve reportes y no modifica configuración, tarifas ni reglas. Su rol es fijo: no hay permisos granulares. Cualquier empleado activo del lavadero puede cambiar el estado de cualquier reserva de ese lavadero (no hay asignación por empleado). Una reserva confirmada que no se atiende permanece confirmada; "no se presentó" queda fuera de alcance.
+- **BR-06:** Toda operación verifica en el backend el usuario, su rol y el lavadero al que pertenece. La información de cada lavadero está separada de la de los demás.
+- **BR-07:** Cada reserva registra fechas, estado y responsable de cada cambio (trazabilidad).
+- **BR-08:** Las operaciones importantes (reservar, modificar, cancelar) piden confirmación explícita al usuario antes de ejecutarse y muestran mensajes claros de resultado o error.
+- **BR-09:** Modificar o cancelar una reserva libera el espacio ocupado y notifica a las partes afectadas.
+- **BR-10:** El sistema previene reservas duplicadas o inconsistentes (misma reserva enviada dos veces, dos reservas sobre el mismo cupo).
+- **BR-11:** Telegram es la interfaz principal; ningún control crítico se confía solo a la interfaz del bot.
+- **BR-12:** La reserva se **confirma automáticamente** si hay cupo en toda la duración del servicio; no existe confirmación manual. El administrador puede modificarla o cancelarla después.
+- **BR-13:** Estados de la reserva: **confirmada, en atención, finalizada, cancelada**. Transiciones permitidas: confirmada → en atención → finalizada, y confirmada → cancelada. No existe el estado "pendiente".
+- **BR-14:** Reglas de anticipación por defecto, configurables por el administrador: reservar con mínimo 2 horas y máximo 30 días de anticipación; modificar o cancelar con 2 horas o más de antelación a la cita (el límite es inclusivo). La ventana de anticipación se valida al crear y al modificar (sobre la nueva fecha).
+- **BR-15:** Los recordatorios se envían por defecto 24 horas y 1 hora antes de la cita (configurable) y se reprograman o anulan si la reserva cambia o se cancela.
+- **BR-16:** La franja base es de 30 minutos. Un servicio ocupa `ceil(duración/30)` franjas consecutivas; la reserva es válida solo si en cada franja ocupada las reservas activas son menos que los puestos disponibles.
+- **BR-17:** No hay rol de super-administrador de plataforma: solo existen cliente, empleado y administrador del lavadero. Todos los datos llevan el identificador del lavadero para mantenerlos separados.
+- **BR-18:** El administrador puede modificar o cancelar reservas **confirmadas** sin el límite de 2 h (gestión de imprevistos). Modificar exige cupo (BR-16); siempre se notifica al cliente y se registra el responsable (BR-07). No puede modificar ni cancelar reservas en atención, finalizadas o canceladas (BR-13). Al modificar puede elegir cualquier fecha **futura** dentro del horario de atención y con cupo, sin el límite de 2 h ni el de 30 días (DEC-019).
+- **BR-19:** Hay un solo bot. El cliente se asocia a un lavadero al iniciar el bot con un enlace de inicio que lleva el identificador del lavadero. El administrador inicial se carga por script; los empleados los vincula el administrador por su ID de Telegram, que el empleado obtiene con el comando `/miid`. Un usuario tiene un solo rol por lavadero; un cliente puede tener perfil en varios lavaderos (abrir otro enlace crea un perfil nuevo en ese lavadero). Vincular como empleado a quien ya es cliente de ese lavadero le cambia el rol y conserva su historial (DEC-018).
+- **BR-20:** La agenda del empleado muestra las reservas confirmadas y en atención del día.
+- **BR-21:** Las listas largas (historial, agenda, reportes) se paginan para respetar el límite de 4096 caracteres de un mensaje de Telegram.
+- **BR-22:** Una reserva debe terminar a la hora de cierre o antes: solo se ofrecen inicios cuyas `ceil(duración/30)` franjas caen dentro del horario de atención del día.
+- **BR-23:** La capacidad es un único número de puestos por lavadero, igual en todas las franjas. Reducirla no cancela reservas existentes: aplica a las nuevas reservas y se advierte al administrador de las franjas que quedan en sobrecupo.
+- **BR-24:** Un par servicio + tipo de vehículo sin tarifa definida no se puede reservar.
+
+## Decisiones tomadas
+
+| ID | Decisión | Se refleja en |
+|----|----------|---------------|
+| DEC-001 | La reserva se confirma automáticamente si hay cupo; el administrador puede modificarla o cancelarla después. | BR-12 |
+| DEC-002 | Estados: confirmada, en atención, finalizada, cancelada; sin "pendiente". | BR-13 |
+| DEC-003 | Reservar con mínimo 2 h y máximo 30 días de anticipación; modificar o cancelar con 2 h o más de antelación; configurable. | BR-14 |
+| DEC-004 | Recordatorios 24 h y 1 h antes de la cita, configurables. | BR-15 |
+| DEC-005 | Sin super-administrador; los lavaderos se crean con datos iniciales; todo dato lleva el identificador del lavadero. | BR-17 |
+| DEC-006 | Franja base de 30 min; un servicio ocupa `ceil(duración/30)` franjas; válido si las reservas activas son menos que los puestos en cada franja. | BR-16 |
+| DEC-007 | El empleado solo consulta agenda y detalle y actualiza estados; no ve reportes ni crea reservas presenciales (mejora opcional futura). | BR-05 |
+| DEC-008 | La **duración** depende solo del servicio; la **tarifa** depende del par servicio + tipo de vehículo. | BR-03 |
+| DEC-009 | El administrador puede modificar o cancelar reservas **confirmadas** sin el límite de 2 h (gestión de imprevistos); modificar exige cupo (BR-16); siempre notifica al cliente y registra el responsable (BR-07). No puede tocar reservas en atención, finalizadas o canceladas (BR-13). | BR-18 |
+| DEC-010 | Un solo bot. El cliente se asocia a un lavadero al iniciar el bot con un **enlace de inicio** que lleva el identificador del lavadero. El administrador inicial se carga por script; los empleados los vincula el administrador por su ID de Telegram. No hay permisos granulares: el rol empleado es fijo (BR-05). | BR-19 |
+| DEC-011 | La ventana de anticipación (mín. 2 h, máx. 30 días) se valida **al crear** y **al modificar** (sobre la nueva fecha). El límite de 2 h es **inclusivo**: se permite modificar o cancelar con 2 h o más. | BR-14 |
+| DEC-012 | La agenda del empleado muestra las reservas **confirmadas y en atención** del día. | BR-20 |
+| DEC-013 | Las listas largas (historial, agenda, reportes) se paginan por el límite de 4096 caracteres de un mensaje de Telegram. | BR-21 |
+| DEC-014 | Una reserva debe **terminar a la hora de cierre o antes**: solo se ofrecen inicios cuyas `ceil(duración/30)` franjas caen dentro del horario de atención del día. | BR-22 |
+| DEC-015 | La capacidad es **un único número de puestos por lavadero**, igual en todas las franjas. Reducirla **no cancela** reservas existentes: aplica a nuevas reservas y el administrador recibe una advertencia con las franjas que quedan en sobrecupo. | BR-23 |
+| DEC-016 | Desactivar un servicio o tipo de vehículo con reservas futuras **no las cancela**: se atienden normalmente y deja de ofrecerse para nuevas. Un par servicio + tipo **sin tarifa no se puede reservar**. | BR-03, BR-24 |
+| DEC-017 | Cualquier **empleado activo** del lavadero puede cambiar el estado de cualquier reserva de ese lavadero (no hay asignación por empleado). Una reserva confirmada que no se atiende permanece confirmada; "no se presentó" queda fuera de alcance. | BR-05 |
+| DEC-018 | Un usuario tiene **un solo rol por lavadero**. Un cliente puede tener perfil en varios lavaderos (abrir otro enlace crea un perfil nuevo en ese lavadero). Vincular como empleado a quien ya es cliente de ese lavadero le cambia el rol y conserva su historial. El empleado obtiene su ID con el comando `/miid`. | BR-19 |
+| DEC-019 | Al modificar, el administrador puede elegir cualquier fecha **futura** dentro del horario y con cupo (sin el límite de 2 h ni el de 30 días). | BR-18 |
+
+## Requisitos no funcionales transversales
+
+| ID | Categoría | Requisito verificable | Aplica a |
+|----|-----------|----------------------|----------|
+| RNF-01 | Seguridad | Los datos viajan cifrados (HTTPS/TLS 1.2+); cada operación valida usuario, rol y lavadero en el backend; no se registran credenciales ni datos personales en logs | Todas las SPEC |
+| RNF-02 | Integridad | Dos solicitudes concurrentes sobre el mismo cupo nunca producen reservas superpuestas ni exceden la capacidad (bloqueo o control de concurrencia) | SPEC-002, 003, 004 y 008 (fila completa en cada una) |
+| RNF-03 | Compatibilidad | La interacción funciona en el cliente de Telegram móvil y de escritorio sin instalar otra aplicación | Todas las SPEC |
+| RNF-04 | Privacidad | Los datos personales del cliente (nombre, vehículo, historial) solo son accesibles al propio cliente y al personal autorizado de ese lavadero | Todas las SPEC |
+| RNF-05 | Carga de referencia | Los valores de rendimiento se miden con 50 usuarios concurrentes por lavadero y 1 000 reservas en la base de datos | Todas las SPEC |
+| RNF-06 | Disponibilidad | El servicio está disponible al menos el 99.5 % del tiempo (ventana mensual); la SPEC de reportes tiene su propio valor | Todas las SPEC salvo la de reportes (SPEC-014, valor propio) |

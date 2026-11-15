@@ -1,0 +1,17 @@
+Metadata-Version: 2.4
+Name: reservalavadero
+Version: 0.1.0
+Requires-Python: >=3.12
+Requires-Dist: python-telegram-bot>=21
+Requires-Dist: sqlalchemy>=2.0
+Requires-Dist: alembic
+Requires-Dist: psycopg[binary]>=3.1
+Requires-Dist: pydantic>=2
+Requires-Dist: pydantic-settings
+Provides-Extra: dev
+Requires-Dist: pytest; extra == "dev"
+Requires-Dist: pytest-asyncio; extra == "dev"
+Requires-Dist: pytest-cov; extra == "dev"
+Requires-Dist: import-linter; extra == "dev"
+Requires-Dist: ruff; extra == "dev"
+Requires-Dist: testcontainers[postgres]; extra == "dev"

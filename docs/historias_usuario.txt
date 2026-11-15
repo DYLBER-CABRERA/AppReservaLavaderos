@@ -1,0 +1,151 @@
+## CLIENTE
+HU-C01: Como cliente, quiero consultar el catálogo de servicios del lavadero con su descripción, para conocer las opciones de cuidado disponibles.
+  Flujo normal: el cliente solicita la lista de servicios -> el sistema muestra el catálogo con nombres y descripciones
+  Flujo alternativo: el lavadero no tiene servicios activos -> el sistema informa que no hay servicios disponibles en este momento
+  Flujo de excepción: error de conexión con el backend -> el sistema informa el fallo y permite reintentar
+  CA-1: Dado el cliente solicita el catálogo, cuando el sistema procesa la petición, entonces se despliega la lista de servicios con sus descripciones.
+HU-C02: Como cliente, quiero ver la duración de un servicio y su precio según el tipo de vehículo, para evaluar el costo y tiempo del servicio.
+  Flujo normal: el cliente selecciona un servicio -> el cliente indica el tipo de vehículo -> el sistema muestra la duración y el precio calculado
+  Flujo alternativo: el par servicio y tipo de vehículo no tiene tarifa definida -> el sistema indica que el servicio no está disponible para ese vehículo
+  Flujo de excepción: error de comunicación con el backend -> el sistema notifica el error y solicita reintentar
+  CA-1: Dado el cliente selecciona un servicio y tipo de vehículo con tarifa, cuando el sistema consulta la configuración, entonces se muestra la duración y el precio correspondiente.
+  CA-2: Dado el par servicio y tipo de vehículo no tiene tarifa, cuando el cliente intenta consultar, entonces el sistema informa que no es posible realizar la reserva.
+HU-C03: Como cliente, quiero consultar fechas y franjas horarias disponibles para un servicio, para elegir un horario conveniente.
+  Flujo normal: el cliente selecciona un servicio -> el sistema muestra las fechas y franjas con disponibilidad real
+  Flujo alternativo: no hay disponibilidad para el servicio seleccionado -> el sistema informa la falta de cupos y sugiere otras fechas
+  Flujo de excepción: error al consultar disponibilidad en el backend -> el sistema informa el error y permite reintentar
+  CA-1: Dado el cliente consulta disponibilidad para un servicio, cuando el sistema calcula los cupos, entonces se muestran solo los inicios donde en cada una de las ceil(duración/30) franjas ocupadas las reservas activas son menos que los puestos y la reserva termina a la hora de cierre o antes.
+  CA-2: Dado no hay ningún inicio con cupo en la fecha consultada, cuando el cliente consulta, entonces se informa la falta de cupos y se sugieren otras fechas.
+HU-C04: Como cliente, quiero solicitar una reserva eligiendo tipo de vehículo, servicio, fecha y franja, validando que la fecha esté entre 2 horas y 30 días de anticipación, y agregando observaciones opcionales, para asegurar mi cupo en el lavadero.
+  Flujo normal: el cliente selecciona vehículo, servicio, fecha y franja -> el cliente confirma los datos -> el sistema registra la reserva confirmada
+  Flujo alternativo: la fecha está fuera del rango de 2 horas a 30 días -> el sistema rechaza la reserva y pide una fecha válida
+  Flujo alternativo (2): el cliente envía la misma solicitud dos veces -> el sistema ignora la segunda solicitud y mantiene una sola reserva
+  Flujo de excepción: el cupo se ocupa por otro cliente antes de confirmar -> el sistema informa que la franja ya no está disponible
+  CA-1: Dado la solicitud es válida y hay cupo, cuando el cliente confirma la reserva, entonces la reserva queda confirmada automáticamente.
+  CA-2: Dado el cliente envía la misma solicitud dos veces, cuando el sistema procesa el segundo envío, entonces se crea una sola reserva (BR-10).
+  CA-3: Dado el cupo se ocupa antes de confirmar, cuando el cliente intenta reservar, entonces se rechaza y se ofrecen otras franjas.
+  CA-4: Dado la fecha está fuera de 2 horas a 30 días, cuando el cliente intenta reservar, entonces se rechaza la solicitud.
+  CA-5: Dado el par servicio y tipo de vehículo no tiene tarifa, cuando el cliente intenta reservar, entonces se impide la reserva.
+HU-C05: Como cliente, quiero modificar la fecha u hora de una reserva existente, para ajustar mi cita a un nuevo horario.
+  Flujo normal: el cliente selecciona su reserva -> el cliente elige la nueva fecha y franja -> el sistema confirma el cambio
+  Flujo alternativo: faltan menos de 2 horas para la cita original -> el sistema impide la modificación
+  Flujo de excepción: error de comunicación con el backend -> el sistema informa el error y mantiene la reserva original
+  CA-1: Dado la reserva está confirmada y faltan 2 horas o más, cuando el cliente modifica la fecha, entonces se actualiza la reserva y se notifica.
+  CA-2: Dado la reserva está en estado en atención o finalizada, cuando el cliente intenta modificar, entonces se impide la acción.
+  CA-3: Dado la nueva fecha no tiene cupo, cuando el cliente intenta modificar, entonces se mantiene la reserva original.
+  CA-4: Dado faltan menos de 2 horas para la cita original, cuando el cliente intenta modificar, entonces se rechaza la modificación; con exactamente 2 horas se permite (límite inclusivo).
+  CA-5: Dado la nueva fecha está fuera de la ventana de 2 horas a 30 días, cuando el cliente intenta modificar, entonces se rechaza la modificación.
+HU-C06: Como cliente, quiero cancelar una reserva, para liberar el cupo si no puedo asistir.
+  Flujo normal: el cliente selecciona su reserva -> el cliente solicita la cancelación -> el sistema confirma la cancelación
+  Flujo alternativo: faltan menos de 2 horas para la cita -> el sistema impide la cancelación
+  Flujo de excepción: error de comunicación con el backend -> el sistema informa el error y no altera la reserva
+  CA-1: Dado la reserva está confirmada y faltan 2 horas o más, cuando el cliente cancela, entonces se libera el espacio y se notifica.
+  CA-2: Dado la reserva está en estado en atención o finalizada, cuando el cliente intenta cancelar, entonces se impide la acción.
+  CA-3: Dado faltan menos de 2 horas para la cita, cuando el cliente intenta cancelar, entonces se rechaza la cancelación; con exactamente 2 horas se permite (límite inclusivo).
+HU-C07: Como cliente, quiero recibir por Telegram la confirmación, los recordatorios y los avisos de cambio o cancelación de la reserva, para estar informado sobre el estado de mi cita.
+  Flujo normal: el sistema envía una notificación por Telegram -> el cliente recibe el mensaje
+  Flujo alternativo: el cliente ha bloqueado el bot -> el sistema registra el fallo de envío
+  Flujo de excepción: error en la API de Telegram -> el sistema reintenta el envío más tarde
+  CA-1: Dado el cliente crea una reserva, cuando se confirma la reserva, entonces el cliente recibe un aviso de confirmación.
+  CA-2: Dado la reserva está confirmada, cuando faltan 24 horas o 1 hora para la cita, entonces el cliente recibe un recordatorio.
+  CA-3: Dado la reserva es modificada o cancelada, cuando se ejecuta el cambio, entonces el cliente recibe un aviso de cambio o cancelación.
+  CA-4: Dado la reserva se modifica o se cancela, cuando existen recordatorios pendientes, entonces se reprograman (modificación) o se anulan (cancelación).
+HU-C08: Como cliente, quiero consultar el historial de sus reservas y servicios realizados, para revisar mis servicios pasados.
+  Flujo normal: el cliente solicita el historial -> el sistema muestra la lista paginada
+  Flujo alternativo: el cliente no tiene reservas previas -> el sistema informa que no hay historial
+  Flujo de excepción: error al recuperar el historial -> el sistema informa el error y permite reintentar
+  CA-1: Dado el cliente solicita su historial, cuando la lista es larga, entonces se muestra paginada para respetar el límite de caracteres.
+  CA-2: Dado el cliente solicita su historial, cuando el sistema lo consulta, entonces se muestran únicamente sus propias reservas y nunca las de otro cliente.
+HU-C09: Como cliente, quiero identificarme y registrarme con mi cuenta de Telegram para acceder a mis reservas, para tener acceso seguro a mis datos.
+  Flujo normal: el cliente inicia el bot con el enlace del lavadero -> el sistema registra al cliente con su ID de Telegram
+  Flujo alternativo: el usuario ya está registrado en ese lavadero -> el sistema reconoce al usuario y muestra su menú
+  Flujo de excepción: el backend no responde al registro -> el sistema informa el error y permite reintentar
+  CA-1: Dado el usuario inicia el bot, cuando se registra, entonces se solicita el nombre y se asocia el ID de Telegram.
+  CA-2: Dado el enlace no tiene un lavadero válido, cuando el usuario inicia, entonces se solicita el uso del enlace correcto del lavadero.
+  CA-3: Dado el usuario ya está registrado en ese lavadero, cuando inicia el bot, entonces se reconoce y no se duplica su perfil.
+  CA-4: Dado un usuario sin perfil ni rol en el lavadero, cuando intenta operar, entonces el backend lo rechaza y se le indica el enlace del lavadero.
+## EMPLEADO
+HU-E01: Como empleado, quiero consultar la agenda de reservas del día, para organizar mi trabajo diario.
+  Flujo normal: el empleado solicita la agenda -> el sistema muestra las reservas confirmadas y en atención
+  Flujo alternativo: no hay reservas para el día -> el sistema informa que no hay actividad
+  Flujo de excepción: error al consultar la base de datos -> el sistema informa el error y permite reintentar
+  CA-1: Dado el empleado solicita la agenda, cuando existen reservas confirmadas o en atención, entonces se muestran listadas y paginadas.
+HU-E02: Como empleado, quiero ver el detalle de una reserva (cliente, vehículo, servicio y observaciones), para conocer los requerimientos del servicio.
+  Flujo normal: el empleado selecciona una reserva de la agenda -> el sistema muestra el detalle completo
+  Flujo alternativo: la reserva fue cancelada -> el sistema informa que la reserva ya no está activa
+  Flujo de excepción: error al obtener el detalle -> el sistema informa el error y permite reintentar
+  CA-1: Dado el empleado selecciona una reserva, cuando se consulta el detalle, entonces se visualizan los datos del cliente, vehículo y servicio.
+HU-E03: Como empleado, quiero actualizar el estado del servicio que está atendiendo hasta finalizarlo, para mantener el registro actualizado.
+  Flujo normal: el empleado selecciona una reserva -> el empleado cambia el estado a en atención o finalizada -> el sistema actualiza el estado
+  Flujo alternativo: el empleado intenta una transición no permitida -> el sistema rechaza el cambio
+  Flujo de excepción: error al actualizar el estado en el backend -> el sistema informa el error y no modifica el estado
+  CA-1: Dado la reserva está confirmada, cuando el empleado cambia a en atención, entonces se registra la fecha y el responsable.
+  CA-2: Dado la reserva está en atención, cuando el empleado cambia a finalizada, entonces se registra la fecha y el responsable.
+  CA-3: Dado el empleado intenta cambiar de confirmada a finalizada, cuando se solicita la acción, entonces el sistema rechaza el cambio.
+  CA-4: Dado un empleado desactivado o de otro lavadero, cuando intenta cambiar un estado, entonces el backend deniega el acceso.
+## ADMINISTRADOR
+HU-A01: Como administrador, quiero configurar los datos del establecimiento, los días y los horarios de atención, para definir la operatividad del lavadero.
+  Flujo normal: el administrador ingresa los datos y horarios -> el sistema guarda la configuración
+  Flujo alternativo: el horario de cierre es anterior al de apertura -> el sistema rechaza la configuración
+  Flujo de excepción: error al guardar la configuración -> el sistema informa el error y permite reintentar
+  CA-1: Dado el administrador configura el horario, cuando el cierre es menor o igual a la apertura, entonces se rechaza la configuración.
+  CA-2: Dado el administrador guarda la configuración, cuando faltan datos obligatorios, entonces se rechaza la configuración.
+HU-A02: Como administrador, quiero gestionar el catálogo de servicios (crear, editar, desactivar), para mantener la oferta actualizada.
+  Flujo normal: el administrador selecciona un servicio -> el administrador realiza el cambio -> el sistema guarda la actualización
+  Flujo alternativo: el servicio tiene reservas futuras -> el sistema desactiva el servicio para nuevas reservas pero mantiene las existentes
+  Flujo de excepción: error al guardar el servicio -> el sistema informa el error y permite reintentar
+  CA-1: Dado el servicio tiene reservas futuras, cuando se desactiva, entonces se mantiene el servicio para las reservas actuales y se oculta para nuevas.
+HU-A03: Como administrador, quiero gestionar los tipos de vehículo (crear, editar, desactivar), para adaptar el sistema a mi flota.
+  Flujo normal: el administrador gestiona el tipo de vehículo -> el sistema guarda los cambios
+  Flujo alternativo: el tipo de vehículo tiene reservas futuras -> el sistema avisa y permite desactivar sin afectar las reservas
+  Flujo de excepción: error al guardar el tipo de vehículo -> el sistema informa el error y permite reintentar
+  CA-1: Dado el tipo de vehículo tiene reservas futuras, cuando se desactiva, entonces se permite la desactivación sin afectar reservas confirmadas.
+HU-A04: Como administrador, quiero definir las tarifas por tipo de vehículo y servicio, para establecer los precios del negocio.
+  Flujo normal: el administrador asigna la tarifa -> el sistema guarda la relación
+  Flujo alternativo: la tarifa es inválida (negativa, cero o no numérica) -> el sistema rechaza el valor
+  Flujo de excepción: error al guardar la tarifa -> el sistema informa el error y permite reintentar
+  CA-1: Dado el administrador asigna una tarifa positiva a un par servicio y tipo de vehículo, cuando guarda, entonces se registra la tarifa del par.
+  CA-2: Dado el administrador ingresa una tarifa negativa, cero o no numérica, cuando guarda, entonces se rechaza el valor.
+HU-A05: Como administrador, quiero definir la duración estimada de cada servicio, para gestionar la capacidad de atención.
+  Flujo normal: el administrador ingresa la duración -> el sistema guarda el valor
+  Flujo alternativo: la duración no es múltiplo de 30 -> el sistema guarda los minutos indicados y la reserva ocupa ceil(duración/30) franjas
+  Flujo de excepción: error al guardar la duración -> el sistema informa el error y permite reintentar
+  CA-1: Dado el administrador define la duración, cuando es un entero positivo, entonces se guarda y se usa para el cálculo de franjas.
+  CA-2: Dado el administrador ingresa una duración cero o negativa, cuando guarda, entonces se rechaza el valor.
+HU-A06: Como administrador, quiero configurar el número de puestos del lavadero, para ajustar la capacidad operativa.
+  Flujo normal: el administrador ingresa el número de puestos -> el sistema actualiza la capacidad
+  Flujo alternativo: la capacidad es reducida con reservas existentes -> el sistema advierte sobre el sobrecupo
+  Flujo de excepción: error al guardar la capacidad -> el sistema informa el error y permite reintentar
+  CA-1: Dado el administrador reduce la capacidad, cuando existen reservas futuras, entonces se advierte de las franjas en sobrecupo sin cancelar reservas.
+  CA-2: Dado el administrador ingresa una capacidad cero, negativa o no entera, cuando guarda, entonces se rechaza y se pide un valor positivo.
+HU-A07: Como administrador, quiero configurar las reglas de reserva y los recordatorios (anticipación, límites para modificar o cancelar y horas de aviso), para controlar la gestión de citas.
+  Flujo normal: el administrador configura los parámetros -> el sistema guarda las reglas
+  Flujo alternativo: el mínimo de anticipación es mayor al máximo -> el sistema rechaza la configuración
+  Flujo de excepción: error al guardar las reglas -> el sistema informa el error y permite reintentar
+  CA-1: Dado el administrador configura reglas, cuando el mínimo es mayor al máximo, entonces se rechaza la configuración.
+  CA-2: Dado el administrador configura reglas, cuando hay valores no positivos o un recordatorio posterior a la cita, entonces se rechaza la configuración.
+HU-A08: Como administrador, quiero modificar o cancelar reservas de la agenda del lavadero, para gestionar imprevistos.
+  Flujo normal: el administrador selecciona una reserva -> el administrador modifica o cancela -> el sistema actualiza y notifica al cliente
+  Flujo alternativo: la reserva está en atención o finalizada -> el sistema impide la modificación o cancelación
+  Flujo de excepción: error al procesar la reserva -> el sistema informa el error y no altera la reserva
+  CA-1: Dado la reserva está confirmada, cuando el administrador cancela, entonces se libera el cupo, se notifica al cliente y se registra el responsable.
+  CA-2: Dado la reserva está confirmada, cuando el administrador modifica, entonces se actualiza la reserva, se notifica y se registra el responsable.
+  CA-3: Dado la reserva está en atención, cuando el administrador intenta modificar, entonces se impide la acción.
+  CA-4: Dado la nueva franja no tiene cupo, cuando el administrador modifica, entonces se mantiene la reserva original.
+  CA-5: Dado la reserva está finalizada o cancelada, cuando el administrador intenta modificarla o cancelarla, entonces se impide la acción.
+  CA-6: Dado la nueva fecha ya pasó, cuando el administrador modifica, entonces se rechaza la modificación.
+HU-A09: Como administrador, quiero vincular o desactivar empleados del lavadero por su ID de Telegram (el empleado lo obtiene con /miid), para gestionar el personal autorizado.
+  Flujo normal: el administrador ingresa el ID del empleado -> el sistema vincula al usuario como empleado
+  Flujo alternativo: el usuario ya es empleado -> el sistema informa que ya está vinculado
+  Flujo de excepción: error al vincular -> el sistema informa el error y permite reintentar
+  CA-1: Dado el usuario es cliente del lavadero, cuando se vincula como empleado, entonces se cambia su rol y se conserva su historial.
+  CA-2: Dado un empleado vinculado, cuando el administrador lo desactiva, entonces pierde el acceso de inmediato.
+  CA-3: Dado el ID ya está vinculado como empleado, cuando el administrador intenta vincularlo, entonces se informa sin duplicar.
+  CA-4: Dado un usuario sin perfil, cuando ejecuta /miid, entonces el bot le muestra su ID de Telegram.
+HU-A10: Como administrador, quiero consultar reportes: reservas por periodo, servicios más solicitados, ocupación y cancelaciones, para tomar decisiones basadas en datos.
+  Flujo normal: el administrador selecciona el tipo de reporte y periodo -> el sistema genera y muestra el reporte
+  Flujo alternativo: el periodo es inválido -> el sistema solicita un rango de fechas correcto
+  Flujo de excepción: error al generar el reporte -> el sistema informa el error y permite reintentar
+  CA-1: Dado el administrador solicita un reporte, cuando la lista es larga, entonces se muestra paginada para respetar el límite de caracteres.
+  CA-2: Dado el administrador indica un periodo cuyo fin es anterior al inicio, cuando solicita el reporte, entonces se pide corregir las fechas.
+  CA-3: Dado el administrador solicita un reporte, cuando se genera, entonces incluye reservas por periodo, servicios más solicitados, ocupación y cancelaciones.

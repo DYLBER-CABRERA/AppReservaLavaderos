@@ -1,0 +1,11 @@
+[project]
+name = "reservalavadero"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["python-telegram-bot>=21", "sqlalchemy>=2.0", "alembic", "psycopg[binary]>=3.1", "pydantic>=2", "pydantic-settings"]
+[project.optional-dependencies]
+dev = ["pytest", "pytest-asyncio", "pytest-cov", "import-linter", "ruff", "testcontainers[postgres]"]
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+markers = ["concurrency: pruebas de concurrencia (requieren PostgreSQL)", "ac(id): criterio de aceptación que cubre la prueba"]
