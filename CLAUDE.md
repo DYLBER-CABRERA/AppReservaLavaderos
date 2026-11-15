@@ -35,3 +35,12 @@ Orden recomendado: ver `docs/PLAN-MVP.md`. Cada agente trabaja **una SPEC a la v
 - Cada prueba lleva `@pytest.mark.ac("AC-003-01")`; cada AC de una SPEC aprobada debe tener ≥1 prueba.
 - Commits: `feat(spec-003): …`. Nunca commitear tokens (`.env`).
 - Evidencia de IA: al cerrar cada SPEC, el agente agrega una entrada en `docs/evidencia/uso-agentes.md` (agente, tarea, contexto, resultado, validación del estudiante).
+
+## Integridad entre lavaderos (P0-07)
+Las FK no son compuestas: cada caso de uso que reciba ids de servicio, tipo de vehículo,
+membresía o reserva debe verificar que pertenecen al `lavadero_id` del contexto, y devolver
+"no encontrado" si no. qa-engineer incluye en cada SPEC una prueba "otro lavadero": un usuario
+de A no ve ni modifica datos de B.
+## Valores de estado
+`reserva.estado` se guarda como confirmada | en atencion | finalizada | cancelada. Definir un único
+Enum en el dominio de `reservas`; ningún otro módulo escribe esas cadenas a mano.
