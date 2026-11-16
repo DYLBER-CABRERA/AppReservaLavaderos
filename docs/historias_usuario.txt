@@ -64,6 +64,7 @@ HU-C09: Como cliente, quiero identificarme y registrarme con mi cuenta de Telegr
   CA-2: Dado el enlace no tiene un lavadero válido, cuando el usuario inicia, entonces se solicita el uso del enlace correcto del lavadero.
   CA-3: Dado el usuario ya está registrado en ese lavadero, cuando inicia el bot, entonces se reconoce y no se duplica su perfil.
   CA-4: Dado un usuario sin perfil ni rol en el lavadero, cuando intenta operar, entonces el backend lo rechaza y se le indica el enlace del lavadero.
+  CA-5: Dado el usuario inicia el bot sin enlace, cuando tiene exactamente una membresía activa, entonces se reconoce y se muestra su menú; cuando no tiene perfil, tiene varias membresías activas o solo inactivas, entonces se solicita el enlace correcto del lavadero (DEC-020).
 ## EMPLEADO
 HU-E01: Como empleado, quiero consultar la agenda de reservas del día, para organizar mi trabajo diario.
   Flujo normal: el empleado solicita la agenda -> el sistema muestra las reservas confirmadas y en atención

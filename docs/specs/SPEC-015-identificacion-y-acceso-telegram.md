@@ -2,8 +2,8 @@
 
 | Campo | Valor |
 |-------|-------|
-| Versión | 0.1 |
-| Estado | Borrador v0.1 — pendiente de aprobación humana |
+| Versión | 0.2 |
+| Estado | Borrador v0.2 — pendiente de aprobación humana |
 | Funcionalidad | Identificación y acceso por Telegram |
 | Actores | Cliente, Empleado, Administrador |
 | Generado | 2026-11-14 (automático) |
@@ -18,7 +18,7 @@ Reconocer al usuario por su cuenta de Telegram, registrar al cliente y controlar
 ReservaLavadero administra reservas de servicios de lavado de vehículos desde un bot de Telegram respaldado por un backend. El problema, la solución, los roles, las reglas de negocio, las decisiones y los RNF transversales están en [`00-contexto-y-decisiones.md`](00-contexto-y-decisiones.md).
 
 ## 3. Alcance
-- Identificación y acceso por Telegram: un solo bot; reconocimiento del usuario por su cuenta de Telegram; el cliente se asocia a un lavadero al iniciar el bot con un enlace de inicio que lleva el identificador del lavadero (si el enlace no trae un lavadero válido, se le pide usar el enlace del lavadero) y se registra con su nombre (el ID de Telegram es automático); el administrador inicial se carga por script y los empleados los vincula el administrador por su ID de Telegram; control de acceso por rol y por lavadero en el backend (DEC-010).
+- Identificación y acceso por Telegram: un solo bot; reconocimiento del usuario por su cuenta de Telegram; el cliente se asocia a un lavadero al iniciar el bot con un enlace de inicio que lleva el identificador del lavadero (si el enlace no trae un lavadero válido, se le pide usar el enlace del lavadero; excepción DEC-020: un `/start` sin enlace de un usuario con exactamente una membresía activa se reconoce y muestra su menú) y se registra con su nombre (el ID de Telegram es automático); el administrador inicial se carga por script y los empleados los vincula el administrador por su ID de Telegram; control de acceso por rol y por lavadero en el backend (DEC-010).
 
 Ver también **Fuera de alcance** (§14 de esta SPEC).
 
@@ -50,6 +50,7 @@ Aplican RNF-01, RNF-03, RNF-04, RNF-05 y RNF-06 del contexto transversal (`00-co
 
 ## 9. Flujos alternativos
 - **HU-C09 (alternativo):** el usuario ya está registrado en ese lavadero → el sistema reconoce al usuario y muestra su menú
+- **HU-C09 (alternativo, DEC-020):** el usuario inicia con `/start` sin enlace y tiene exactamente una membresía activa → el sistema lo reconoce y muestra su menú; sin perfil, con varias membresías activas o solo inactivas → se solicita el enlace del lavadero
 - **HU-C09 (excepción):** el backend no responde al registro → el sistema informa el error y permite reintentar
 
 ## 10. Casos límite
@@ -65,9 +66,10 @@ Aplican RNF-01, RNF-03, RNF-04, RNF-05 y RNF-06 del contexto transversal (`00-co
 
 ## 11. Criterios de aceptación
 - **AC-015-01** [HU-C09.CA-1] Dado el usuario inicia el bot, cuando se registra, entonces se solicita el nombre y se asocia el ID de Telegram.
-- **AC-015-02** [HU-C09.CA-2] Dado el enlace no tiene un lavadero válido, cuando el usuario inicia, entonces se solicita el uso del enlace correcto del lavadero.
+- **AC-015-02** [HU-C09.CA-2] Dado el enlace no tiene un lavadero válido (y el usuario no es reconocido por AC-015-05), cuando el usuario inicia, entonces se solicita el uso del enlace correcto del lavadero.
 - **AC-015-03** [HU-C09.CA-3] Dado el usuario ya está registrado en ese lavadero, cuando inicia el bot, entonces se reconoce y no se duplica su perfil.
 - **AC-015-04** [HU-C09.CA-4] Dado un usuario sin perfil ni rol en el lavadero, cuando intenta operar, entonces el backend lo rechaza y se le indica el enlace del lavadero.
+- **AC-015-05** [HU-C09.CA-5] [DEC-020] Dado el usuario inicia el bot sin enlace (`/start` sin identificador de lavadero), cuando tiene exactamente una membresía activa, entonces se reconoce y se muestra el menú de su rol en ese lavadero sin duplicar su perfil; cuando no tiene perfil, tiene varias membresías activas o solo membresías inactivas, entonces se solicita el uso del enlace correcto del lavadero.
 
 ## 12. Dependencias
 **Externas (propuestas por el agente a partir del contexto, a confirmar):**
@@ -111,9 +113,10 @@ _El documento de contexto no tiene preguntas abiertas (OPEN-Q)._
 ## 16. Trazabilidad
 | Historia | Requisito | Criterios | Tema |
 |----------|-----------|-----------|------|
-| HU-C09 | RF-015-01 | AC-015-01, AC-015-02, AC-015-03, AC-015-04 | Identificarme y registrarme con mi cuenta de Telegram para acceder a mis reservas |
+| HU-C09 | RF-015-01 | AC-015-01, AC-015-02, AC-015-03, AC-015-04, AC-015-05 | Identificarme y registrarme con mi cuenta de Telegram para acceder a mis reservas |
 
 ## 17. Historial de cambios
 | Versión | Fecha | Cambio | Aprobación |
 |---------|-------|--------|------------|
 | 0.1 | 2026-11-14 | Generación automática desde alcance + historias | Pendiente (humana) |
+| 0.2 | 2026-11-15 | Añade AC-015-05 y concilia AC-015-02 y §3/§9 con DEC-020 (`/start` sin enlace, P15-07) | Decisión del estudiante (DEC-020); aprobación formal pendiente |

@@ -73,6 +73,7 @@ Cada lavadero opera de forma independiente y sus datos están separados de los d
 | DEC-017 | Cualquier **empleado activo** del lavadero puede cambiar el estado de cualquier reserva de ese lavadero (no hay asignación por empleado). Una reserva confirmada que no se atiende permanece confirmada; "no se presentó" queda fuera de alcance. | BR-05 |
 | DEC-018 | Un usuario tiene **un solo rol por lavadero**. Un cliente puede tener perfil en varios lavaderos (abrir otro enlace crea un perfil nuevo en ese lavadero). Vincular como empleado a quien ya es cliente de ese lavadero le cambia el rol y conserva su historial. El empleado obtiene su ID con el comando `/miid`. | BR-19 |
 | DEC-019 | Al modificar, el administrador puede elegir cualquier fecha **futura** dentro del horario y con cupo (sin el límite de 2 h ni el de 30 días). | BR-18 |
+| DEC-020 | Decisión del estudiante: `/start` **sin enlace** de un usuario con **exactamente una membresía activa** lo reconoce y muestra el menú de su rol en ese lavadero. Sin perfil, con varias membresías activas o solo inactivas se sigue pidiendo el enlace del lavadero. Motivo: el usuario reconocido no debe repetir el enlace cada vez que reabre el bot. | BR-19, AC-015-05 |
 
 ## Requisitos no funcionales transversales
 
