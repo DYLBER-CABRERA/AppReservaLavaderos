@@ -11,7 +11,7 @@
 - **P0-08 `precio > 0` tambien en `reserva`** (copia de la tarifa, que ya exige > 0).
 
 ## SPEC-015 (backend-dev)
-- **P15-01 Lavadero inexistente**: `identidad_acceso` lee la tabla `lavadero` por un puerto propio (`LavaderoLectura`) porque `configuracion.application` aun no existe; sustituir cuando SPEC-009 exponga su API. Un UUID bien formado pero inexistente se trata igual que un enlace invalido (EnlaceInvalido, AC-015-02).
+- **[RESUELTA en SPEC-009] P15-01 Lavadero inexistente**: ahora `identidad_acceso` valida por `configuracion.application.ExisteLavadero` (cableado en bootstrap; el puerto `LavaderoLectura` se conserva y su adaptador `LavaderoPorApi` ya no lee la tabla). Texto original: `identidad_acceso` lee la tabla `lavadero` por un puerto propio (`LavaderoLectura`) porque `configuracion.application` aun no existe; sustituir cuando SPEC-009 exponga su API. Un UUID bien formado pero inexistente se trata igual que un enlace invalido (EnlaceInvalido, AC-015-02).
 - **P15-02 Membresia desactivada**: si un empleado desactivado abre el enlace, no se reactiva ni se duplica: se rechaza con SinPerfilEnLavadero (supuesto conservador; la reactivacion es de SPEC-013).
 - **P15-03 Nombre**: se normaliza (espacios colapsados), obligatorio, max 120, sin caracteres de control. `usuario.nombre` es global (un usuario, un nombre): si ya existe por otro lavadero se conserva el primero y el nombre enviado se ignora.
 - **P15-04 `/miid`**: no requiere perfil ni lavadero; devuelve el telegram_id recibido del borde (HU de SPEC-013 "/miid sin perfil").
@@ -25,3 +25,14 @@
 
 ## SPEC-015 (qa-engineer)
 - **[CERRADA: DEC-020 registrada por el estudiante; AC-015-05 anadido a la SPEC-015] PQ-01 DEC-020 / AC derivado**: se pidio un AC nuevo derivado de DEC-020, pero `DEC-020` no existe en `00-contexto-y-decisiones.md` (ultima: DEC-019) ni en SPEC-015 (solo AC-015-01..04). No se invento AC ni prueba. Si DEC-020 se aprobara (p. ej. el atajo de `/start` sin enlace, P15-07), hay que anadirla a las decisiones y a la SPEC con su AC; QA lo cubrira entonces (ya hay pruebas de comportamiento en `test_start_sin_payload_*`).
+
+## SPEC-009 (backend-dev)
+- **P09-01 Valores no positivos**: AC-009-04 pide rechazar "valores no positivos", asi que TODOS los valores de reglas deben ser > 0 (incluida la anticipacion minima y el limite de cambio), aunque el esquema 0001 permita >= 0. Supuesto conservador; una anticipacion minima de 0 h no es configurable.
+- **P09-02 Minimo vs maximo**: se compara `min_anticipacion_horas < max_anticipacion_dias * 24`; igualdad se rechaza (la SPEC dice "mayor", la indicacion del encargo "minimo < maximo").
+- **P09-03 "Recordatorio posterior a la cita"**: los avisos se expresan en horas ANTES de la cita; un valor <= 0 equivale a aviso en/despues de la cita y se rechaza. No se exige `aviso_1 > aviso_2` ni distincion entre ellos (la SPEC no lo pide). Tampoco se valida que el aviso quepa en la ventana minima de anticipacion.
+- **P09-04 Horario**: un dia sin tramos = cerrado; el horario se guarda reemplazando toda la semana (dias omitidos quedan cerrados). Un horario totalmente vacio se permite (lavadero sin atencion). Tramos contiguos (cierre = apertura siguiente) NO se consideran solapados. Cierre a medianoche (24:00) no es representable (`time`, CHECK apertura < cierre): hay que usar 23:59 o menos; tramos que cruzan medianoche no soportados.
+- **P09-05 Datos obligatorios (AC-009-02)**: nombre (max 120, normalizado) y zona horaria (IANA valida via zoneinfo). La SPEC no enumera mas datos del lavadero (direccion, telefono) y no hay columnas para ellos: no se inventan.
+- **P09-06 `puestos`**: columna de `lavadero` pero pertenece a SPEC-012; esta SPEC no la expone ni la modifica.
+- **P09-07 API de lectura**: `LecturaConfiguracionApi.consultar(lavadero_id)` (y `.horario`, `.reglas`) no autoriza por rol: la usan casos de uso que ya autorizaron; devuelve NoEncontrado si el lavadero no existe. `ExisteLavadero` cachea en memoria las respuestas positivas (no existe baja de lavaderos) para no sumar una conexion por cada `/start` (RNF-015-01 falla sin ello con 50 hilos y el pool por defecto).
+- **P09-08 Cambio de zona horaria con reservas existentes**: la SPEC no lo cubre. Se permite sin tocar reservas ni recordatorios ya programados (timestamptz); revisar con el equipo si debe advertirse.
+- **P09-09 Cambio de reglas con reservas existentes**: no se reprograman recordatorios existentes (BR-15 habla de cambios de reserva, no de reglas); aplica a reservas nuevas (SPEC-005 decide).

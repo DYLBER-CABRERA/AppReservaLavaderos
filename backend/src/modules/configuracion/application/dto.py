@@ -1,0 +1,79 @@
+"""DTOs de configuracion (entrada y salida de los casos de uso)."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import time
+from uuid import UUID
+
+
+@dataclass(frozen=True, slots=True)
+class TramoDto:
+    apertura: time | None
+    cierre: time | None
+
+
+@dataclass(frozen=True, slots=True)
+class DiaHorarioDto:
+    dia_semana: int  # 0 = lunes ... 6 = domingo
+    tramos: tuple[TramoDto, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class HorarioDto:
+    lavadero_id: UUID
+    zona_horaria: str
+    dias: tuple[DiaHorarioDto, ...]  # solo dias con atencion, ordenados; los ausentes estan cerrados
+
+    def tramos_del_dia(self, dia_semana: int) -> tuple[TramoDto, ...]:
+        for d in self.dias:
+            if d.dia_semana == dia_semana:
+                return d.tramos
+        return ()
+
+
+@dataclass(frozen=True, slots=True)
+class ReglasDto:
+    lavadero_id: UUID
+    min_anticipacion_horas: int
+    max_anticipacion_dias: int
+    limite_cambio_horas: int
+    aviso_1_horas: int
+    aviso_2_horas: int
+
+
+@dataclass(frozen=True, slots=True)
+class ConfiguracionDto:
+    lavadero_id: UUID
+    nombre: str
+    zona_horaria: str
+    reglas: ReglasDto
+    horario: HorarioDto
+
+
+@dataclass(frozen=True, slots=True)
+class DatosLavaderoDto:
+    lavadero_id: UUID
+    nombre: str
+    zona_horaria: str
+
+
+@dataclass(frozen=True, slots=True)
+class ActualizarDatosCmd:
+    nombre: str | None
+    zona_horaria: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class ConfigurarHorarioCmd:
+    """Reemplaza el horario semanal completo; los dias que no se envian quedan cerrados."""
+
+    dias: tuple[DiaHorarioDto, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class ConfigurarReglasCmd:
+    min_anticipacion_horas: int | None
+    max_anticipacion_dias: int | None
+    limite_cambio_horas: int | None
+    aviso_1_horas: int | None
+    aviso_2_horas: int | None

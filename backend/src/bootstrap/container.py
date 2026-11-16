@@ -7,6 +7,17 @@ from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from src.bootstrap.config import Config, cargar_config
+from src.modules.configuracion.application import (
+    ActualizarDatosLavadero,
+    ConfiguracionApi,
+    ConfigurarHorario,
+    ConfigurarReglas,
+    ConsultarConfiguracion,
+    ExisteLavadero,
+    LecturaConfiguracionApi,
+    VerConfiguracion,
+)
+from src.modules.configuracion.infrastructure.sql import ConfiguracionUowSql
 from src.modules.identidad_acceso.application import (
     Autorizacion,
     IdentidadApi,
@@ -32,13 +43,26 @@ class Aplicacion:
     session_factory: sessionmaker[Session]
     reloj: Clock
     identidad: IdentidadApi
+    configuracion: ConfiguracionApi
     cambiar_rol_demo: CambiarRolDemo | None = None  # solo si DEMO_MODE=true
     # Specs posteriores: casos de uso por modulo (identidad, catalogo, reservas, ...).
 
 
-def componer_identidad(sf: sessionmaker[Session]) -> IdentidadApi:
+def componer_lectura_configuracion(sf: sessionmaker[Session]) -> LecturaConfiguracionApi:
+    def uow() -> ConfiguracionUowSql:
+        return ConfiguracionUowSql(sf)
+
+    return LecturaConfiguracionApi(existe_lavadero=ExisteLavadero(uow), consultar=ConsultarConfiguracion(uow))
+
+
+def componer_identidad(
+    sf: sessionmaker[Session], lectura_config: LecturaConfiguracionApi | None = None
+) -> IdentidadApi:
+    """El lavadero se valida por la API de configuracion (P15-01), no leyendo su tabla."""
+    existe = (lectura_config or componer_lectura_configuracion(sf)).existe_lavadero
+
     def uow() -> IdentidadUowSql:
-        return IdentidadUowSql(sf)
+        return IdentidadUowSql(sf, existe)
 
     return IdentidadApi(
         iniciar_bot=IniciarBot(uow),
@@ -46,6 +70,22 @@ def componer_identidad(sf: sessionmaker[Session]) -> IdentidadApi:
         resolver_contexto=ResolverContexto(uow),
         obtener_mi_id=ObtenerMiId(),
         autorizacion=Autorizacion(uow),
+    )
+
+
+def componer_configuracion(
+    sf: sessionmaker[Session], identidad: IdentidadApi, lectura: LecturaConfiguracionApi | None = None
+) -> ConfiguracionApi:
+    def uow() -> ConfiguracionUowSql:
+        return ConfiguracionUowSql(sf)
+
+    autz = identidad.autorizacion
+    return ConfiguracionApi(
+        lectura=lectura or componer_lectura_configuracion(sf),
+        ver_configuracion=VerConfiguracion(uow, autz),
+        actualizar_datos=ActualizarDatosLavadero(uow, autz),
+        configurar_horario=ConfigurarHorario(uow, autz),
+        configurar_reglas=ConfigurarReglas(uow, autz),
     )
 
 
@@ -58,11 +98,14 @@ def componer(config: Config | None = None, reloj: Clock | None = None) -> Aplica
         if config.demo_mode
         else None
     )
+    lectura = componer_lectura_configuracion(sf)
+    identidad = componer_identidad(sf, lectura)
     return Aplicacion(
         config=config,
         engine=engine,
         session_factory=sf,
-        identidad=componer_identidad(sf),
+        identidad=identidad,
+        configuracion=componer_configuracion(sf, identidad, lectura),
         cambiar_rol_demo=cambiar_rol_demo,
         reloj=reloj or RelojSistema(),
     )

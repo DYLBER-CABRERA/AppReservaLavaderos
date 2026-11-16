@@ -1,6 +1,7 @@
 """Adaptadores SQL (SQLAlchemy Core) de los puertos de identidad_acceso."""
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any, Self
 from uuid import UUID
 
@@ -78,26 +79,28 @@ class MembresiaSql:
         return existente, False
 
 
-class LavaderoSql:
-    """Lectura minima de `lavadero` (dueno: `configuracion`; sustituir por su application cuando exista)."""
+class LavaderoPorApi:
+    """Valida el lavadero por la API de `configuracion` (P15-01 resuelta); no lee la tabla `lavadero`."""
 
-    def __init__(self, s: Session) -> None:
-        self._s = s
+    def __init__(self, existe_lavadero: Callable[[UUID], bool]) -> None:
+        self._existe = existe_lavadero
 
     def existe(self, lavadero_id: UUID) -> bool:
-        fila = self._s.execute(text("SELECT 1 FROM lavadero WHERE id = :l"), {"l": lavadero_id}).first()
-        return fila is not None
+        return self._existe(lavadero_id)
 
 
 class IdentidadUowSql:
-    def __init__(self, session_factory: sessionmaker[Session]) -> None:
+    def __init__(
+        self, session_factory: sessionmaker[Session], existe_lavadero: Callable[[UUID], bool]
+    ) -> None:
         self._sf = session_factory
+        self._lavaderos = LavaderoPorApi(existe_lavadero)
 
     def __enter__(self) -> Self:
         self._s = self._sf()
         self.usuarios = UsuarioSql(self._s)
         self.membresias = MembresiaSql(self._s)
-        self.lavaderos = LavaderoSql(self._s)
+        self.lavaderos = self._lavaderos
         return self
 
     def __exit__(self, *exc: object) -> None:
