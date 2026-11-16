@@ -17,6 +17,10 @@ class Config(BaseSettings):
     database_url: str
     telegram_bot_token: SecretStr = SecretStr("")
     recordatorios_poll_segundos: int = 30
+    # Pool dimensionado para RNF-05 (50 usuarios concurrentes): 20 permanentes + 30 de rebalse = 50 maximo.
+    # El valor por defecto de SQLAlchemy (5+10) hace que las operaciones esperen conexion (BUG-009-01).
+    db_pool_size: int = 20
+    db_max_overflow: int = 30
     demo_mode: bool = False
     demo_lavadero_id: UUID | None = None
 

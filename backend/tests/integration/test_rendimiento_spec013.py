@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
@@ -26,6 +27,17 @@ RESERVAS = 1000
 EMPLEADOS_INICIALES = 30
 LIMITE_S = 1.5
 TG = 950_000_000 + (uuid4().int % 1_000_000) * 1000
+
+
+@pytest.fixture(scope="module")
+def loop():
+    """Un unico event loop (como el bot real) en vez de un asyncio.run por hilo: evita medir el arnes."""
+    lp = asyncio.new_event_loop()
+    hilo = threading.Thread(target=lp.run_forever, daemon=True)
+    hilo.start()
+    yield lp
+    lp.call_soon_threadsafe(lp.stop)
+    hilo.join()
 
 
 @pytest.fixture
@@ -56,7 +68,7 @@ def carga(engine):
 
 
 @pytest.mark.ac("RNF-013-01")
-def test_empleados_max_1_5s_con_50_usuarios_concurrentes_y_1000_reservas(carga):
+def test_empleados_max_1_5s_con_50_usuarios_concurrentes_y_1000_reservas(carga, loop):
     lav, uid = carga
     eng = crear_engine(cargar_config())
     try:
@@ -73,7 +85,8 @@ def test_empleados_max_1_5s_con_50_usuarios_concurrentes_y_1000_reservas(carga):
             msg = SimpleNamespace(text=None, reply_text=AsyncMock())
             q = SimpleNamespace(answer=AsyncMock(), data=teclados.CB_EMP_LISTA)
             upd = SimpleNamespace(effective_user=SimpleNamespace(id=TG), effective_message=msg, callback_query=q)
-            asyncio.run(entrada.callback(upd, SimpleNamespace(args=[], user_data={comun.LAVADERO_ACTIVO: str(lav)})))
+            ctx_tg = SimpleNamespace(args=[], user_data={comun.LAVADERO_ACTIVO: str(lav)})
+            asyncio.run_coroutine_threadsafe(entrada.callback(upd, ctx_tg), loop).result()
             assert "Empleados (pagina" in msg.reply_text.call_args.args[0]
 
         def usuario(i: int) -> list[tuple[str, float]]:

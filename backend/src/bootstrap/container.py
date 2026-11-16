@@ -36,7 +36,8 @@ from src.shared.clock import Clock, RelojSistema
 
 
 def crear_engine(config: Config) -> Engine:
-    return create_engine(config.database_url, pool_pre_ping=True)
+    return create_engine(config.database_url, pool_pre_ping=True, pool_size=config.db_pool_size,
+                         max_overflow=config.db_max_overflow)
 
 
 @dataclass
