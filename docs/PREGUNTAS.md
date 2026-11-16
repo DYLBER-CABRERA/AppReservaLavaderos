@@ -17,3 +17,7 @@
 - **P15-04 `/miid`**: no requiere perfil ni lavadero; devuelve el telegram_id recibido del borde (HU de SPEC-013 "/miid sin perfil").
 - **P15-05 Vinculacion de empleado (DEC-018)**: el cambio de rol cliente->empleado pertenece a SPEC-013; aqui solo se garantiza que `RegistrarCliente` nunca degrada un rol existente.
 - **P15-06 Sin perfil vs desactivada (telegram-dev)**: `SinPerfilEnLavadero` usa el mismo `.codigo` ("sin_perfil_en_lavadero") para ambos casos y solo difiere el texto del mensaje. Supuesto: en `/start` (IniciarBot/RegistrarCliente) solo se lanza con membresia inactiva, asi que alli se muestra "acceso desactivado"; en otros puntos (ResolverContexto/Autorizacion) se muestra "sin acceso, usa el enlace". Sugerencia a backend-dev: codigo o atributo propio (p. ej. `desactivada: bool`) para no depender del contexto.
+
+## Modo demo (backend-dev, fuera de SPEC)
+- **PD-01 Historial**: `historial_estado` es solo de reservas (reserva_id NOT NULL); no hay tabla de auditoria de membresias y no se inventa una. El cambio de rol demo se registra solo en el log (`demo.rol`: usuario, lavadero, rol anterior y nuevo).
+- **PD-02 Membresia inactiva**: se trata como inexistente (SinMembresiaDemo); el modo demo no reactiva membresias.

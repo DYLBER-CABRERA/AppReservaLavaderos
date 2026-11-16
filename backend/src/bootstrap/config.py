@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+from uuid import UUID
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -16,6 +17,8 @@ class Config(BaseSettings):
     database_url: str
     telegram_bot_token: SecretStr = SecretStr("")
     recordatorios_poll_segundos: int = 30
+    demo_mode: bool = False
+    demo_lavadero_id: UUID | None = None
 
 
 @lru_cache
