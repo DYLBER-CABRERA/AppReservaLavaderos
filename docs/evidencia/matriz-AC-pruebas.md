@@ -1,6 +1,6 @@
 # Matriz AC <-> prueba
 
-Generada con la skill `matriz-trazabilidad-pruebas`. Corrida: `cd backend && pytest -q --junitxml=../docs/evidencia/junit.xml` (rama `feat/spec-009`, PostgreSQL real disponible): **217 pasadas, 1 xfail esperada (BUG-009-01), 0 falladas, 0 omitidas**. `ruff check .` limpio; `lint-imports`: 2 contratos kept, 0 broken.
+Generada con la skill `matriz-trazabilidad-pruebas`. Corrida: `cd backend && pytest -q --junitxml=../docs/evidencia/junit.xml` (rama `feat/spec-013`, PostgreSQL real en el puerto 5433): **299 pasadas, 1 xfail esperada (BUG-009-01), 0 falladas, 0 omitidas**. `ruff check .` limpio; `lint-imports`: 2 contratos kept, 0 broken.
 
 ## SPEC-015 Identificacion y acceso por Telegram
 
@@ -33,16 +33,31 @@ Abreviaturas: U = `tests/unit/test_configuracion.py`, T = `tests/unit/test_teleg
 | 009 | RNF-009-01 (<= 1.5 s, carga RNF-05) | I `test_rendimiento_configuracion_max_1_5s` (secuencial); R9 `test_configuracion_max_1_5s_con_50_usuarios_concurrentes_y_1000_reservas` (50 hilos, 5 administradores escribiendo, engine de produccion); R9 `test_estres_50_administradores_escribiendo_a_la_vez` | Verde / XFAIL | Con carga realista cumple. Con 50 escritores simultaneos sobre el mismo lavadero la lectura tarda 2.5-2.7 s: BUG-009-01 en bugs.md. |
 | 009 | P09-07 cache `ExisteLavadero` / RNF-015-01 | Q `test_cache_existe_lavadero_primer_start_correcto_y_siguientes_sin_consulta`, `test_cache_no_guarda_negativos_lavadero_creado_despues_pasa_a_existir`, `test_cache_no_confunde_lavaderos_inexistentes_con_conocidos`, `test_cache_es_segura_con_hilos_cold_start_simultaneo`; `test_rendimiento_spec015.py`: `test_start_con_cache_caliente_y_pool_de_produccion_max_1s`, `test_primer_start_con_cache_fria_es_correcto_y_dentro_del_limite` | Verde | Mutacion "sin cache" hace fallar `test_identificacion_y_acceso_max_1s...` y `test_primer_start_con_cache_fria...` (50 hilos, pool por defecto): la cache es necesaria para RNF-015-01 y las pruebas miden de verdad. Cache fria: el primer /start es correcto y <= 1 s. |
 
+## SPEC-013 Gestion de empleados
+
+Abreviaturas: U = `tests/unit/test_empleados.py`, T = `tests/unit/test_telegram_empleados.py`, I = `tests/integration/test_empleados_sql.py`, E = `tests/e2e/test_spec013_e2e.py` (ConversationHandler real + casos de uso reales + PostgreSQL real), R13 = `tests/integration/test_rendimiento_spec013.py`.
+
+| SPEC | AC | Prueba(s) | Resultado | Notas |
+|---|---|---|---|---|
+| 013 | AC-013-01 (cliente -> empleado, conserva historial) | U `test_cliente_pasa_a_empleado_en_la_misma_membresia`, `test_vincular_id_sin_perfil_crea_usuario_y_membresia`; I `test_cliente_a_empleado_conserva_membresia_e_historial`, `test_id_sin_perfil_se_vincula_y_luego_entra_con_el_enlace`, `test_solo_administrador_y_listado_paginado`; T `test_vincular_muestra_resultado_segun_accion`; E `test_e2e_cliente_pasa_a_empleado_conserva_membresia_e_historial` (misma fila de membresia y reserva previa sigue enlazada), `test_e2e_vincular_id_sin_perfil_crea_empleado_activo_en_el_lavadero`, `test_e2e_vincular_sin_nombre_usa_marcador_p13_01`, `test_e2e_administrador_no_se_puede_vincular_como_empleado`, `test_e2e_listar_mas_de_10_pagina_de_a_10_con_activos_e_inactivos` (25 empleados, 3 paginas, pagina acotada), `test_e2e_listar_vacio` | Verde | E verifica la BD (rol, activo, id de membresia, reservas). Mutacion (pagina de 20): falla el e2e de listado. |
+| 013 | AC-013-02 (desactivar -> pierde acceso de inmediato) | U `test_desactivar_pierde_acceso_en_la_siguiente_peticion`, `test_desactivar_solo_empleados_del_propio_lavadero`; I `test_desactivado_pierde_acceso_de_inmediato_y_se_reactiva`; T `test_desactivar_pide_confirmacion_y_luego_desactiva`; E `test_e2e_desactivar_pide_confirmacion_y_solo_al_confirmar_cambia`, `test_e2e_cancelar_en_la_confirmacion_no_desactiva`, `test_e2e_desactivar_dos_veces_es_idempotente_y_vincular_reactiva`, `test_e2e_empleado_desactivado_pierde_acceso_en_la_siguiente_peticion` (sesion con lavadero en cache: antes contexto valido y NO_AUTORIZADO; despues `MembresiaDesactivada`, mensaje DESACTIVADO e `iniciar_bot` con y sin enlace falla), `test_e2e_administrador_no_puede_desactivarse_a_si_mismo` | Verde | Mutacion (desactivar sin efecto): fallan 5 pruebas E. |
+| 013 | AC-013-03 (ya vinculado, sin duplicar) | U `test_id_ya_empleado_informa_sin_duplicar`, `test_id_telegram_invalido`; I `test_ya_vinculado_no_duplica`, `test_vinculaciones_concurrentes_un_solo_exito` (8 hilos, PostgreSQL); T `test_error_ya_vinculado`; E `test_e2e_id_ya_vinculado_informa_y_no_duplica` (cuenta de filas y nombre intacto), `test_e2e_id_invalido_se_vuelve_a_pedir_y_no_crea_nada` (5 variantes; flujo de excepcion con reintento exitoso) | Verde | |
+| 013 | AC-013-04 (/miid sin perfil) | U `test_miid_sin_perfil_devuelve_el_id`; I `test_miid_no_requiere_perfil`; E `test_e2e_miid_sin_perfil_muestra_su_id_y_no_crea_usuario` (handler real `/miid`, sin fila en `usuario`), `test_e2e_id_de_miid_sirve_para_que_el_admin_lo_vincule` (flujo HU-A09 completo) | Verde | |
+| 013 | BR-04/BR-05 solo administrador | I `test_solo_administrador_y_listado_paginado`; E `test_e2e_cliente_no_puede_listar_vincular_ni_desactivar`, `test_e2e_empleado_no_puede_desactivarse_ni_vincular`, `test_e2e_usuario_sin_perfil_no_entra_ni_se_crea` | Verde | Mutacion (sin chequeo de rol): fallan 3 pruebas E. |
+| 013 | P0-07 otro lavadero | U `test_solo_admin_activo_opera_y_otro_lavadero`; I `test_otro_lavadero_no_ve_ni_desactiva`; E `test_e2e_otro_lavadero_admin_de_b_no_ve_ni_desactiva_empleados_de_a`, `test_e2e_otro_lavadero_admin_de_b_vincula_solo_en_b`, `test_e2e_otro_lavadero_sesion_apuntando_a_a_con_admin_de_b_es_rechazada` | Verde | B no ve a los de A; boton de A reenviado a B -> no encontrado; sesion manipulada hacia A -> sin perfil; A intacto en BD. |
+| 013 | RNF-013-01 (<= 1.5 s, carga RNF-05) | R13 `test_empleados_max_1_5s_con_50_usuarios_concurrentes_y_1000_reservas` | Verde | 50 hilos, 1 000 reservas, engine/pool de produccion, 300 operaciones (listar pag. 0 y 2, listar por handler de Telegram, vincular, acceso de empleado, desactivar). Peor latencia en 3 corridas: 0.84-0.95 s (margen estrecho, ver OBS-11). |
+
 ## Resumen
 
 | SPEC | AC cubiertos / total | Pruebas rojas |
 |---|---|---|
 | SPEC-015 | 5 / 5 (+ RNF-015-01 cubierto) | 0 |
 | SPEC-009 | 4 / 4 (+ RNF-009-01 en carga realista; 1 xfail de estres) | 0 |
-| Resto (SPEC-001..014 sin 009) | 0 / 51 (no implementadas) | n/a |
-| **Global del repositorio** | 9 / 60 = 15.0 % | 0 |
+| SPEC-013 | 4 / 4 (+ RNF-013-01 cubierto) | 0 |
+| Resto (SPEC-001..014 sin 009 ni 013) | 0 / 47 (no implementadas) | n/a |
+| **Global del repositorio** | 13 / 60 = 21.7 % | 0 |
 
-El avance relevante es el de la SPEC en cierre: 100 % de sus AC.
+El avance relevante es el de la SPEC en cierre (013): 100 % de sus AC.
 
 ## Deuda de pruebas
 
@@ -50,4 +65,5 @@ El avance relevante es el de la SPEC en cierre: 100 % de sus AC.
 - AC-015-04 "intenta operar": falta e2e por handler cuando exista el primer handler de operacion de negocio (SPEC-001+); hoy se prueba en el limite del backend.
 - RNF-015-01 se mide en proceso y contra PostgreSQL local, sin red de Telegram: valida el presupuesto del backend, no el extremo a extremo real.
 - SPEC-009: ningun AC sin prueba. Deuda: `puestos`/BR-23 son de SPEC-012; cambio de zona horaria o de reglas con reservas existentes (P09-08/09) sin prueba hasta que exista `reservas`; Telegram probado con Update simulado, no contra la API real; BUG-009-01 (estres de 50 escritores).
-- SPEC-001..014 (salvo 009): sin AC probados (fuera de esta tarea).
+- SPEC-013: ningun AC sin prueba. Deuda: P13-10 (nombre marcador `Empleado <id>` en el listado; no hay caso de uso para corregirlo, sin prueba de actualizacion); sin camino para volver un empleado a cliente (fuera de SPEC); Telegram probado con Update simulado, no contra la API real; margen estrecho de RNF-013-01 (peor ~0.95 s de 1.5 s).
+- SPEC-001..014 (salvo 009 y 013): sin AC probados (fuera de esta tarea).

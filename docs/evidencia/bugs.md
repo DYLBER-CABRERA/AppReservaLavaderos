@@ -19,3 +19,11 @@ Defectos que violan un AC: **ninguno**. Hallazgos:
 - **OBS-05 (P09-10).** Un administrador con dos membresias y sin `/start <lavadero_id>` en la sesion (p. ej. tras reiniciar el bot) recibe "enlace no valido" y no puede configurar. Documentado y probado (`test_e2e_admin_de_dos_lavaderos...`). Falta selector de lavadero (fuera de SPEC-009).
 - **OBS-06 (prueba).** `test_rendimiento_configuracion_max_1_5s` estaba marcada `AC-009-01`; se re-marco `RNF-009-01`. Varias pruebas de rol/otro lavadero llevan `AC-009-01` por convencion del autor aunque prueban BR-04/P0-07; la matriz las asigna correctamente.
 - **OBS-07.** `PTBUserWarning` (per_message) tambien en `handlers/admin.py:439`; inocuo.
+
+## SPEC-013 (corrida 299 pasadas / 1 xfail / 0 falladas, PostgreSQL real)
+
+Defectos que violan un AC: **ninguno**. Observaciones:
+
+- **OBS-10 (P13-10, UX, abierta).** Al vincular sin nombre, el listado muestra `Empleado <telegram_id>` aunque el empleado ya haya abierto el bot (no hay caso de uso para actualizar el nombre). Probado como comportamiento actual en `test_e2e_vincular_sin_nombre_usa_marcador_p13_01`. Pendiente de decision (propuesta `ActualizarNombreUsuario`).
+- **OBS-11 (RNF-013-01, riesgo).** Con 50 usuarios concurrentes, 1 000 reservas y el engine de produccion, la peor operacion tarda 0.84-0.95 s (siempre un listado, probablemente por apertura de conexiones al arrancar el pool): bajo el umbral de 1.5 s pero con poco margen. Vincular/desactivar no bloquean la fila del lavadero (P13-09), por lo que no se repite BUG-009-01. Repro: `pytest tests/integration/test_rendimiento_spec013.py -s`.
+- **OBS-12 (informativa).** Un boton "Desactivar" de pantalla vieja sigue siendo valido (idempotente) y desactivar con el ID de un empleado de otro lavadero responde "No encontramos lo que buscas": comportamiento correcto, probado.
