@@ -1,0 +1,76 @@
+"""Comando /demo_rol (herramienta de demostracion, fuera de las SPEC; ver docs/DEMO.md).
+
+Solo existe si el caso de uso esta compuesto (DEMO_MODE=true). Sin logica de negocio:
+pasa el telegram_id de quien escribe y traduce el resultado a mensajes.
+"""
+from __future__ import annotations
+
+from collections.abc import Callable
+
+from telegram import BotCommand, Update
+from telegram.ext import Application, CommandHandler, ContextTypes
+
+from src.modules.identidad_acceso.application.demo import CambioRolDemoDto
+from src.modules.identidad_acceso.domain.errores_demo import (
+    LavaderoDemoNoConfigurado,
+    ModoDemoDesactivado,
+    RolInvalido,
+    SinMembresiaDemo,
+)
+from src.shared.errores import ErrorDominio
+
+CambiarRolDemoFn = Callable[[int, str], CambioRolDemoDto]
+
+USO = (
+    "Uso: /demo_rol <cliente|empleado|administrador>\n"
+    "Cambia tu rol en el lavadero de demostracion."
+)
+
+_MENSAJES_ERROR: dict[type[ErrorDominio], str] = {
+    ModoDemoDesactivado: "El modo demo no esta activo.",
+    LavaderoDemoNoConfigurado: "El modo demo no esta configurado. Avisa al responsable.",
+    RolInvalido: "Rol no valido.\n" + USO,
+    SinMembresiaDemo: "No tienes perfil activo en el lavadero demo. Primero abre /start con su enlace.",
+}
+
+
+def mensaje_error_demo(error: ErrorDominio) -> str:
+    for tipo, texto in _MENSAJES_ERROR.items():
+        if isinstance(error, tipo):
+            return texto
+    return "No pude cambiar el rol. Intenta de nuevo."
+
+
+def crear_handler_demo(cambiar_rol_demo: CambiarRolDemoFn) -> CommandHandler:
+    async def demo_rol(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        if update.effective_user is None or update.message is None:
+            return
+        args = context.args or []
+        if len(args) != 1:
+            await update.message.reply_text(USO)
+            return
+        try:
+            cambio = cambiar_rol_demo(update.effective_user.id, args[0])
+        except ErrorDominio as e:
+            await update.message.reply_text(mensaje_error_demo(e))
+            return
+        await update.message.reply_text(
+            f"Listo. Tu rol paso de {cambio.rol_anterior.value} a {cambio.rol_nuevo.value}."
+        )
+
+    return CommandHandler("demo_rol", demo_rol)
+
+
+def registrar_demo(application: Application, cambiar_rol_demo: CambiarRolDemoFn | None) -> bool:
+    """Registra /demo_rol solo si el modo demo esta compuesto. Devuelve si se registro."""
+    if cambiar_rol_demo is None:
+        return False
+    application.add_handler(crear_handler_demo(cambiar_rol_demo))
+    return True
+
+
+def comandos_demo(cambiar_rol_demo: CambiarRolDemoFn | None) -> list[BotCommand]:
+    """Comandos a anadir al menu del bot y a /ayuda; vacio con el modo apagado."""
+    if cambiar_rol_demo is None:
+        return []
+    return [BotCommand("demo_rol", "Demo: cambiar mi rol")]
