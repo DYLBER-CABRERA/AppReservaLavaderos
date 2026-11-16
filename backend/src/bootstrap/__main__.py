@@ -16,7 +16,7 @@ def main() -> int:
     if not token:
         print("Falta TELEGRAM_BOT_TOKEN en el .env", file=sys.stderr)
         return 1
-    ejecutar_polling(token, app.identidad)
+    ejecutar_polling(token, app.identidad, app.cambiar_rol_demo)
     return 0
 
 

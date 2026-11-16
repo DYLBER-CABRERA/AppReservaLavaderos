@@ -3,11 +3,12 @@ from __future__ import annotations
 
 import logging
 
-from telegram import Update
+from telegram import BotCommand, Update
 from telegram.ext import Application, ApplicationBuilder, ContextTypes
 
 from src.interfaces.telegram import mensajes
 from src.interfaces.telegram.handlers.comun import crear_handlers
+from src.interfaces.telegram.handlers.demo import CambiarRolDemoFn, comandos_demo, registrar_demo
 from src.modules.identidad_acceso.application import IdentidadApi
 
 log = logging.getLogger(__name__)
@@ -23,13 +24,33 @@ async def manejar_error(update: object, context: ContextTypes.DEFAULT_TYPE) -> N
             log.error("no se pudo avisar al usuario: %s", type(exc).__name__)
 
 
-def crear_aplicacion(token: str, identidad: IdentidadApi) -> Application:
-    app = ApplicationBuilder().token(token).build()
+def comandos_menu(cambiar_rol_demo: CambiarRolDemoFn | None = None) -> list[BotCommand]:
+    """Comandos del menu del bot; /demo_rol solo aparece con el modo demo compuesto."""
+    base = [BotCommand("start", "Iniciar"), BotCommand("miid", "Ver mi ID de Telegram")]
+    return base + comandos_demo(cambiar_rol_demo)
+
+
+def crear_aplicacion(
+    token: str,
+    identidad: IdentidadApi,
+    cambiar_rol_demo: CambiarRolDemoFn | None = None,
+) -> Application:
+    comandos = comandos_menu(cambiar_rol_demo)
+
+    async def publicar_comandos(application: Application) -> None:
+        await application.bot.set_my_commands(comandos)
+
+    app = ApplicationBuilder().token(token).post_init(publicar_comandos).build()
     for h in crear_handlers(identidad):
         app.add_handler(h)
+    registrar_demo(app, cambiar_rol_demo)
     app.add_error_handler(manejar_error)
     return app
 
 
-def ejecutar_polling(token: str, identidad: IdentidadApi) -> None:
-    crear_aplicacion(token, identidad).run_polling(allowed_updates=Update.ALL_TYPES)
+def ejecutar_polling(
+    token: str,
+    identidad: IdentidadApi,
+    cambiar_rol_demo: CambiarRolDemoFn | None = None,
+) -> None:
+    crear_aplicacion(token, identidad, cambiar_rol_demo).run_polling(allowed_updates=Update.ALL_TYPES)
