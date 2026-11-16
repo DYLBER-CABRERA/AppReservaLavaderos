@@ -42,3 +42,29 @@ class PerfilDto:
     nombre: str
     rol: Rol
     creado: bool  # False si ya existia (no se duplica)
+
+
+@dataclass(frozen=True, slots=True)
+class VincularEmpleadoCmd:
+    telegram_id: int | str  # lo escribe el administrador; el empleado lo obtiene con /miid
+    nombre: str | None = None  # opcional; solo se usa si el usuario aun no existe (P13-01)
+
+
+@dataclass(frozen=True, slots=True)
+class DesactivarEmpleadoCmd:
+    usuario_id: UUID  # tomado del listado de empleados
+
+
+@dataclass(frozen=True, slots=True)
+class EmpleadoDto:
+    usuario_id: UUID
+    lavadero_id: UUID
+    telegram_id: int
+    nombre: str
+    activo: bool
+
+
+@dataclass(frozen=True, slots=True)
+class ResultadoVinculacion:
+    empleado: EmpleadoDto
+    accion: str  # AccionVinculacion: crear | cambiar_rol | reactivar

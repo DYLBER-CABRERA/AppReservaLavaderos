@@ -20,11 +20,14 @@ from src.modules.configuracion.application import (
 from src.modules.configuracion.infrastructure.sql import ConfiguracionUowSql
 from src.modules.identidad_acceso.application import (
     Autorizacion,
+    DesactivarEmpleado,
     IdentidadApi,
     IniciarBot,
+    ListarEmpleados,
     ObtenerMiId,
     RegistrarCliente,
     ResolverContexto,
+    VincularEmpleado,
 )
 from src.modules.identidad_acceso.application.demo import CambiarRolDemo
 from src.modules.identidad_acceso.infrastructure.demo_sql import MembresiaDemoSql
@@ -64,12 +67,16 @@ def componer_identidad(
     def uow() -> IdentidadUowSql:
         return IdentidadUowSql(sf, existe)
 
+    autz = Autorizacion(uow)
     return IdentidadApi(
         iniciar_bot=IniciarBot(uow),
         registrar_cliente=RegistrarCliente(uow),
         resolver_contexto=ResolverContexto(uow),
         obtener_mi_id=ObtenerMiId(),
-        autorizacion=Autorizacion(uow),
+        autorizacion=autz,
+        vincular_empleado=VincularEmpleado(uow, autz),
+        desactivar_empleado=DesactivarEmpleado(uow, autz),
+        listar_empleados=ListarEmpleados(uow, autz),
     )
 
 

@@ -27,6 +27,18 @@ class MembresiaRepo(Protocol):
         """Devuelve (membresia, creada). Un rol por usuario por lavadero (DEC-018): si existe, no la toca."""
         ...
 
+    def obtener_bloqueada(self, usuario_id: UUID, lavadero_id: UUID) -> Membresia | None:
+        """Como `obtener` pero con SELECT ... FOR UPDATE (serializa cambios de rol concurrentes, SPEC-013)."""
+        ...
+
+    def actualizar(self, usuario_id: UUID, lavadero_id: UUID, rol: Rol, activo: bool) -> Membresia:
+        """Cambia rol/estado de la membresia existente (misma fila: se conserva el historial, DEC-018)."""
+        ...
+
+    def listar_por_rol(self, lavadero_id: UUID, rol: Rol) -> list[tuple[Membresia, Usuario]]:
+        """Membresias (activas e inactivas) del lavadero con ese rol, ordenadas por nombre."""
+        ...
+
 
 class LavaderoLectura(Protocol):
     def existe(self, lavadero_id: UUID) -> bool: ...

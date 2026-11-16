@@ -5,22 +5,31 @@ from collections.abc import Callable
 from uuid import UUID
 
 from src.modules.identidad_acceso.application.dto import (
+    DesactivarEmpleadoCmd,
+    EmpleadoDto,
     EstadoInicio,
     IniciarBotCmd,
     PerfilDto,
     RegistrarClienteCmd,
     ResultadoInicio,
+    ResultadoVinculacion,
+    VincularEmpleadoCmd,
 )
 from src.modules.identidad_acceso.application.puertos import IdentidadUoW
 from src.modules.identidad_acceso.domain.modelo import (
+    AccionVinculacion,
     EnlaceInvalido,
     MembresiaDesactivada,
     SinPerfilEnLavadero,
+    Usuario,
+    decidir_vinculacion,
     normalizar_nombre,
     parsear_lavadero_id,
+    parsear_telegram_id,
 )
 from src.shared.contexto import Contexto, Rol
 from src.shared.errores import NoAutorizado, NoEncontrado
+from src.shared.paginacion import Pagina, paginar
 
 UowFactory = Callable[[], IdentidadUoW]
 
@@ -141,3 +150,79 @@ class Autorizacion:
     def exigir_recurso(ctx: Contexto, lavadero_id_recurso: UUID | None) -> None:
         if lavadero_id_recurso != ctx.lavadero_id:
             raise NoEncontrado("Recurso no encontrado")
+
+
+def _dto(u: Usuario, lavadero_id: UUID, activo: bool) -> EmpleadoDto:
+    return EmpleadoDto(u.id, lavadero_id, u.telegram_id, u.nombre, activo)
+
+
+class VincularEmpleado:
+    """El administrador vincula un empleado por su ID de Telegram (RF-013-01, BR-04, BR-19, DEC-018).
+
+    Cliente del lavadero -> cambia el rol en la misma membresia (historial intacto, AC-013-01).
+    Empleado desactivado -> se reactiva. Sin perfil -> se crea usuario (nombre opcional, P13-01) y membresia.
+    Errores: NoAutorizado/SinPerfilEnLavadero/MembresiaDesactivada (quien llama no es admin activo),
+    ValidacionError (ID o nombre), EmpleadoYaVinculado (AC-013-03),
+    VinculacionNoPermitida (administrador o cliente desactivado).
+    """
+
+    def __init__(self, uow: UowFactory, autz: Autorizacion) -> None:
+        self._uow = uow
+        self._autz = autz
+
+    def __call__(self, cmd: VincularEmpleadoCmd, ctx: Contexto) -> ResultadoVinculacion:
+        self._autz.exigir(ctx, Rol.ADMINISTRADOR)
+        telegram_id = parsear_telegram_id(cmd.telegram_id)
+        nombre = normalizar_nombre(cmd.nombre) if cmd.nombre is not None else f"Empleado {telegram_id}"
+        with self._uow() as uow:
+            usuario = uow.usuarios.obtener_o_crear(telegram_id, nombre)
+            mem, creada = uow.membresias.obtener_o_crear(usuario.id, ctx.lavadero_id, Rol.EMPLEADO)
+            if creada:
+                accion = AccionVinculacion.CREAR
+            else:
+                actual = uow.membresias.obtener_bloqueada(usuario.id, ctx.lavadero_id)
+                accion = decidir_vinculacion(actual)
+                mem = uow.membresias.actualizar(usuario.id, ctx.lavadero_id, Rol.EMPLEADO, True)
+            uow.commit()
+            return ResultadoVinculacion(_dto(usuario, ctx.lavadero_id, mem.activo), accion.value)
+
+
+class DesactivarEmpleado:
+    """Desactiva al empleado; pierde el acceso en su siguiente peticion (AC-013-02: Autorizacion lee la BD).
+
+    Idempotente si ya esta desactivado. Errores: no admin; NoEncontrado (no es empleado de este
+    lavadero, P0-07).
+    """
+
+    def __init__(self, uow: UowFactory, autz: Autorizacion) -> None:
+        self._uow = uow
+        self._autz = autz
+
+    def __call__(self, cmd: DesactivarEmpleadoCmd, ctx: Contexto) -> EmpleadoDto:
+        self._autz.exigir(ctx, Rol.ADMINISTRADOR)
+        with self._uow() as uow:
+            mem = uow.membresias.obtener_bloqueada(cmd.usuario_id, ctx.lavadero_id)
+            if mem is None or mem.rol is not Rol.EMPLEADO:
+                raise NoEncontrado("Empleado no encontrado")
+            mem = uow.membresias.actualizar(cmd.usuario_id, ctx.lavadero_id, Rol.EMPLEADO, False)
+            filas = uow.membresias.listar_por_rol(ctx.lavadero_id, Rol.EMPLEADO)
+            usuario = next(u for m, u in filas if m.id == mem.id)
+            uow.commit()
+            return _dto(usuario, ctx.lavadero_id, mem.activo)
+
+
+class ListarEmpleados:
+    """Empleados (activos e inactivos) del lavadero del ctx, paginados (BR-21). Pagina base 0.
+
+    Errores: quien llama no es administrador activo.
+    """
+
+    def __init__(self, uow: UowFactory, autz: Autorizacion) -> None:
+        self._uow = uow
+        self._autz = autz
+
+    def __call__(self, ctx: Contexto, pagina: int = 0, tamano: int = 10) -> Pagina[EmpleadoDto]:
+        self._autz.exigir(ctx, Rol.ADMINISTRADOR)
+        with self._uow() as uow:
+            filas = uow.membresias.listar_por_rol(ctx.lavadero_id, Rol.EMPLEADO)
+        return paginar([_dto(u, ctx.lavadero_id, m.activo) for m, u in filas], pagina, tamano)

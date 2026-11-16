@@ -3,10 +3,11 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from enum import StrEnum
 from uuid import UUID
 
 from src.shared.contexto import Rol
-from src.shared.errores import NoAutorizado, ValidacionError
+from src.shared.errores import Conflicto, NoAutorizado, ValidacionError
 
 NOMBRE_MAX = 120
 
@@ -72,3 +73,50 @@ def normalizar_nombre(nombre: str | None) -> str:
     if any(ord(c) < 32 for c in limpio):
         raise ValidacionError("El nombre contiene caracteres no validos")
     return limpio
+
+
+class EmpleadoYaVinculado(Conflicto):
+    """El ID ya es empleado activo del lavadero (AC-013-03): se informa sin duplicar."""
+
+    codigo = "empleado_ya_vinculado"
+
+
+class VinculacionNoPermitida(Conflicto):
+    """El ID no puede pasar a empleado (administrador del lavadero o cliente desactivado, P13-02/P13-03)."""
+
+    codigo = "vinculacion_no_permitida"
+
+
+class AccionVinculacion(StrEnum):
+    CREAR = "crear"  # sin membresia en el lavadero: se crea como empleado
+    CAMBIAR_ROL = "cambiar_rol"  # cliente activo -> empleado en la misma membresia (AC-013-01, DEC-018)
+    REACTIVAR = "reactivar"  # empleado desactivado -> activo
+
+
+def decidir_vinculacion(mem: Membresia | None) -> AccionVinculacion:
+    """Regla pura de DEC-018 (un rol por usuario por lavadero) para vincular como empleado."""
+    if mem is None:
+        return AccionVinculacion.CREAR
+    if mem.rol is Rol.EMPLEADO:
+        if mem.activo:
+            raise EmpleadoYaVinculado("El usuario ya esta vinculado como empleado")
+        return AccionVinculacion.REACTIVAR
+    if mem.rol is Rol.ADMINISTRADOR:
+        raise VinculacionNoPermitida("El administrador del lavadero no puede vincularse como empleado")
+    if not mem.activo:
+        raise VinculacionNoPermitida("El cliente esta desactivado en este lavadero; no se vincula")
+    return AccionVinculacion.CAMBIAR_ROL
+
+
+def parsear_telegram_id(valor: int | str | None) -> int:
+    """ID de Telegram que escribe el administrador: entero positivo (ValidacionError si no)."""
+    if isinstance(valor, bool):
+        raise ValidacionError("El ID de Telegram no es valido")
+    if isinstance(valor, str):
+        t = valor.strip()
+        if not t.isascii() or not t.isdigit():
+            raise ValidacionError("El ID de Telegram debe ser un numero entero positivo")
+        valor = int(t)
+    if not isinstance(valor, int) or valor <= 0 or valor > 2**63 - 1:
+        raise ValidacionError("El ID de Telegram debe ser un numero entero positivo")
+    return valor

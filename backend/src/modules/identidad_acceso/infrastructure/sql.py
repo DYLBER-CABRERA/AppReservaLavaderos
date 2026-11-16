@@ -78,6 +78,38 @@ class MembresiaSql:
         assert existente is not None
         return existente, False
 
+    def obtener_bloqueada(self, usuario_id: UUID, lavadero_id: UUID) -> Membresia | None:
+        r = self._s.execute(
+            text(
+                "SELECT id, usuario_id, lavadero_id, rol, activo FROM membresia "
+                "WHERE usuario_id = :u AND lavadero_id = :l FOR UPDATE"
+            ),
+            {"u": usuario_id, "l": lavadero_id},
+        ).first()
+        return self._map(r) if r else None
+
+    def actualizar(self, usuario_id: UUID, lavadero_id: UUID, rol: Rol, activo: bool) -> Membresia:
+        r = self._s.execute(
+            text(
+                "UPDATE membresia SET rol = :r, activo = :a WHERE usuario_id = :u AND lavadero_id = :l "
+                "RETURNING id, usuario_id, lavadero_id, rol, activo"
+            ),
+            {"u": usuario_id, "l": lavadero_id, "r": rol.value, "a": activo},
+        ).first()
+        assert r is not None
+        return self._map(r)
+
+    def listar_por_rol(self, lavadero_id: UUID, rol: Rol) -> list[tuple[Membresia, Usuario]]:
+        filas = self._s.execute(
+            text(
+                "SELECT m.id, m.usuario_id, m.lavadero_id, m.rol, m.activo, u.telegram_id, u.nombre "
+                "FROM membresia m JOIN usuario u ON u.id = m.usuario_id "
+                "WHERE m.lavadero_id = :l AND m.rol = :r ORDER BY lower(u.nombre), u.telegram_id"
+            ),
+            {"l": lavadero_id, "r": rol.value},
+        ).all()
+        return [(self._map(r), Usuario(r.usuario_id, r.telegram_id, r.nombre)) for r in filas]
+
 
 class LavaderoPorApi:
     """Valida el lavadero por la API de `configuracion` (P15-01 resuelta); no lee la tabla `lavadero`."""
