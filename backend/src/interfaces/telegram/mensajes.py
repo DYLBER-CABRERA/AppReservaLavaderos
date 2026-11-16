@@ -157,3 +157,87 @@ def emp_vinculado(accion: str, nombre: str) -> str:
 
 def emp_desactivado(nombre: str) -> str:
     return f"Listo. {nombre} fue desactivado y ya no tiene acceso."
+
+
+# ---------------------------------------------------------------- Servicios (SPEC-010)
+SRV_MENU = "Servicios del lavadero. Que quieres hacer?"
+SRV_CANCELADO = "Listo, no se hizo ningun cambio."
+SRV_SESION_PERDIDA = "Esta pantalla ya no esta vigente. Abre de nuevo Servicios desde el menu."
+SRV_SIN_SERVICIOS = "Todavia no hay servicios. Crea el primero."
+SRV_PEDIR_NOMBRE = "Escribe el nombre del servicio (maximo 120 caracteres)."
+SRV_PEDIR_DURACION = "Escribe la duracion en minutos, como numero entero. Ejemplo: 45"
+SRV_PEDIR_DESCRIPCION = "Escribe una descripcion (opcional, maximo 1000 caracteres) o toca Sin descripcion."
+SRV_PEDIR_DESCRIPCION_EDIT = "Escribe la nueva descripcion (maximo 1000 caracteres). Para borrarla escribe -"
+SRV_ELEGIR_CAMPO = "Que quieres cambiar?"
+SRV_ERROR_GUARDADO = "No pudimos guardar el cambio. Toca el boton para reintentar o Cancelar."
+SRV_NO_TEXTO = "Escribe el valor con texto, por favor."
+SRV_BORRAR_DESCRIPCION = "-"
+
+CAMPOS_SERVICIO = {"n": "nombre", "d": "duracion", "p": "descripcion"}
+_PEDIR_CAMPO = {"n": SRV_PEDIR_NOMBRE, "d": SRV_PEDIR_DURACION, "p": SRV_PEDIR_DESCRIPCION_EDIT}
+
+
+def srv_pedir_campo(campo: str) -> str:
+    return _PEDIR_CAMPO[campo]
+
+
+def srv_reintentar(motivo: str, pedir: str) -> str:
+    return f"{motivo}\n{pedir}"
+
+
+def srv_linea(n: int, nombre: str, duracion_min: int, activo: bool) -> str:
+    return f"{n}. {nombre[:120]} - {duracion_min} min - {'activo' if activo else 'inactivo'}"
+
+
+def srv_lista(lineas: list[str], pagina: int, total_paginas: int, total: int) -> str:
+    cabecera = f"Servicios (pagina {pagina + 1} de {total_paginas}, {total} en total):"
+    return "\n".join([cabecera, *lineas, "Toca un servicio para ver, editar o cambiar su estado."])
+
+
+def srv_detalle(nombre: str, duracion_min: int, descripcion: str | None, activo: bool) -> str:
+    return (
+        f"Servicio: {nombre}\n"
+        f"Duracion: {duracion_min} min\n"
+        f"Descripcion: {descripcion or 'sin descripcion'}\n"
+        f"Estado: {'activo' if activo else 'inactivo'}"
+    )
+
+
+def srv_confirmar_crear(nombre: str, duracion_min: int, descripcion: str | None) -> str:
+    return (
+        "Vas a crear este servicio:\n"
+        f"Nombre: {nombre}\n"
+        f"Duracion: {duracion_min} min\n"
+        f"Descripcion: {descripcion or 'sin descripcion'}"
+    )
+
+
+def srv_confirmar_editar(campo: str, antes: str, despues: str) -> str:
+    return f"Vas a cambiar la {campo}:\nAntes: {antes}\nAhora: {despues}"
+
+
+def srv_confirmar_activar(nombre: str) -> str:
+    return f"Vas a activar {nombre}. Volvera a ofrecerse para nuevas reservas. Confirmas?"
+
+
+def srv_confirmar_desactivar(nombre: str) -> str:
+    return (
+        f"Vas a desactivar {nombre}. Las reservas ya hechas no se afectan; "
+        "solo dejara de poder reservarse. Confirmas?"
+    )
+
+
+def srv_creado(nombre: str) -> str:
+    return f"Listo. El servicio {nombre} quedo creado y activo."
+
+
+def srv_editado(nombre: str) -> str:
+    return f"Listo. El servicio {nombre} quedo actualizado."
+
+
+def srv_activado(nombre: str) -> str:
+    return f"Listo. {nombre} esta activo y se puede reservar."
+
+
+def srv_desactivado(nombre: str) -> str:
+    return f"Listo. {nombre} esta desactivado. Las reservas ya hechas se mantienen."

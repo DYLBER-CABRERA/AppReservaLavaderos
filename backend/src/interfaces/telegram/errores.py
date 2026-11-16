@@ -45,7 +45,7 @@ def mensaje_de_error(exc: Exception) -> str:
             return VINCULACION_NO_PERMITIDA
         if codigo == "error_guardado":
             return mensajes.CFG_ERROR_GUARDADO
-        if codigo == "validacion":
+        if codigo in ("validacion", "servicio_invalido"):
             return exc.mensaje
         if codigo == "no_autorizado":
             return NO_AUTORIZADO

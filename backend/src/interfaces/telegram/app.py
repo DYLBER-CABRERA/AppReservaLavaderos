@@ -11,6 +11,8 @@ from src.interfaces.telegram.handlers.admin import crear_handlers_admin
 from src.interfaces.telegram.handlers.comun import crear_handlers
 from src.interfaces.telegram.handlers.demo import CambiarRolDemoFn, comandos_demo, registrar_demo
 from src.interfaces.telegram.handlers.empleados import crear_handlers_empleados
+from src.interfaces.telegram.handlers.servicios import crear_handlers_servicios
+from src.modules.catalogo.application import CatalogoApi
 from src.modules.configuracion.application import ConfiguracionApi
 from src.modules.identidad_acceso.application import IdentidadApi
 
@@ -38,6 +40,7 @@ def crear_aplicacion(
     identidad: IdentidadApi,
     cambiar_rol_demo: CambiarRolDemoFn | None = None,
     configuracion: ConfiguracionApi | None = None,
+    catalogo: CatalogoApi | None = None,
 ) -> Application:
     comandos = comandos_menu(cambiar_rol_demo)
 
@@ -53,6 +56,9 @@ def crear_aplicacion(
     if getattr(identidad, "vincular_empleado", None) is not None:  # SPEC-013 (ausente en algunas pruebas)
         for h in crear_handlers_empleados(identidad):
             app.add_handler(h)
+    if catalogo is not None:  # SPEC-010
+        for h in crear_handlers_servicios(identidad, catalogo):
+            app.add_handler(h)
     registrar_demo(app, cambiar_rol_demo)
     app.add_error_handler(manejar_error)
     return app
@@ -63,6 +69,7 @@ def ejecutar_polling(
     identidad: IdentidadApi,
     cambiar_rol_demo: CambiarRolDemoFn | None = None,
     configuracion: ConfiguracionApi | None = None,
+    catalogo: CatalogoApi | None = None,
 ) -> None:
-    app = crear_aplicacion(token, identidad, cambiar_rol_demo, configuracion)
+    app = crear_aplicacion(token, identidad, cambiar_rol_demo, configuracion, catalogo)
     app.run_polling(allowed_updates=Update.ALL_TYPES)
