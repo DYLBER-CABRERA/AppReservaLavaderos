@@ -118,6 +118,10 @@ EMP_PEDIR_ID = (
     "Escribe el ID numerico de Telegram del empleado. "
     "El empleado lo obtiene escribiendo /miid al bot."
 )
+EMP_ID_INVALIDO = (
+    "El ID debe ser un numero entero positivo, por ejemplo 123456789. "
+    "Escribelo de nuevo o toca Cancelar."
+)
 EMP_PEDIR_NOMBRE = "Escribe el nombre del empleado (opcional). Si ya tiene perfil se conserva el suyo."
 EMP_ERROR_GUARDADO = "No pudimos completar la operacion. Toca el boton para reintentar o Cancelar."
 

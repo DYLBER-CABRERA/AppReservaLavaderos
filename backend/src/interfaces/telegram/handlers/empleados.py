@@ -28,6 +28,7 @@ from src.modules.identidad_acceso.application import (
     IdentidadApi,
     VincularEmpleadoCmd,
 )
+from src.modules.identidad_acceso.domain.modelo import normalizar_nombre, parsear_telegram_id
 from src.shared.contexto import Contexto
 from src.shared.errores import ErrorDominio
 
@@ -135,6 +136,12 @@ def crear_handlers_empleados(identidad: IdentidadApi) -> list[Any]:
 
     async def recibir_id(update: Update, context: Ctx) -> int:
         texto = (update.effective_message.text or "").strip()  # type: ignore[union-attr]
+        try:  # misma regla que usa vincular_empleado (identidad_acceso)
+            parsear_telegram_id(texto)
+        except ErrorDominio:
+            flujo(context).pop("telegram_id", None)  # no se guarda el valor invalido
+            await responder(update, mensajes.EMP_ID_INVALIDO, teclados.cancelar())
+            return PEDIR_ID
         flujo(context)["telegram_id"] = texto
         await responder(update, mensajes.EMP_PEDIR_NOMBRE, teclados.omitir_nombre())
         return PEDIR_NOMBRE
@@ -151,6 +158,15 @@ def crear_handlers_empleados(identidad: IdentidadApi) -> list[Any]:
 
     async def nombre_texto(update: Update, context: Ctx) -> int:
         texto = (update.effective_message.text or "").strip()  # type: ignore[union-attr]
+        if texto:
+            try:  # misma regla que usa vincular_empleado (largo, caracteres)
+                normalizar_nombre(texto)
+            except ErrorDominio as exc:
+                flujo(context).pop("nombre", None)
+                await responder(
+                    update, f"{mensaje_de_error(exc)}\n{mensajes.EMP_PEDIR_NOMBRE}", teclados.omitir_nombre()
+                )
+                return PEDIR_NOMBRE
         return await confirmar_vincular(update, context, texto or None)
 
     async def nombre_omitido(update: Update, context: Ctx) -> int:

@@ -298,9 +298,49 @@ def test_error_id_invalido_vuelve_a_pedir_id() -> None:
     fake = Fake()
     fake.err["vincular"] = ValidacionError("El ID de Telegram debe ser un numero entero positivo")
     bot = Bot(fake)
-    vincular_hasta_confirmar(bot, "abc")
+    vincular_hasta_confirmar(bot, "777")  # formato valido en el borde; el backend lo rechaza igual
     assert bot.enviar(teclados.CB_EMP_OK_VIN) == PEDIR_ID
     assert "numero entero positivo" in bot.texto and mensajes.EMP_PEDIR_ID in bot.texto
+
+
+@pytest.mark.parametrize("malo", ["abc", "Abc", "0", "-5", "12.5", "", "   "])
+def test_id_invalido_se_rechaza_al_recibirlo_sin_pedir_nombre(malo: str) -> None:
+    fake = Fake()
+    bot = Bot(fake)
+    bot.enviar(teclados.CB_EMP_MENU)
+    bot.enviar(teclados.CB_EMP_VINCULAR)
+    assert bot.enviar(texto=malo) == PEDIR_ID
+    assert bot.texto == mensajes.EMP_ID_INVALIDO and "123456789" in bot.texto
+    assert teclados.CB_CANCELAR in bot.botones
+    assert mensajes.EMP_PEDIR_NOMBRE not in bot.texto
+    assert "telegram_id" not in bot.data["emp_flujo"]  # no se guarda el valor invalido
+    assert fake.veces("vincular") == 0
+    # tras corregirlo el flujo sigue normal
+    assert bot.enviar(texto="777") == PEDIR_NOMBRE
+    assert bot.texto == mensajes.EMP_PEDIR_NOMBRE
+    assert bot.enviar(teclados.CB_EMP_SIN_NOMBRE) == CONF_VIN
+    assert bot.data["emp_flujo"]["telegram_id"] == "777"
+
+
+def test_id_valido_avanza_al_nombre() -> None:
+    bot = Bot(Fake())
+    bot.enviar(teclados.CB_EMP_MENU)
+    bot.enviar(teclados.CB_EMP_VINCULAR)
+    assert bot.enviar(texto="123456789") == PEDIR_NOMBRE
+
+
+def test_nombre_demasiado_largo_se_avisa_en_el_paso_del_nombre() -> None:
+    fake = Fake()
+    bot = Bot(fake)
+    bot.enviar(teclados.CB_EMP_MENU)
+    bot.enviar(teclados.CB_EMP_VINCULAR)
+    bot.enviar(texto="777")
+    assert bot.enviar(texto="x" * 121) == PEDIR_NOMBRE
+    assert "120 caracteres" in bot.texto and mensajes.EMP_PEDIR_NOMBRE in bot.texto
+    assert teclados.CB_EMP_SIN_NOMBRE in bot.botones
+    assert "nombre" not in bot.data["emp_flujo"]
+    assert bot.enviar(texto="x" * 120) == CONF_VIN  # el limite exacto es valido
+    assert fake.veces("vincular") == 0
 
 
 def test_error_nombre_invalido_vuelve_a_pedir_nombre() -> None:

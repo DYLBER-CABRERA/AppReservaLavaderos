@@ -224,7 +224,9 @@ def test_e2e_id_invalido_se_vuelve_a_pedir_y_no_crea_nada(mundo, malo):
     antes = n(m.eng, "SELECT count(*) FROM usuario WHERE telegram_id BETWEEN :i AND :f", i=TG, f=TG + 999)
     bot = Bot(m.ident, m.ids["admin_a"])
     bot.abrir()
-    assert vincular_ui(bot, malo) == PEDIR_ID  # el backend lo rechaza: permite reintentar (flujo de excepcion)
+    # CAMBIO por fix(spec-013): el borde valida el ID al recibirlo (antes avanzaba al nombre y lo rechazaba el backend)
+    assert bot.toca(teclados.CB_EMP_VINCULAR) == PEDIR_ID
+    assert bot.escribe(malo) == PEDIR_ID  # no avanza al nombre; vuelve a pedir el ID
     assert n(m.eng, "SELECT count(*) FROM usuario WHERE telegram_id BETWEEN :i AND :f", i=TG, f=TG + 999) == antes
     # y el reintento con un ID valido funciona desde el mismo flujo
     assert bot.escribe(str(TG + 503)) == PEDIR_NOMBRE
