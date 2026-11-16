@@ -19,6 +19,10 @@ class UsuarioRepo(Protocol):
 class MembresiaRepo(Protocol):
     def obtener(self, usuario_id: UUID, lavadero_id: UUID) -> Membresia | None: ...
 
+    def listar_activas(self, usuario_id: UUID) -> list[Membresia]:
+        """Membresias activas del usuario (en todos los lavaderos), para `/start` sin payload (P15-07)."""
+        ...
+
     def obtener_o_crear(self, usuario_id: UUID, lavadero_id: UUID, rol: Rol) -> tuple[Membresia, bool]:
         """Devuelve (membresia, creada). Un rol por usuario por lavadero (DEC-018): si existe, no la toca."""
         ...

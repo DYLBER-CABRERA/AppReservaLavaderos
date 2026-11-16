@@ -50,6 +50,9 @@ class _Membresias:
     def obtener(self, usuario_id, lavadero_id):
         return self.a.membresias.get((usuario_id, lavadero_id))
 
+    def listar_activas(self, usuario_id):
+        return [m for m in self.a.membresias.values() if m.usuario_id == usuario_id and m.activo]
+
     def obtener_o_crear(self, usuario_id, lavadero_id, rol):
         k = (usuario_id, lavadero_id)
         if k in self.a.membresias:
@@ -116,6 +119,28 @@ def test_nombre_invalido_rechazado(uow, nombre):
 def test_enlace_sin_lavadero_valido(uow, payload):
     with pytest.raises(EnlaceInvalido):
         IniciarBot(uow)(IniciarBotCmd(111, payload))
+
+
+@pytest.mark.ac("AC-015-03")
+def test_start_sin_payload_con_una_membresia_activa_reconoce(uow, alm):
+    RegistrarCliente(uow)(RegistrarClienteCmd(111, LAV_A, "Ana"))
+    r = IniciarBot(uow)(IniciarBotCmd(111, None))
+    assert r.estado is EstadoInicio.RECONOCIDO and r.lavadero_id == LAV_A
+    assert r.rol is Rol.CLIENTE and r.nombre == "Ana" and r.usuario_id is not None
+
+
+@pytest.mark.ac("AC-015-02")
+def test_start_sin_payload_sin_perfil_sigue_siendo_enlace_invalido(uow):
+    with pytest.raises(EnlaceInvalido):
+        IniciarBot(uow)(IniciarBotCmd(999, None))
+
+
+@pytest.mark.ac("AC-015-02")
+def test_start_sin_payload_con_varias_membresias_sigue_siendo_enlace_invalido(uow, alm):
+    RegistrarCliente(uow)(RegistrarClienteCmd(111, LAV_A, "Ana"))
+    RegistrarCliente(uow)(RegistrarClienteCmd(111, LAV_B, "Ana"))
+    with pytest.raises(EnlaceInvalido):
+        IniciarBot(uow)(IniciarBotCmd(111, None))
 
 
 @pytest.mark.ac("AC-015-02")

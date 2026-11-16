@@ -39,6 +39,16 @@ class IniciarBot:
         self._uow = uow
 
     def __call__(self, cmd: IniciarBotCmd) -> ResultadoInicio:
+        if cmd.payload is None:
+            # P15-07: /start sin payload con exactamente una membresia activa -> RECONOCIDO.
+            with self._uow() as uow:
+                usuario = uow.usuarios.por_telegram_id(cmd.telegram_id)
+                activas = uow.membresias.listar_activas(usuario.id) if usuario else []
+                if usuario is not None and len(activas) == 1:
+                    m = activas[0]
+                    return ResultadoInicio(
+                        EstadoInicio.RECONOCIDO, m.lavadero_id, usuario.id, usuario.nombre, m.rol
+                    )
         lavadero_id = parsear_lavadero_id(cmd.payload)
         with self._uow() as uow:
             _exigir_lavadero(uow, lavadero_id)

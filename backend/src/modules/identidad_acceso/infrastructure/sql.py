@@ -52,6 +52,16 @@ class MembresiaSql:
         ).first()
         return self._map(r) if r else None
 
+    def listar_activas(self, usuario_id: UUID) -> list[Membresia]:
+        filas = self._s.execute(
+            text(
+                "SELECT id, usuario_id, lavadero_id, rol, activo FROM membresia "
+                "WHERE usuario_id = :u AND activo = true"
+            ),
+            {"u": usuario_id},
+        ).all()
+        return [self._map(r) for r in filas]
+
     def obtener_o_crear(self, usuario_id: UUID, lavadero_id: UUID, rol: Rol) -> tuple[Membresia, bool]:
         r = self._s.execute(
             text(

@@ -122,9 +122,26 @@ def test_start_reconocido_muestra_menu_por_rol(rol):
     assert not any(c[0] == "registrar" for c in f.llamadas)
 
 
+@pytest.mark.ac("AC-015-03")
+@pytest.mark.parametrize("rol", list(Rol))
+@pytest.mark.parametrize("args", [[], ["   "]])
+def test_start_sin_payload_reconocido_muestra_menu_del_rol(rol, args):
+    f = Fake()
+    f.inicio = ResultadoInicio(EstadoInicio.RECONOCIDO, uuid4(), uuid4(), "Ana", rol)
+    u, c, m, _ = mk(args=args)
+    assert run(handlers(f)["start"](u, c)) == ConversationHandler.END
+    assert f.llamadas == [("iniciar", f.llamadas[0][1])]
+    assert f.llamadas[0][1].payload is None  # sin enlace: no se deriva lavadero del payload
+    assert len(botones(m)) == len(mensajes.MENU[rol])
+    assert rol.value in texto(m)
+    assert texto(m) != errores.ENLACE_INVALIDO
+    assert c.user_data == {}
+
+
 @pytest.mark.ac("AC-015-02")
 @pytest.mark.parametrize("args", [[], ["abc"]])
 def test_start_enlace_invalido(args):
+    """Usuario NO registrado (sin membresia unica): sin payload o payload invalido."""
     f = Fake()
     f.inicio = EnlaceInvalido("x")
     u, c, m, _ = mk(args=args)
