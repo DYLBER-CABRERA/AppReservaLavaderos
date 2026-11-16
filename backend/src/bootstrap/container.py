@@ -7,6 +7,17 @@ from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from src.bootstrap.config import Config, cargar_config
+from src.modules.catalogo.application import (
+    ActivarServicio,
+    CatalogoApi,
+    ConsultarCatalogo,
+    CrearServicio,
+    DesactivarServicio,
+    EditarServicio,
+    ListarServicios,
+    VerServicio,
+)
+from src.modules.catalogo.infrastructure.sql import CatalogoUowSql
 from src.modules.configuracion.application import (
     ActualizarDatosLavadero,
     ConfiguracionApi,
@@ -48,6 +59,7 @@ class Aplicacion:
     reloj: Clock
     identidad: IdentidadApi
     configuracion: ConfiguracionApi
+    catalogo: CatalogoApi
     cambiar_rol_demo: CambiarRolDemo | None = None  # solo si DEMO_MODE=true
     # Specs posteriores: casos de uso por modulo (identidad, catalogo, reservas, ...).
 
@@ -97,6 +109,22 @@ def componer_configuracion(
     )
 
 
+def componer_catalogo(sf: sessionmaker[Session], identidad: IdentidadApi) -> CatalogoApi:
+    def uow() -> CatalogoUowSql:
+        return CatalogoUowSql(sf)
+
+    autz = identidad.autorizacion
+    return CatalogoApi(
+        lectura=ConsultarCatalogo(uow),
+        crear_servicio=CrearServicio(uow, autz),
+        editar_servicio=EditarServicio(uow, autz),
+        desactivar_servicio=DesactivarServicio(uow, autz),
+        activar_servicio=ActivarServicio(uow, autz),
+        ver_servicio=VerServicio(uow, autz),
+        listar_servicios=ListarServicios(uow, autz),
+    )
+
+
 def componer(config: Config | None = None, reloj: Clock | None = None) -> Aplicacion:
     config = config or cargar_config()
     engine = crear_engine(config)
@@ -114,6 +142,7 @@ def componer(config: Config | None = None, reloj: Clock | None = None) -> Aplica
         session_factory=sf,
         identidad=identidad,
         configuracion=componer_configuracion(sf, identidad, lectura),
+        catalogo=componer_catalogo(sf, identidad),
         cambiar_rol_demo=cambiar_rol_demo,
         reloj=reloj or RelojSistema(),
     )

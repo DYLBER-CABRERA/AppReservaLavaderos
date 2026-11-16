@@ -13,7 +13,7 @@ Prioridad por valor y dependencias (el estudiante puede reordenar). Marcar `[x]`
 - [x] SPEC-013 gestión de empleados (backend + interfaz Telegram; falta cierre QA)
 
 ## Fase 2 — Catálogo
-- [ ] SPEC-010 servicios · SPEC-011 tipos de vehículo y tarifas · SPEC-012 duración y puestos
+- [x] SPEC-010 servicios (backend; falta interfaz Telegram y QA) · [ ] SPEC-011 tipos de vehículo y tarifas · SPEC-012 duración y puestos
 - [ ] SPEC-001 consulta de servicios y tarifas
 
 ## Fase 3 — Núcleo de reservas (el centro de la demo)

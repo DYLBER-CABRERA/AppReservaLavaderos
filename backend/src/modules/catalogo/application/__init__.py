@@ -1,0 +1,31 @@
+"""API publica de catalogo."""
+from dataclasses import dataclass
+
+from src.modules.catalogo.application.casos_uso import (
+    ActivarServicio,
+    ConsultarCatalogo,
+    CrearServicio,
+    DesactivarServicio,
+    EditarServicio,
+    ListarServicios,
+    VerServicio,
+)
+from src.modules.catalogo.application.dto import CrearServicioCmd, EditarServicioCmd, ServicioDto
+
+
+@dataclass(frozen=True)
+class CatalogoApi:
+    lectura: ConsultarCatalogo
+    crear_servicio: CrearServicio
+    editar_servicio: EditarServicio
+    desactivar_servicio: DesactivarServicio
+    activar_servicio: ActivarServicio
+    ver_servicio: VerServicio
+    listar_servicios: ListarServicios
+
+
+__all__ = [
+    "ActivarServicio", "CatalogoApi", "ConsultarCatalogo", "CrearServicio", "CrearServicioCmd",
+    "DesactivarServicio", "EditarServicio", "EditarServicioCmd", "ListarServicios", "ServicioDto",
+    "VerServicio",
+]
