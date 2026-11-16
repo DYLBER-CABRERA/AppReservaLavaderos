@@ -18,6 +18,7 @@ from src.modules.identidad_acceso.application import (
 from src.modules.identidad_acceso.domain.modelo import (
     EnlaceInvalido,
     Membresia,
+    MembresiaDesactivada,
     SinPerfilEnLavadero,
     Usuario,
 )
@@ -115,13 +116,14 @@ def test_nombre_invalido_rechazado(uow, nombre):
 
 
 @pytest.mark.ac("AC-015-02")
+@pytest.mark.ac("AC-015-05")
 @pytest.mark.parametrize("payload", [None, "", "  ", "abc", "123", str(uuid4())])
 def test_enlace_sin_lavadero_valido(uow, payload):
     with pytest.raises(EnlaceInvalido):
         IniciarBot(uow)(IniciarBotCmd(111, payload))
 
 
-@pytest.mark.ac("AC-015-03")
+@pytest.mark.ac("AC-015-05")
 def test_start_sin_payload_con_una_membresia_activa_reconoce(uow, alm):
     RegistrarCliente(uow)(RegistrarClienteCmd(111, LAV_A, "Ana"))
     r = IniciarBot(uow)(IniciarBotCmd(111, None))
@@ -129,13 +131,13 @@ def test_start_sin_payload_con_una_membresia_activa_reconoce(uow, alm):
     assert r.rol is Rol.CLIENTE and r.nombre == "Ana" and r.usuario_id is not None
 
 
-@pytest.mark.ac("AC-015-02")
+@pytest.mark.ac("AC-015-05")
 def test_start_sin_payload_sin_perfil_sigue_siendo_enlace_invalido(uow):
     with pytest.raises(EnlaceInvalido):
         IniciarBot(uow)(IniciarBotCmd(999, None))
 
 
-@pytest.mark.ac("AC-015-02")
+@pytest.mark.ac("AC-015-05")
 def test_start_sin_payload_con_varias_membresias_sigue_siendo_enlace_invalido(uow, alm):
     RegistrarCliente(uow)(RegistrarClienteCmd(111, LAV_A, "Ana"))
     RegistrarCliente(uow)(RegistrarClienteCmd(111, LAV_B, "Ana"))
@@ -189,12 +191,18 @@ def test_sin_perfil_es_rechazado_con_lavadero_para_el_enlace(uow):
 def test_membresia_desactivada_rechazada(uow, alm):
     u = alm.usuarios.setdefault(222, Usuario(uuid4(), 222, "Emp"))
     alm.membresias[(u.id, LAV_A)] = Membresia(uuid4(), u.id, LAV_A, Rol.EMPLEADO, False)
-    with pytest.raises(SinPerfilEnLavadero):
+    with pytest.raises(MembresiaDesactivada):
         ResolverContexto(uow)(222, LAV_A)
-    with pytest.raises(SinPerfilEnLavadero):
+    with pytest.raises(MembresiaDesactivada):
         IniciarBot(uow)(IniciarBotCmd(222, str(LAV_A)))
-    with pytest.raises(SinPerfilEnLavadero):
+    with pytest.raises(MembresiaDesactivada):
         Autorizacion(uow).exigir(Contexto(u.id, LAV_A, Rol.EMPLEADO), Rol.EMPLEADO)
+    with pytest.raises(MembresiaDesactivada) as e:
+        ResolverContexto(uow)(222, LAV_A)
+    assert e.value.codigo == "membresia_desactivada" != SinPerfilEnLavadero.codigo
+    assert isinstance(e.value, NoAutorizado) and not isinstance(e.value, SinPerfilEnLavadero)
+    with pytest.raises(MembresiaDesactivada):
+        RegistrarCliente(uow)(RegistrarClienteCmd(222, LAV_A, "Emp"))
 
 
 @pytest.mark.ac("AC-015-04")

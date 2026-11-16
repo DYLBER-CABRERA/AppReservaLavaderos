@@ -19,7 +19,11 @@ from src.modules.identidad_acceso.application import (
     PerfilDto,
     ResultadoInicio,
 )
-from src.modules.identidad_acceso.domain.modelo import EnlaceInvalido, SinPerfilEnLavadero
+from src.modules.identidad_acceso.domain.modelo import (
+    EnlaceInvalido,
+    MembresiaDesactivada,
+    SinPerfilEnLavadero,
+)
 from src.shared.contexto import Rol
 from src.shared.errores import ValidacionError
 
@@ -122,7 +126,7 @@ def test_start_reconocido_muestra_menu_por_rol(rol):
     assert not any(c[0] == "registrar" for c in f.llamadas)
 
 
-@pytest.mark.ac("AC-015-03")
+@pytest.mark.ac("AC-015-05")
 @pytest.mark.parametrize("rol", list(Rol))
 @pytest.mark.parametrize("args", [[], ["   "]])
 def test_start_sin_payload_reconocido_muestra_menu_del_rol(rol, args):
@@ -139,6 +143,7 @@ def test_start_sin_payload_reconocido_muestra_menu_del_rol(rol, args):
 
 
 @pytest.mark.ac("AC-015-02")
+@pytest.mark.ac("AC-015-05")
 @pytest.mark.parametrize("args", [[], ["abc"]])
 def test_start_enlace_invalido(args):
     """Usuario NO registrado (sin membresia unica): sin payload o payload invalido."""
@@ -152,7 +157,7 @@ def test_start_enlace_invalido(args):
 
 def test_start_membresia_desactivada():
     f = Fake()
-    f.inicio = SinPerfilEnLavadero(LAV, "interno")
+    f.inicio = MembresiaDesactivada(LAV, "interno")
     u, c, m, _ = mk(args=[str(LAV)])
     run(handlers(f)["start"](u, c))
     assert texto(m) == errores.DESACTIVADO
@@ -164,7 +169,7 @@ def test_registro_desactivado_termina():
     h = handlers(f)
     u, c, m, _ = mk(args=[str(LAV)])
     run(h["start"](u, c))
-    f.registro = SinPerfilEnLavadero(LAV)
+    f.registro = MembresiaDesactivada(LAV)
     u2, _, m2, _ = mk(texto="Ana")
     assert run(h["nombre"](u2, c)) == ConversationHandler.END
     assert texto(m2) == errores.DESACTIVADO
@@ -217,7 +222,11 @@ def test_cancelar_limpia_estado():
 
 
 @pytest.mark.ac("AC-015-04")
-def test_sin_perfil_fuera_de_inicio_indica_enlace():
+def test_membresia_desactivada_se_mapea_a_desactivado():
+    assert errores.mensaje_de_error(MembresiaDesactivada(LAV)) == errores.DESACTIVADO
+
+
+def test_sin_perfil_siempre_indica_enlace():
     msg = errores.mensaje_de_error(SinPerfilEnLavadero(LAV))
     assert msg == errores.SIN_PERFIL and "enlace del lavadero" in msg
 

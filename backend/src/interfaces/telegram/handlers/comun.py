@@ -55,7 +55,7 @@ def crear_handlers(api: IdentidadApi) -> list[Any]:
         try:
             res = await ejecutar(api.iniciar_bot, IniciarBotCmd(user.id, payload or None))
         except ErrorDominio as exc:
-            await _responder(update, mensaje_de_error(exc, en_inicio=True))
+            await _responder(update, mensaje_de_error(exc))
             return ConversationHandler.END
         if res.estado == EstadoInicio.REQUIERE_NOMBRE:
             context.user_data[_PENDIENTE] = str(res.lavadero_id)  # type: ignore[index]
@@ -81,7 +81,7 @@ def crear_handlers(api: IdentidadApi) -> list[Any]:
                 await _responder(update, mensaje_de_error(exc), teclados.cancelar())
                 return NOMBRE
             context.user_data.pop(_PENDIENTE, None)  # type: ignore[union-attr]
-            await _responder(update, mensaje_de_error(exc, en_inicio=True))
+            await _responder(update, mensaje_de_error(exc))
             return ConversationHandler.END
         except Exception as exc:  # backend caido: permitir reintentar (flujo de excepcion HU-C09)
             log.error("fallo al registrar: %s", type(exc).__name__)
