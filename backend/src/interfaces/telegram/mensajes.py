@@ -26,6 +26,7 @@ MENU: dict[Rol, list[tuple[str, str]]] = {
     Rol.ADMINISTRADOR: [
         ("agenda", "Agenda del dia"),
         ("servicios", "Servicios y tarifas"),
+        ("configuracion", "Configuracion"),
         ("horarios", "Horarios y puestos"),
         ("empleados", "Empleados"),
         ("reportes", "Reportes"),
@@ -48,3 +49,61 @@ def mi_id(telegram_id: int) -> str:
         f"Tu ID de Telegram es: {telegram_id}\n"
         "Entregalo al administrador del lavadero si te va a vincular como empleado."
     )
+
+
+# ---------------------------------------------------------------- Configuracion (SPEC-009)
+DIAS_SEMANA = ["Lunes", "Martes", "Miercoles", "Jueves", "Viernes", "Sabado", "Domingo"]
+
+CFG_MENU = "Configuracion del lavadero. Que quieres hacer?"
+CFG_CANCELADO = "Listo, no se guardo ningun cambio."
+CFG_GUARDADO_DATOS = "Datos guardados."
+CFG_GUARDADO_HORARIO = "Horario guardado."
+CFG_GUARDADO_REGLAS = "Reglas guardadas."
+CFG_ERROR_GUARDADO = "No pudimos guardar los cambios. Toca Guardar para reintentar o Cancelar."
+CFG_SESION_PERDIDA = "Esta pantalla ya no esta vigente. Abre de nuevo la configuracion desde el menu."
+CFG_PEDIR_NOMBRE = "Escribe el nuevo nombre del lavadero."
+CFG_PEDIR_ZONA = "Escribe la zona horaria, por ejemplo America/Bogota."
+CFG_ELEGIR_DIA = "Que dia quieres editar? Los demas dias se conservan."
+CFG_PEDIR_TRAMOS = (
+    "Escribe los tramos de atencion en formato HH:MM-HH:MM, separados por coma.\n"
+    "Ejemplo: 08:00-12:00, 14:00-18:00\n"
+    "O toca Dia cerrado."
+)
+CFG_TRAMOS_FORMATO = "No entendi los tramos. Usa HH:MM-HH:MM, por ejemplo 08:00-12:00, 14:00-18:00."
+CFG_ELEGIR_REGLA = "Que regla quieres cambiar?"
+CFG_NUMERO_INVALIDO = "Escribe solo un numero entero, por ejemplo 2."
+CFG_NO_TEXTO = "Escribe el valor con texto, por favor."
+
+REGLAS: dict[str, tuple[str, str]] = {
+    "min": ("min_anticipacion_horas", "Anticipacion minima (horas)"),
+    "max": ("max_anticipacion_dias", "Anticipacion maxima (dias)"),
+    "lim": ("limite_cambio_horas", "Limite para modificar o cancelar (horas)"),
+    "a1": ("aviso_1_horas", "Aviso 1 (horas antes de la cita)"),
+    "a2": ("aviso_2_horas", "Aviso 2 (horas antes de la cita)"),
+}
+
+
+def _tramos_texto(tramos: list[tuple[str, str]]) -> str:
+    return ", ".join(f"{a}-{c}" for a, c in tramos) if tramos else "Cerrado"
+
+
+def semana_texto(semana: dict[int, list[tuple[str, str]]], marcar: int | None = None) -> str:
+    return "\n".join(
+        f"{'> ' if d == marcar else ''}{DIAS_SEMANA[d]}: {_tramos_texto(semana.get(d, []))}"
+        for d in range(7)
+    )
+
+
+def datos_texto(nombre: str, zona: str) -> str:
+    return f"Nombre: {nombre}\nZona horaria: {zona}"
+
+
+def reglas_texto(valores: dict[str, int], nuevo: tuple[str, int] | None = None) -> str:
+    lineas = []
+    for _clave, (campo, etiqueta) in REGLAS.items():
+        v = valores[campo]
+        if nuevo is not None and nuevo[0] == campo:
+            lineas.append(f"{etiqueta}: {v} -> {nuevo[1]}")
+        else:
+            lineas.append(f"{etiqueta}: {v}")
+    return "\n".join(lineas)

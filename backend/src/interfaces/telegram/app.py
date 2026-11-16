@@ -7,8 +7,10 @@ from telegram import BotCommand, Update
 from telegram.ext import Application, ApplicationBuilder, ContextTypes
 
 from src.interfaces.telegram import mensajes
+from src.interfaces.telegram.handlers.admin import crear_handlers_admin
 from src.interfaces.telegram.handlers.comun import crear_handlers
 from src.interfaces.telegram.handlers.demo import CambiarRolDemoFn, comandos_demo, registrar_demo
+from src.modules.configuracion.application import ConfiguracionApi
 from src.modules.identidad_acceso.application import IdentidadApi
 
 log = logging.getLogger(__name__)
@@ -34,6 +36,7 @@ def crear_aplicacion(
     token: str,
     identidad: IdentidadApi,
     cambiar_rol_demo: CambiarRolDemoFn | None = None,
+    configuracion: ConfiguracionApi | None = None,
 ) -> Application:
     comandos = comandos_menu(cambiar_rol_demo)
 
@@ -43,6 +46,9 @@ def crear_aplicacion(
     app = ApplicationBuilder().token(token).post_init(publicar_comandos).build()
     for h in crear_handlers(identidad):
         app.add_handler(h)
+    if configuracion is not None:
+        for h in crear_handlers_admin(identidad, configuracion):
+            app.add_handler(h)
     registrar_demo(app, cambiar_rol_demo)
     app.add_error_handler(manejar_error)
     return app
@@ -52,5 +58,7 @@ def ejecutar_polling(
     token: str,
     identidad: IdentidadApi,
     cambiar_rol_demo: CambiarRolDemoFn | None = None,
+    configuracion: ConfiguracionApi | None = None,
 ) -> None:
-    crear_aplicacion(token, identidad, cambiar_rol_demo).run_polling(allowed_updates=Update.ALL_TYPES)
+    app = crear_aplicacion(token, identidad, cambiar_rol_demo, configuracion)
+    app.run_polling(allowed_updates=Update.ALL_TYPES)

@@ -62,6 +62,8 @@ def crear_handlers(api: IdentidadApi) -> list[Any]:
             await _responder(update, mensajes.PEDIR_NOMBRE, teclados.cancelar())
             return NOMBRE
         assert res.rol is not None
+        if payload:  # enlace explicito: el menu de administrador opera sobre este lavadero
+            context.user_data["lavadero_activo"] = str(res.lavadero_id)  # type: ignore[index]
         await _responder(update, mensajes.bienvenida(res.nombre, res.rol), teclados.menu_por_rol(res.rol))
         return ConversationHandler.END
 

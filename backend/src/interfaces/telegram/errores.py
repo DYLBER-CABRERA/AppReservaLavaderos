@@ -14,6 +14,12 @@ DESACTIVADO = "Tu acceso a este lavadero esta desactivado. Habla con el administ
 NO_AUTORIZADO = "No puedes hacer esto con tu rol."
 NO_ENCONTRADO = "No encontramos lo que buscas."
 
+_VALIDACION_CONFIG = {
+    "datos_lavadero_invalidos": "Datos no validos: ",
+    "horario_invalido": "Horario no valido: ",
+    "reglas_invalidas": "Reglas no validas: ",
+}
+
 
 def mensaje_de_error(exc: Exception) -> str:
     """Distingue por `.codigo` (P15-06: `membresia_desactivada` es distinto de sin perfil)."""
@@ -25,6 +31,10 @@ def mensaje_de_error(exc: Exception) -> str:
             return DESACTIVADO
         if codigo == "sin_perfil_en_lavadero":
             return SIN_PERFIL
+        if codigo in _VALIDACION_CONFIG:  # SPEC-009: el mensaje del dominio es claro y en espanol
+            return f"{_VALIDACION_CONFIG[codigo]}{exc.mensaje}"
+        if codigo == "error_guardado":
+            return mensajes.CFG_ERROR_GUARDADO
         if codigo == "validacion":
             return exc.mensaje
         if codigo == "no_autorizado":
