@@ -3,23 +3,11 @@ import sys
 from pathlib import Path
 
 import pytest
-from sqlalchemy import create_engine, text
-from sqlalchemy.exc import IntegrityError, OperationalError
-
-from src.bootstrap.config import cargar_config
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 from seed_lavadero import sembrar  # noqa: E402
-
-
-@pytest.fixture
-def engine():
-    eng = create_engine(cargar_config().database_url)
-    try:
-        eng.connect().close()
-    except OperationalError:
-        pytest.skip("PostgreSQL no disponible")
-    return eng
 
 
 def _uno(cx, sql, **p):

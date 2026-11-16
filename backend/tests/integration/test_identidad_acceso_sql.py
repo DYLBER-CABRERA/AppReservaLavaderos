@@ -5,27 +5,20 @@ from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import create_engine, text
-from sqlalchemy.exc import OperationalError
+from sqlalchemy import text
 from sqlalchemy.orm import sessionmaker
 
-from src.bootstrap.config import cargar_config
 from src.bootstrap.container import componer_identidad
 from src.modules.identidad_acceso.application import EstadoInicio, IniciarBotCmd, RegistrarClienteCmd
-from src.modules.identidad_acceso.domain.modelo import EnlaceInvalido, SinPerfilEnLavadero
+from src.modules.identidad_acceso.domain.modelo import (
+    EnlaceInvalido,
+    MembresiaDesactivada,
+    SinPerfilEnLavadero,
+)
 from src.shared.contexto import Contexto, Rol
 
 TG_BASE = 910_000_000 + (uuid4().int % 1_000_000) * 10
 
-
-@pytest.fixture
-def engine():
-    eng = create_engine(cargar_config().database_url)
-    try:
-        eng.connect().close()
-    except OperationalError:
-        pytest.skip("PostgreSQL no disponible")
-    return eng
 
 
 @pytest.fixture
@@ -94,5 +87,45 @@ def test_otro_lavadero_y_desactivado(mundo):
         api.autorizacion.exigir(Contexto(p.usuario_id, b, Rol.CLIENTE), Rol.CLIENTE)
     with eng.begin() as cx:
         cx.execute(text("UPDATE membresia SET activo=false WHERE usuario_id=:u"), {"u": p.usuario_id})
-    with pytest.raises(SinPerfilEnLavadero):
+    with pytest.raises(MembresiaDesactivada):
         api.autorizacion.exigir(ctx, Rol.CLIENTE)
+
+
+def _membresias(eng, usuario_id, lavaderos_activos):
+    with eng.begin() as cx:
+        for lav, activo in lavaderos_activos:
+            cx.execute(
+                text("INSERT INTO membresia (usuario_id, lavadero_id, rol, activo) VALUES (:u,:l,'cliente',:a)"),
+                {"u": usuario_id, "l": lav, "a": activo},
+            )
+
+
+@pytest.mark.ac("AC-015-04")
+@pytest.mark.ac("AC-015-05")
+def test_listar_activas_sql(mundo):
+    from src.modules.identidad_acceso.infrastructure.sql import MembresiaSql
+
+    _api, a, b, eng = mundo
+    sm = sessionmaker(eng, expire_on_commit=False)
+
+    def listar(uid):
+        with sm() as s:
+            return MembresiaSql(s).listar_activas(uid)
+
+    def usuario(i):
+        with eng.begin() as cx:
+            return cx.execute(
+                text("INSERT INTO usuario (telegram_id, nombre) VALUES (:t,'U') RETURNING id"), {"t": TG_BASE + i}
+            ).scalar_one()
+
+    u_ninguna, u_una, u_varias, u_inactivas = (usuario(i) for i in (4, 5, 6, 7))
+    _membresias(eng, u_una, [(a, True)])
+    _membresias(eng, u_varias, [(a, True), (b, True)])
+    _membresias(eng, u_inactivas, [(a, False), (b, False)])
+    assert listar(u_ninguna) == []
+    assert [m.lavadero_id for m in listar(u_una)] == [a]
+    assert {m.lavadero_id for m in listar(u_varias)} == {a, b}
+    assert listar(u_inactivas) == []
+    _membresias_mixta = usuario(8)
+    _membresias(eng, _membresias_mixta, [(a, False), (b, True)])
+    assert [m.lavadero_id for m in listar(_membresias_mixta)] == [b]

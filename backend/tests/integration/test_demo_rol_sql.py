@@ -1,22 +1,9 @@
 """Modo demo contra PostgreSQL real: solo cambia la membresia propia (fuera de SPEC)."""
-import pytest
-from sqlalchemy import create_engine, text
-from sqlalchemy.exc import OperationalError
+from sqlalchemy import text
 from sqlalchemy.orm import sessionmaker
 
-from src.bootstrap.config import cargar_config
 from src.modules.identidad_acceso.application.demo import CambiarRolDemo
 from src.modules.identidad_acceso.infrastructure.demo_sql import MembresiaDemoSql
-
-
-@pytest.fixture
-def engine():
-    eng = create_engine(cargar_config().database_url)
-    try:
-        eng.connect().close()
-    except OperationalError:
-        pytest.skip("PostgreSQL no disponible")
-    return eng
 
 
 def test_cambio_solo_propio(engine):

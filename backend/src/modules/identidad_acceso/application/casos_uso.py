@@ -14,6 +14,7 @@ from src.modules.identidad_acceso.application.dto import (
 from src.modules.identidad_acceso.application.puertos import IdentidadUoW
 from src.modules.identidad_acceso.domain.modelo import (
     EnlaceInvalido,
+    MembresiaDesactivada,
     SinPerfilEnLavadero,
     normalizar_nombre,
     parsear_lavadero_id,
@@ -32,7 +33,7 @@ def _exigir_lavadero(uow: IdentidadUoW, lavadero_id: UUID) -> None:
 class IniciarBot:
     """`/start <lavadero_id>` (BR-19). No crea nada: indica si hay que pedir el nombre.
 
-    Errores: EnlaceInvalido (AC-015-02), SinPerfilEnLavadero (membresia desactivada).
+    Errores: EnlaceInvalido (AC-015-02), MembresiaDesactivada.
     """
 
     def __init__(self, uow: UowFactory) -> None:
@@ -57,7 +58,7 @@ class IniciarBot:
             if usuario is None or mem is None:
                 return ResultadoInicio(EstadoInicio.REQUIERE_NOMBRE, lavadero_id)
             if not mem.activo:
-                raise SinPerfilEnLavadero(lavadero_id, "Tu acceso a este lavadero esta desactivado")
+                raise MembresiaDesactivada(lavadero_id)
             return ResultadoInicio(EstadoInicio.RECONOCIDO, lavadero_id, usuario.id, usuario.nombre, mem.rol)
 
 
@@ -66,7 +67,7 @@ class RegistrarCliente:
 
     Si ya tiene membresia (cualquier rol) no se duplica ni se cambia el rol (DEC-018).
     Errores: EnlaceInvalido (lavadero inexistente), ValidacionError (nombre),
-    SinPerfilEnLavadero (desactivado).
+    MembresiaDesactivada.
     """
 
     def __init__(self, uow: UowFactory) -> None:
@@ -79,7 +80,7 @@ class RegistrarCliente:
             usuario = uow.usuarios.obtener_o_crear(cmd.telegram_id, nombre)
             mem, creada = uow.membresias.obtener_o_crear(usuario.id, cmd.lavadero_id, Rol.CLIENTE)
             if not mem.activo:
-                raise SinPerfilEnLavadero(cmd.lavadero_id, "Tu acceso a este lavadero esta desactivado")
+                raise MembresiaDesactivada(cmd.lavadero_id)
             uow.commit()
             return PerfilDto(
                 usuario.id, cmd.lavadero_id, usuario.telegram_id, usuario.nombre, mem.rol, creada
@@ -89,7 +90,7 @@ class RegistrarCliente:
 class ResolverContexto:
     """Construye el Contexto (usuario, lavadero, rol) desde el telegram_id; lo usa el borde de Telegram.
 
-    Errores: SinPerfilEnLavadero (AC-015-04), con lavadero_id para indicar el enlace.
+    Errores: SinPerfilEnLavadero (AC-015-04) o MembresiaDesactivada, con lavadero_id para indicar el enlace.
     """
 
     def __init__(self, uow: UowFactory) -> None:
@@ -99,8 +100,10 @@ class ResolverContexto:
         with self._uow() as uow:
             usuario = uow.usuarios.por_telegram_id(telegram_id)
             mem = uow.membresias.obtener(usuario.id, lavadero_id) if usuario else None
-            if usuario is None or mem is None or not mem.activo:
+            if usuario is None or mem is None:
                 raise SinPerfilEnLavadero(lavadero_id)
+            if not mem.activo:
+                raise MembresiaDesactivada(lavadero_id)
             return Contexto(usuario.id, lavadero_id, mem.rol)
 
 
@@ -115,7 +118,8 @@ class Autorizacion:
     """Servicio reutilizable por los demas modulos (BR-06, ADR-004). Verifica contra la BD, no confia en ctx.
 
     exigir(ctx, *roles): membresia activa en ctx.lavadero_id con rol igual a ctx.rol y dentro de `roles`
-    (si `roles` esta vacio basta cualquier rol activo). Lanza SinPerfilEnLavadero / NoAutorizado.
+    (si `roles` esta vacio basta cualquier rol activo).
+    Lanza SinPerfilEnLavadero / MembresiaDesactivada / NoAutorizado.
     exigir_recurso(ctx, lavadero_id_recurso): P0-07, NoEncontrado si el recurso es de otro lavadero.
     """
 
@@ -126,7 +130,9 @@ class Autorizacion:
         permitidos = {Rol(r) for r in roles}
         with self._uow() as uow:
             mem = uow.membresias.obtener(ctx.usuario_id, ctx.lavadero_id)
-        if mem is None or not mem.activo or mem.rol != ctx.rol:
+        if mem is not None and not mem.activo:
+            raise MembresiaDesactivada(ctx.lavadero_id)
+        if mem is None or mem.rol != ctx.rol:
             raise SinPerfilEnLavadero(ctx.lavadero_id)
         if permitidos and mem.rol not in permitidos:
             raise NoAutorizado("Tu rol no permite esta operacion")

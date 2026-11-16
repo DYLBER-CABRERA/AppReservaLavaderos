@@ -8,6 +8,7 @@ dev = ["pytest", "pytest-asyncio", "pytest-cov", "import-linter", "ruff", "testc
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+asyncio_default_fixture_loop_scope = "function"
 markers = ["concurrency: pruebas de concurrencia (requieren PostgreSQL)", "ac(id): criterio de aceptación que cubre la prueba"]
 
 [tool.ruff]

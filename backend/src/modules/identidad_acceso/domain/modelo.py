@@ -27,6 +27,16 @@ class SinPerfilEnLavadero(NoAutorizado):
         self.lavadero_id = lavadero_id
 
 
+class MembresiaDesactivada(NoAutorizado):
+    """La membresia existe pero esta desactivada (BR-06, AC-015-04, P15-06). Codigo propio."""
+
+    codigo = "membresia_desactivada"
+
+    def __init__(self, lavadero_id: UUID | None, mensaje: str = "") -> None:
+        super().__init__(mensaje or "Tu acceso a este lavadero esta desactivado")
+        self.lavadero_id = lavadero_id
+
+
 @dataclass(frozen=True, slots=True)
 class Usuario:
     id: UUID
