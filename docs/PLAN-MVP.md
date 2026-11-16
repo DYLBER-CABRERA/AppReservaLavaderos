@@ -10,7 +10,7 @@ Prioridad por valor y dependencias (el estudiante puede reordenar). Marcar `[x]`
 ## Fase 1 — Identidad y configuración (bloquea todo lo demás)
 - [x] SPEC-015 identificación y acceso por Telegram (`/start <lavadero_id>`, `/miid`)
 - [x] SPEC-009 configuración del establecimiento (backend; falta interfaz Telegram y cierre QA)
-- [x] SPEC-013 gestión de empleados (backend; falta interfaz Telegram y cierre QA)
+- [x] SPEC-013 gestión de empleados (backend + interfaz Telegram; falta cierre QA)
 
 ## Fase 2 — Catálogo
 - [ ] SPEC-010 servicios · SPEC-011 tipos de vehículo y tarifas · SPEC-012 duración y puestos

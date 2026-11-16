@@ -107,3 +107,49 @@ def reglas_texto(valores: dict[str, int], nuevo: tuple[str, int] | None = None) 
         else:
             lineas.append(f"{etiqueta}: {v}")
     return "\n".join(lineas)
+
+
+# ---------------------------------------------------------------- Empleados (SPEC-013)
+EMP_MENU = "Empleados del lavadero. Que quieres hacer?"
+EMP_CANCELADO = "Listo, no se hizo ningun cambio."
+EMP_SESION_PERDIDA = "Esta pantalla ya no esta vigente. Abre de nuevo Empleados desde el menu."
+EMP_SIN_EMPLEADOS = "Todavia no hay empleados vinculados."
+EMP_PEDIR_ID = (
+    "Escribe el ID numerico de Telegram del empleado. "
+    "El empleado lo obtiene escribiendo /miid al bot."
+)
+EMP_PEDIR_NOMBRE = "Escribe el nombre del empleado (opcional). Si ya tiene perfil se conserva el suyo."
+EMP_ERROR_GUARDADO = "No pudimos completar la operacion. Toca el boton para reintentar o Cancelar."
+
+
+def emp_linea(n: int, nombre: str, telegram_id: int, activo: bool) -> str:
+    return f"{n}. {nombre[:120]} (ID {telegram_id}) - {'activo' if activo else 'inactivo'}"
+
+
+def emp_lista(lineas: list[str], pagina: int, total_paginas: int, total: int) -> str:
+    cabecera = f"Empleados (pagina {pagina + 1} de {total_paginas}, {total} en total):"
+    return "\n".join([cabecera, *lineas])
+
+
+def emp_confirmar_vincular(telegram_id: str, nombre: str | None) -> str:
+    return (
+        "Vas a vincular como empleado a:\n"
+        f"ID de Telegram: {telegram_id}\n"
+        f"Nombre: {nombre or 'sin nombre (se usara el de su perfil, si existe)'}"
+    )
+
+
+def emp_confirmar_desactivar(nombre: str) -> str:
+    return f"Vas a desactivar a {nombre}. Perdera el acceso de inmediato. Confirmas?"
+
+
+def emp_vinculado(accion: str, nombre: str) -> str:
+    if accion == "cambiar_rol":
+        return f"Listo. {nombre} era cliente y ahora es empleado. Se conserva su historial."
+    if accion == "reactivar":
+        return f"Listo. {nombre} estaba desactivado y vuelve a ser empleado."
+    return f"Listo. {nombre} quedo vinculado como empleado."
+
+
+def emp_desactivado(nombre: str) -> str:
+    return f"Listo. {nombre} fue desactivado y ya no tiene acceso."

@@ -25,11 +25,13 @@ from src.modules.identidad_acceso.application import (
     IniciarBotCmd,
     RegistrarClienteCmd,
 )
+from src.shared.contexto import Contexto
 from src.shared.errores import ErrorDominio
 
 log = logging.getLogger(__name__)
 
 NOMBRE = 0
+LAVADERO_ACTIVO = "lavadero_activo"  # lo guarda /start con enlace explicito
 _PENDIENTE = "lavadero_pendiente"
 
 Ctx = ContextTypes.DEFAULT_TYPE
@@ -43,6 +45,21 @@ async def ejecutar[T](fn: Callable[..., T], *args: Any) -> T:
 async def _responder(update: Update, texto: str, teclado: Any = None) -> None:
     if update.effective_message is not None:
         await update.effective_message.reply_text(texto, reply_markup=teclado)
+
+
+async def resolver_contexto(identidad: IdentidadApi, update: Update, context: Any) -> Contexto:
+    """Contexto del usuario: lavadero de `user_data` o, si falta (p. ej. tras reiniciar el bot), su unica
+    membresia activa (DEC-020). Con varias, `iniciar_bot` falla y se le pide /start <id>.
+    El rol lo valida el caso de uso."""
+    user = update.effective_user
+    assert user is not None
+    guardado = context.user_data.get(LAVADERO_ACTIVO)
+    if guardado:
+        lavadero_id = UUID(str(guardado))
+    else:
+        res = await ejecutar(identidad.iniciar_bot, IniciarBotCmd(user.id, None))
+        lavadero_id = res.lavadero_id
+    return await ejecutar(identidad.resolver_contexto, user.id, lavadero_id)
 
 
 def crear_handlers(api: IdentidadApi) -> list[Any]:

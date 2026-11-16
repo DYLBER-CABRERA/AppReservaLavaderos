@@ -10,6 +10,7 @@ from src.interfaces.telegram import mensajes
 from src.interfaces.telegram.handlers.admin import crear_handlers_admin
 from src.interfaces.telegram.handlers.comun import crear_handlers
 from src.interfaces.telegram.handlers.demo import CambiarRolDemoFn, comandos_demo, registrar_demo
+from src.interfaces.telegram.handlers.empleados import crear_handlers_empleados
 from src.modules.configuracion.application import ConfiguracionApi
 from src.modules.identidad_acceso.application import IdentidadApi
 
@@ -48,6 +49,9 @@ def crear_aplicacion(
         app.add_handler(h)
     if configuracion is not None:
         for h in crear_handlers_admin(identidad, configuracion):
+            app.add_handler(h)
+    if getattr(identidad, "vincular_empleado", None) is not None:  # SPEC-013 (ausente en algunas pruebas)
+        for h in crear_handlers_empleados(identidad):
             app.add_handler(h)
     registrar_demo(app, cambiar_rol_demo)
     app.add_error_handler(manejar_error)

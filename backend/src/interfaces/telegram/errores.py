@@ -14,6 +14,12 @@ DESACTIVADO = "Tu acceso a este lavadero esta desactivado. Habla con el administ
 NO_AUTORIZADO = "No puedes hacer esto con tu rol."
 NO_ENCONTRADO = "No encontramos lo que buscas."
 
+YA_VINCULADO = "Ese usuario ya esta vinculado como empleado. No se hizo ningun cambio."
+VINCULACION_NO_PERMITIDA = (
+    "No se puede vincular a ese usuario como empleado: es administrador de este lavadero "
+    "o su cuenta de cliente esta desactivada."
+)
+
 _VALIDACION_CONFIG = {
     "datos_lavadero_invalidos": "Datos no validos: ",
     "horario_invalido": "Horario no valido: ",
@@ -33,6 +39,10 @@ def mensaje_de_error(exc: Exception) -> str:
             return SIN_PERFIL
         if codigo in _VALIDACION_CONFIG:  # SPEC-009: el mensaje del dominio es claro y en espanol
             return f"{_VALIDACION_CONFIG[codigo]}{exc.mensaje}"
+        if codigo == "empleado_ya_vinculado":
+            return YA_VINCULADO
+        if codigo == "vinculacion_no_permitida":
+            return VINCULACION_NO_PERMITIDA
         if codigo == "error_guardado":
             return mensajes.CFG_ERROR_GUARDADO
         if codigo == "validacion":

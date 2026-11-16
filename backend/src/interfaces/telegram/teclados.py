@@ -18,12 +18,22 @@ CB_CFG_REGLA = "cfg:regla:"
 CB_CFG_CERRADO = "cfg:cerrado"
 CB_CFG_IGUAL = "cfg:igual"
 CB_CFG_GUARDAR = "cfg:guardar"
+CB_EMP_MENU = "emp:menu"
+CB_EMP_LISTA = "emp:lista"
+CB_EMP_VINCULAR = "emp:vin"
+CB_EMP_PAG = "emp:pg:"
+CB_EMP_DESACT = "emp:des:"  # + usuario_id (UUID, 36): 44 bytes, bajo el limite de 64 de callback_data
+CB_EMP_OK_VIN = "emp:okv"
+CB_EMP_OK_DES = "emp:okd"
+CB_EMP_SIN_NOMBRE = "emp:sn"
 
 
 def menu_por_rol(rol: Rol) -> InlineKeyboardMarkup:
     filas = [
         [InlineKeyboardButton(texto, callback_data=CB_CFG_MENU)]
         if clave == "configuracion"
+        else [InlineKeyboardButton(texto, callback_data=CB_EMP_MENU)]
+        if clave == "empleados"
         else [InlineKeyboardButton(f"{texto} (proximamente)", callback_data=f"{CB_PROX}{clave}")]
         for clave, texto in MENU[rol]
     ]
@@ -69,3 +79,38 @@ def elegir_regla() -> InlineKeyboardMarkup:
 
 def guardar_o_cancelar() -> InlineKeyboardMarkup:
     return _con_cancelar([_b("Guardar", CB_CFG_GUARDAR)])
+
+
+def menu_empleados() -> InlineKeyboardMarkup:
+    return _con_cancelar(
+        [_b("Ver empleados", CB_EMP_LISTA)],
+        [_b("Vincular empleado", CB_EMP_VINCULAR)],
+    )
+
+
+def lista_empleados(
+    activos: list[tuple[str, str]], pagina: int, hay_anterior: bool, hay_siguiente: bool
+) -> InlineKeyboardMarkup:
+    """`activos`: (usuario_id, nombre) de los empleados activos de la pagina; un boton cada uno."""
+    filas = [[_b(f"Desactivar: {nombre[:30]}", f"{CB_EMP_DESACT}{uid}")] for uid, nombre in activos]
+    nav = []
+    if hay_anterior:
+        nav.append(_b("◀ Anterior", f"{CB_EMP_PAG}{pagina - 1}"))
+    if hay_siguiente:
+        nav.append(_b("Siguiente ▶", f"{CB_EMP_PAG}{pagina + 1}"))
+    if nav:
+        filas.append(nav)
+    filas.append([_b("Vincular empleado", CB_EMP_VINCULAR)])
+    return _con_cancelar(*filas)
+
+
+def omitir_nombre() -> InlineKeyboardMarkup:
+    return _con_cancelar([_b("Sin nombre", CB_EMP_SIN_NOMBRE)])
+
+
+def confirmar_vincular() -> InlineKeyboardMarkup:
+    return _con_cancelar([_b("Vincular", CB_EMP_OK_VIN)])
+
+
+def confirmar_desactivar() -> InlineKeyboardMarkup:
+    return _con_cancelar([_b("Desactivar", CB_EMP_OK_DES)])
