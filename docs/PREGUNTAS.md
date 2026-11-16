@@ -39,3 +39,7 @@
 - **P09-10 Telegram: lavadero activo del administrador**: el menu de configuracion usa el lavadero del ultimo `/start <lavadero_id>` de la sesion (`user_data`, se pierde al reiniciar el bot) o, sin enlace, la unica membresia activa (P15-07). Un usuario con varias membresias y sin enlace en la sesion recibe "enlace no valido". Falta un selector de lavadero (fuera de SPEC-009).
 - **P09-11 Telegram: edicion de horario**: se edita un dia por vez con tramos `HH:MM-HH:MM, ...` o "Dia cerrado"; el handler relee la semana vigente al previsualizar y al guardar y envia la semana completa. 24:00 no se acepta en el borde (coherente con P09-04). Sin control de concurrencia entre dos administradores editando a la vez (gana el ultimo guardado).
 - **P09-12 Telegram: ver configuracion**: el texto es corto (7 dias + 7 datos), no usa paginacion BR-21; si algun dia se agregan mas datos, paginar.
+
+## SPEC-009 (qa-engineer)
+- **PQ09-01 Carga de referencia RNF-05**: la SPEC no define cuantos administradores escriben a la vez. QA asumio 50 usuarios con 5 administradores editando y dejo el caso de 50 escritores como XFAIL (BUG-009-01 en `docs/evidencia/bugs.md`). Confirmar el perfil de carga o dimensionar el pool.
+- **PQ09-02 Cache de lavaderos**: confirmar que no habra baja de lavaderos (OBS-04); si la hay, la cache de `ExisteLavadero` necesita invalidacion.

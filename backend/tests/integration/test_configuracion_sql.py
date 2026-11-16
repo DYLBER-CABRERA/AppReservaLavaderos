@@ -125,7 +125,7 @@ def test_identidad_valida_el_lavadero_por_la_api_de_configuracion(mundo):
         ident.iniciar_bot(IniciarBotCmd(tg, str(uuid4())))
 
 
-@pytest.mark.ac("AC-009-01")
+@pytest.mark.ac("RNF-009-01")
 def test_rendimiento_configuracion_max_1_5s(mundo):
     """RNF-009-01: cada operacion de configuracion <= 1.5 s (medido en proceso)."""
     api, _i, ca, _cb, _a, _b, _e = mundo

@@ -91,3 +91,68 @@ def test_identificacion_y_acceso_max_1s_con_50_usuarios_y_1000_reservas(carga):
     peor = max(todos, key=lambda x: x[1])
     assert len(todos) == USUARIOS * 5
     assert peor[1] <= LIMITE_S, f"{peor[0]} tardo {peor[1]:.3f}s (> {LIMITE_S}s)"
+
+
+# ---------------------------------------------------------------- QA SPEC-009: cache de ExisteLavadero (P09-07)
+
+def _carrera_de_usuarios(eng, lav, api, desplazamiento: int) -> list[tuple[str, float]]:
+    def usuario(i: int) -> list[tuple[str, float]]:
+        tid, lat = TG + desplazamiento + i, []
+
+        def medir(nombre, fn):
+            t0 = time.perf_counter()
+            r = fn()
+            lat.append((nombre, time.perf_counter() - t0))
+            return r
+
+        assert medir("iniciar_nuevo", lambda: api.iniciar_bot(IniciarBotCmd(tid, str(lav)))).estado is (
+            EstadoInicio.REQUIERE_NOMBRE
+        )
+        assert medir("registrar", lambda: api.registrar_cliente(RegistrarClienteCmd(tid, lav, "Ana"))).creado
+        assert medir("iniciar_reconocido", lambda: api.iniciar_bot(IniciarBotCmd(tid, str(lav)))).estado is (
+            EstadoInicio.RECONOCIDO
+        )
+        return lat
+
+    with ThreadPoolExecutor(USUARIOS) as ex:
+        return [m for lista in ex.map(usuario, range(USUARIOS)) for m in lista]
+
+
+@pytest.mark.ac("RNF-015-01")
+def test_start_con_cache_caliente_y_pool_de_produccion_max_1s(carga):
+    """Cache de ExisteLavadero ya poblada (estado normal del bot): /start sigue <= 1 s con 50 hilos."""
+    from src.bootstrap.container import componer_lectura_configuracion
+
+    lav = carga
+    eng = crear_engine(cargar_config())
+    try:
+        sf = sessionmaker(eng, expire_on_commit=False)
+        lectura = componer_lectura_configuracion(sf)
+        assert lectura.existe_lavadero(lav) is True  # calienta
+        api = componer_identidad(sf, lectura)
+        todos = _carrera_de_usuarios(eng, lav, api, 10)
+    finally:
+        eng.dispose()
+    peor = max(todos, key=lambda x: x[1])
+    assert peor[1] <= LIMITE_S, f"{peor[0]} tardo {peor[1]:.3f}s"
+
+
+@pytest.mark.ac("RNF-015-01")
+def test_primer_start_con_cache_fria_es_correcto_y_dentro_del_limite(carga):
+    """Cache fria: los 50 primeros /start simultaneos consultan la base; todos correctos, <= 1 s."""
+    from src.bootstrap.container import componer_lectura_configuracion
+
+    lav = carga
+    eng = crear_engine(cargar_config())
+    try:
+        sf = sessionmaker(eng, expire_on_commit=False)
+        lectura = componer_lectura_configuracion(sf)
+        assert lav not in lectura.existe_lavadero._conocidos  # fria de verdad
+        api = componer_identidad(sf, lectura)
+        todos = _carrera_de_usuarios(eng, lav, api, 20)
+        assert lav in lectura.existe_lavadero._conocidos  # se pobló tras el primer exito
+    finally:
+        eng.dispose()
+    assert len(todos) == USUARIOS * 3
+    peor = max(todos, key=lambda x: x[1])
+    assert peor[1] <= LIMITE_S, f"{peor[0]} tardo {peor[1]:.3f}s"

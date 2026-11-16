@@ -10,3 +10,17 @@
 | P15-01 | ExisteLavadero usado por identidad_acceso | casos_uso.py, bootstrap/container.py, identidad_acceso/infrastructure/sql.py | `test_identidad_valida_el_lavadero_por_la_api_de_configuracion` |
 | HU-A01/A07 excepcion | ErrorGuardado (fallo tecnico, reintentar) | infrastructure/sql.py | `test_error_al_guardar_se_informa_y_permite_reintentar` |
 | RNF-009-01 | todas | idem | `test_rendimiento_configuracion_max_1_5s` |
+
+## QA (qa-engineer, rama feat/spec-009)
+
+Resultado: 217 pasadas, 1 xfail, 0 falladas; `ruff` limpio; `lint-imports` 2/2 contratos kept. AC-009-01..04 cubiertos (4/4); ver `docs/evidencia/matriz-AC-pruebas.md`.
+
+| AC / BR / RNF | Prueba nueva |
+|---|---|
+| AC-009-01..04 (limites y persistencia) | tests/integration/test_configuracion_qa_sql.py |
+| AC-009-01..04, BR-04, P0-07 por Telegram + PostgreSQL | tests/e2e/test_spec009_e2e.py |
+| Escrituras concurrentes (FOR UPDATE) | tests/concurrency/test_configuracion_concurrencia.py |
+| RNF-009-01 con 50 usuarios y 1000 reservas | tests/integration/test_rendimiento_spec009.py (estres de 50 escritores XFAIL, BUG-009-01) |
+| Cache `ExisteLavadero` (P09-07) y RNF-015-01 | test_configuracion_qa_sql.py (4) + test_rendimiento_spec015.py (cache caliente y fria) |
+
+Mutaciones comprobadas por monkeypatch (sin tocar src): `>=` -> `>`, aceptar 0, quitar chequeo de rol, quitar la cache; en todas fallan las pruebas esperadas.
