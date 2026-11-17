@@ -180,7 +180,6 @@ def test_menu_admin_lleva_a_servicios() -> None:
     assert teclados.CB_CANCELAR in bot.botones
 
 
-@pytest.mark.ac("AC-010-01")
 def test_listado_muestra_estado_duracion_sin_ids() -> None:
     fake = Fake(0)
     fake.servicios = [srv(1), srv(2, activo=False)]
@@ -240,6 +239,7 @@ def test_crear_flujo_feliz_con_confirmacion() -> None:
     assert "Lavado" in bot.texto
 
 
+@pytest.mark.ac("AC-010-02")
 def test_crear_sin_descripcion_por_boton() -> None:
     fake = Fake()
     bot = Bot(fake)
@@ -250,7 +250,7 @@ def test_crear_sin_descripcion_por_boton() -> None:
     assert next(ll for ll in fake.llamadas if ll[0] == "crear")[1].descripcion is None
 
 
-@pytest.mark.ac("AC-010-02")
+@pytest.mark.ac("AC-010-03")
 @pytest.mark.parametrize("malo", ["", "   ", "x" * 121])
 def test_nombre_invalido_avisa_y_repite_el_mismo_paso(malo: str) -> None:
     bot = Bot(Fake())
@@ -263,7 +263,7 @@ def test_nombre_invalido_avisa_y_repite_el_mismo_paso(malo: str) -> None:
     assert bot.enviar(texto="Ok") == C_DURACION  # el siguiente intento valido avanza
 
 
-@pytest.mark.ac("AC-010-02")
+@pytest.mark.ac("AC-010-03")
 @pytest.mark.parametrize("malo", ["abc", "0", "-5", "1441", "4.5", "", "30 min"])
 def test_duracion_invalida_avisa_y_repite_el_mismo_paso(malo: str) -> None:
     bot = Bot(Fake())
@@ -276,7 +276,7 @@ def test_duracion_invalida_avisa_y_repite_el_mismo_paso(malo: str) -> None:
     assert bot.enviar(texto="1440") == C_DESC  # limite incluido
 
 
-@pytest.mark.ac("AC-010-02")
+@pytest.mark.ac("AC-010-03")
 def test_descripcion_larga_avisa_y_repite_el_mismo_paso() -> None:
     bot = Bot(Fake())
     crear_hasta_descripcion(bot)
@@ -337,7 +337,7 @@ def editar_hasta_valor(bot: Bot, s: ServicioDto, campo: str) -> int:
     return bot.enviar(f"{teclados.CB_SRV_CAMPO}{campo}")
 
 
-@pytest.mark.ac("AC-010-02")
+@pytest.mark.ac("AC-010-04")
 def test_editar_nombre_envia_vigentes_de_los_demas_campos() -> None:
     fake = Fake()
     s = fake.servicios[1]
@@ -353,6 +353,7 @@ def test_editar_nombre_envia_vigentes_de_los_demas_campos() -> None:
     )
 
 
+@pytest.mark.ac("AC-010-04")
 def test_editar_duracion_conserva_nombre_y_descripcion() -> None:
     fake = Fake()
     s = fake.servicios[0]
@@ -364,6 +365,7 @@ def test_editar_duracion_conserva_nombre_y_descripcion() -> None:
     assert (cmd.nombre, cmd.duracion_min, cmd.descripcion) == (s.nombre, 90, s.descripcion)
 
 
+@pytest.mark.ac("AC-010-04")
 def test_editar_descripcion_con_guion_la_borra() -> None:
     fake = Fake()
     s = fake.servicios[0]
@@ -377,7 +379,7 @@ def test_editar_descripcion_con_guion_la_borra() -> None:
     assert cmd.descripcion is None and cmd.nombre == s.nombre and cmd.duracion_min == s.duracion_min
 
 
-@pytest.mark.ac("AC-010-02")
+@pytest.mark.ac("AC-010-03")
 @pytest.mark.parametrize(
     ("campo", "malo"),
     [("n", " "), ("n", "x" * 121), ("d", "abc"), ("d", "0"), ("d", "1441"), ("p", "d" * 1001)],
@@ -392,6 +394,7 @@ def test_editar_valor_invalido_repite_el_mismo_paso(campo: str, malo: str) -> No
     assert fake.veces("editar") == 0
 
 
+@pytest.mark.ac("AC-010-06")
 def test_editar_servicio_inexistente_o_de_otro_lavadero() -> None:
     bot = Bot(Fake())
     assert bot.enviar(f"{teclados.CB_SRV_EDITAR}{uuid4()}") == ConversationHandler.END
@@ -400,6 +403,7 @@ def test_editar_servicio_inexistente_o_de_otro_lavadero() -> None:
 
 # ---------------------------------------------------------------- activar y desactivar
 @pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-05")
 def test_desactivar_muestra_aviso_dec016_y_pide_confirmacion() -> None:
     fake = Fake()
     s = fake.servicios[0]
@@ -412,6 +416,7 @@ def test_desactivar_muestra_aviso_dec016_y_pide_confirmacion() -> None:
     assert "desactivado" in bot.texto and str(s.id) not in bot.texto
 
 
+@pytest.mark.ac("AC-010-05")
 def test_activar_con_confirmacion() -> None:
     fake = Fake(0)
     fake.servicios = [srv(1, activo=False)]
@@ -440,6 +445,7 @@ def test_error_al_desactivar_permite_reintentar() -> None:
 
 
 # ---------------------------------------------------------------- autorizacion y lavadero
+@pytest.mark.ac("AC-010-06")
 @pytest.mark.parametrize("entrada", [teclados.CB_SRV_MENU, teclados.CB_SRV_LISTA, teclados.CB_SRV_NUEVO])
 def test_no_administrador_recibe_acceso_denegado(entrada: str) -> None:
     fake = Fake()
@@ -450,6 +456,7 @@ def test_no_administrador_recibe_acceso_denegado(entrada: str) -> None:
     assert "srv_flujo" not in bot.data
 
 
+@pytest.mark.ac("AC-010-06")
 def test_denegado_al_ver_detalle() -> None:
     fake = Fake()
     fake.err["ver"] = NoAutorizado("rol")

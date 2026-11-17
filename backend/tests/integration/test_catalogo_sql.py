@@ -43,7 +43,8 @@ def mundo(engine):
     return api, ctx["AdminA"], ctx["AdminB"], ctx["CliA"], a, b, engine, sf
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-02")
+@pytest.mark.ac("AC-010-04")
 def test_crear_editar_listar_se_persisten(mundo):
     api, ca, _cb, _cc, a, _b, eng, _sf = mundo
     s = api.crear_servicio(CrearServicioCmd(" Lavado  basico ", 45, "Exterior"), ca)
@@ -57,7 +58,7 @@ def test_crear_editar_listar_se_persisten(mundo):
     assert [x.id for x in api.listar_servicios(ca).items] == [s.id]
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-03")
 def test_duracion_invalida_no_llega_a_la_base(mundo):
     api, ca, _cb, _cc, a, _b, eng, _sf = mundo
     for dur in (0, -1, "x", None):
@@ -99,7 +100,7 @@ def test_desactivar_con_reservas_futuras_no_las_toca(mundo):
     assert api.activar_servicio(s.id, ca).activo is True
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-06")
 def test_otro_lavadero_sql(mundo):
     api, ca, cb, _cc, a, b, eng, _sf = mundo
     s = api.crear_servicio(CrearServicioCmd("De A", 30), ca)
@@ -131,7 +132,7 @@ def test_cliente_no_opera_el_catalogo(mundo):
         api.desactivar_servicio(s.id, cc)
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-02")
 def test_error_al_guardar_se_informa_y_permite_reintentar(mundo):
     """Flujo de excepcion HU-A02: un fallo real de SQL (FK) da ErrorGuardado y el reintento funciona."""
     api, ca, _cb, _cc, _a, _b, _e, sf = mundo

@@ -182,7 +182,7 @@ def editar_ui(bot: Bot, sid: UUID, campo: str, valor: str) -> int:
 
 # ------------------------------------------------------------------ crear
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-02")
 def test_e2e_crear_con_descripcion_persiste_activo_en_el_lavadero(mundo):
     m = mundo
     bot = bot_de(m, "admin_a")  # sin enlace en sesion: unica membresia (DEC-020)
@@ -196,7 +196,7 @@ def test_e2e_crear_con_descripcion_persiste_activo_en_el_lavadero(mundo):
     assert FLUJO in bot.data and bot.data[FLUJO] == {}  # flujo reiniciado, sin residuos
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-02")
 def test_e2e_crear_sin_descripcion_guarda_null(mundo):
     m = mundo
     bot = bot_de(m, "admin_a")
@@ -206,7 +206,8 @@ def test_e2e_crear_sin_descripcion_guarda_null(mundo):
     assert s[2:] == ("Polichado", None, 90, True)
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-02")
+@pytest.mark.ac("AC-010-03")
 def test_e2e_crear_acepta_los_limites_validos(mundo):
     m = mundo
     bot = bot_de(m, "admin_a")
@@ -217,7 +218,7 @@ def test_e2e_crear_acepta_los_limites_validos(mundo):
     assert filas["N" * 120][3:5] == ("d" * 1000, 1440) and filas["Min"][4] == 1
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-02")
 def test_e2e_crear_confirmacion_no_escribe_hasta_confirmar(mundo):
     m = mundo
     bot = bot_de(m, "admin_a")
@@ -232,7 +233,7 @@ def test_e2e_crear_confirmacion_no_escribe_hasta_confirmar(mundo):
     assert len(servicios(m.eng)) == 1
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-02")
 def test_e2e_error_al_guardar_informa_y_permite_reintentar_sin_duplicar(mundo):
     """HU-A02 flujo de excepcion: el primer guardado falla, el reintento desde la misma confirmacion funciona."""
     m = mundo
@@ -260,7 +261,7 @@ def test_e2e_error_al_guardar_informa_y_permite_reintentar_sin_duplicar(mundo):
 
 # ------------------------------------------------------------------ editar
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-04")
 def test_e2e_editar_un_campo_a_la_vez_conserva_los_otros(mundo):
     m = mundo
     sid = sembrar(m.eng, m.a, "Original", 45, "Desc original")
@@ -275,7 +276,7 @@ def test_e2e_editar_un_campo_a_la_vez_conserva_los_otros(mundo):
     assert fila(m.eng, sid)[:4] == ("Nuevo nombre", "Otra descripcion", 60, True)
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-04")
 def test_e2e_editar_descripcion_con_guion_la_borra(mundo):
     m = mundo
     sid = sembrar(m.eng, m.a, "Con desc", 45, "Algo")
@@ -290,7 +291,8 @@ def test_e2e_editar_descripcion_con_guion_la_borra(mundo):
     assert fila(m.eng, sid)[:4] == ("Con desc", None, 45, True)  # NULL, no el texto "-"
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-03")
+@pytest.mark.ac("AC-010-04")
 def test_e2e_guion_en_nombre_no_es_borrado_y_en_duracion_es_invalido(mundo):
     m = mundo
     sid = sembrar(m.eng, m.a, "Intacto", 45, "Desc")
@@ -307,7 +309,7 @@ def test_e2e_guion_en_nombre_no_es_borrado_y_en_duracion_es_invalido(mundo):
     assert servicios(m.eng) == antes
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-04")
 def test_e2e_editar_solo_la_descripcion_borrada_se_puede_volver_a_poner(mundo):
     m = mundo
     sid = sembrar(m.eng, m.a, "S", 30, None)
@@ -321,7 +323,7 @@ def test_e2e_editar_solo_la_descripcion_borrada_se_puede_volver_a_poner(mundo):
     assert fila(m.eng, sid)[1] == "Nueva"
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-04")
 def test_e2e_editar_no_cambia_el_estado_activo(mundo):
     m = mundo
     sid = sembrar(m.eng, m.a, "Inactivo", 30, None, activo=False)
@@ -333,7 +335,7 @@ def test_e2e_editar_no_cambia_el_estado_activo(mundo):
 
 # ------------------------------------------------------------------ activar / desactivar
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-05")
 def test_e2e_desactivar_y_activar_con_confirmacion_son_idempotentes(mundo):
     m = mundo
     sid = sembrar(m.eng, m.a, "Toggle", 45, "x")
@@ -355,7 +357,7 @@ def test_e2e_desactivar_y_activar_con_confirmacion_son_idempotentes(mundo):
     assert len(servicios(m.eng)) == 1  # nunca se borra (P10-06)
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-05")
 def test_e2e_detalle_ofrece_activar_o_desactivar_segun_el_estado(mundo):
     m = mundo
     on = sembrar(m.eng, m.a, "On", 30, None)
@@ -376,7 +378,7 @@ def _nombres_malos():
     return ["", "   ", "x" * 121, "a" * 500]
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-03")
 @pytest.mark.parametrize("malo", _nombres_malos())
 def test_e2e_crear_nombre_invalido_repite_el_paso_y_no_avanza(mundo, malo):
     m = mundo
@@ -391,7 +393,7 @@ def test_e2e_crear_nombre_invalido_repite_el_paso_y_no_avanza(mundo, malo):
     assert bot.data[FLUJO]["nombre"] == "Valido"
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-03")
 @pytest.mark.parametrize("malo", ["abc", "4.5", "4,5", "0", "-5", "1441", "99999", "", "  ", "٣٠", "1e2"])
 def test_e2e_crear_duracion_invalida_repite_el_paso_y_no_avanza(mundo, malo):
     m = mundo
@@ -406,7 +408,7 @@ def test_e2e_crear_duracion_invalida_repite_el_paso_y_no_avanza(mundo, malo):
     assert bot.escribe("1440") == C_DESC  # limite superior valido
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-03")
 def test_e2e_crear_descripcion_de_1001_repite_el_paso_y_1000_se_acepta(mundo):
     m = mundo
     bot = bot_de(m, "admin_a")
@@ -423,7 +425,7 @@ def test_e2e_crear_descripcion_de_1001_repite_el_paso_y_1000_se_acepta(mundo):
     assert len(servicios(m.eng)[0][3]) == 1000
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-03")
 @pytest.mark.parametrize("campo,malo", [
     ("n", ""), ("n", "x" * 121), ("d", "abc"), ("d", "4.5"), ("d", "0"), ("d", "-1"), ("d", "1441"), ("p", "d" * 1001),
 ])
@@ -475,7 +477,9 @@ def _llevar_a(bot: Bot, paso: str, activo: UUID, inactivo: UUID) -> int:
     return CONF_DES
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-02")
+@pytest.mark.ac("AC-010-04")
+@pytest.mark.ac("AC-010-05")
 @pytest.mark.parametrize("paso", [
     "nombre", "duracion", "descripcion", "confirmar_crear", "campo", "valor", "confirmar_editar",
     "confirmar_activar", "confirmar_desactivar",
@@ -496,7 +500,8 @@ def test_e2e_cancelar_en_cada_paso_no_cambia_la_base_y_limpia_el_flujo(mundo, pa
         assert bot.hay_handler(cb) is False
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-02")
+@pytest.mark.ac("AC-010-05")
 def test_e2e_confirmacion_vieja_sin_flujo_responde_pantalla_vencida_y_no_escribe(mundo):
     m = mundo
     sid = sembrar(m.eng, m.a, "S", 30, None)
@@ -521,7 +526,8 @@ def test_e2e_confirmacion_vieja_sin_flujo_responde_pantalla_vencida_y_no_escribe
 
 # ------------------------------------------------------------------ reinicio del bot sin /start
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-04")
+@pytest.mark.ac("AC-010-05")
 def test_e2e_reinicio_del_bot_sin_start_los_botones_siguen_funcionando(mundo):
     m = mundo
     sid = sembrar(m.eng, m.a, "Persistente", 30, None)
@@ -544,7 +550,9 @@ def test_e2e_reinicio_del_bot_sin_start_los_botones_siguen_funcionando(mundo):
     assert b6.toca(teclados.CB_SRV_NUEVO) == C_NOMBRE
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-02")
+@pytest.mark.ac("AC-010-04")
+@pytest.mark.ac("AC-010-05")
 def test_e2e_reinicio_los_pasos_intermedios_no_se_pueden_forzar_sin_flujo(mundo):
     m = mundo
     antes = servicios(m.eng)
@@ -556,7 +564,7 @@ def test_e2e_reinicio_los_pasos_intermedios_no_se_pueden_forzar_sin_flujo(mundo)
     assert servicios(m.eng) == antes
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-06")
 def test_e2e_administrador_con_dos_lavaderos_sin_enlace_no_opera_hasta_elegir(mundo):
     """Con dos membresias y sin /start <id> (p. ej. tras reiniciar) iniciar_bot falla: no se opera en ninguno."""
     m = mundo
@@ -575,7 +583,7 @@ def test_e2e_administrador_con_dos_lavaderos_sin_enlace_no_opera_hasta_elegir(mu
 
 # ------------------------------------------------------------------ P0-07 otro lavadero
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-06")
 def test_e2e_otro_lavadero_admin_de_b_no_ve_ni_modifica_servicios_de_a(mundo):
     m = mundo
     on = sembrar(m.eng, m.a, "ServA-activo", 30, "d")
@@ -593,7 +601,7 @@ def test_e2e_otro_lavadero_admin_de_b_no_ve_ni_modifica_servicios_de_a(mundo):
     assert servicios(m.eng) == antes
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-06")
 def test_e2e_otro_lavadero_confirmaciones_falsificadas_con_id_de_a_no_cambian_nada(mundo):
     """Aunque el admin de B llegue a una confirmacion con el id de A en el flujo, el caso de uso lo rechaza."""
     m = mundo
@@ -617,7 +625,7 @@ def test_e2e_otro_lavadero_confirmaciones_falsificadas_con_id_de_a_no_cambian_na
     assert servicios(m.eng) == antes
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-06")
 def test_e2e_otro_lavadero_lo_que_b_crea_queda_en_b_y_cada_lista_es_propia(mundo):
     m = mundo
     sembrar(m.eng, m.a, "SoloA", 30, None)
@@ -634,7 +642,7 @@ def test_e2e_otro_lavadero_lo_que_b_crea_queda_en_b_y_cada_lista_es_propia(mundo
     assert "SoloA" in la.texto and "SoloB" not in la.texto
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-06")
 def test_e2e_otro_lavadero_sesion_apuntando_a_a_con_admin_de_b_es_rechazada(mundo):
     m = mundo
     sid = sembrar(m.eng, m.a, "ServA", 30, None)
@@ -647,7 +655,7 @@ def test_e2e_otro_lavadero_sesion_apuntando_a_a_con_admin_de_b_es_rechazada(mund
     assert servicios(m.eng) == antes
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-06")
 def test_e2e_servicio_inexistente_responde_no_encontrado(mundo):
     m = mundo
     bot = bot_de(m, "admin_a")
@@ -669,7 +677,7 @@ def _forjados(sid: UUID):
     ]
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-06")
 @pytest.mark.parametrize("quien", ["cliente_a", "empleado_a"])
 def test_e2e_cliente_y_empleado_reciben_acceso_denegado_en_cada_accion(mundo, quien):
     m = mundo
@@ -688,7 +696,7 @@ def test_e2e_cliente_y_empleado_reciben_acceso_denegado_en_cada_accion(mundo, qu
     assert servicios(m.eng) == antes
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-06")
 @pytest.mark.parametrize("quien", ["cliente_a", "empleado_a"])
 def test_e2e_confirmaciones_falsificadas_de_cliente_y_empleado_nunca_escriben(mundo, quien):
     m = mundo
@@ -710,7 +718,7 @@ def test_e2e_confirmaciones_falsificadas_de_cliente_y_empleado_nunca_escriben(mu
     assert servicios(m.eng) == antes
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-06")
 def test_e2e_mutacion_sin_chequeo_de_rol_las_pruebas_de_autorizacion_lo_detectan(mundo, monkeypatch):
     """Sensibilidad: si el chequeo de rol se rompe, el cliente SI escribe, y las aserciones de arriba fallarian."""
     m = mundo
@@ -724,7 +732,7 @@ def test_e2e_mutacion_sin_chequeo_de_rol_las_pruebas_de_autorizacion_lo_detectan
     assert fila(m.eng, sid)[3] is False  # con el chequeo roto el cliente desactiva: la prueba real lo atraparia
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-06")
 def test_e2e_administrador_desactivado_pierde_acceso(mundo):
     m = mundo
     sid = sembrar(m.eng, m.a, "S", 30, None)
@@ -747,6 +755,8 @@ def _reservas(eng, lav):
 
 
 @pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-04")
+@pytest.mark.ac("AC-010-05")
 def test_e2e_desactivar_no_modifica_reservas_existentes_y_se_oculta_para_nuevas(mundo):
     """AC-010-01 + DEC-016: reservas reales (confirmada y en atencion) de un servicio con reservas futuras."""
     m = mundo
@@ -800,7 +810,6 @@ def _sembrar_largos(eng, lav, k: int):
     return [sembrar(eng, lav, f"{i:02d}" + "ñ" * 118, 30 + i, None, activo=(i % 4 != 0)) for i in range(k)]
 
 
-@pytest.mark.ac("AC-010-01")
 def test_e2e_listado_de_25_servicios_con_nombres_de_120_pagina_de_a_10_bajo_4096(mundo):
     m = mundo
     ids = _sembrar_largos(m.eng, m.a, 25)
@@ -829,7 +838,6 @@ def test_e2e_listado_de_25_servicios_con_nombres_de_120_pagina_de_a_10_bajo_4096
     assert "inactivo" in bot.texto
 
 
-@pytest.mark.ac("AC-010-01")
 @pytest.mark.parametrize("k,paginas", [(10, 1), (11, 2)])
 def test_e2e_listado_limite_de_10_no_pagina_y_11_si(mundo, k, paginas):
     m = mundo
@@ -841,7 +849,6 @@ def test_e2e_listado_limite_de_10_no_pagina_y_11_si(mundo, k, paginas):
     assert len(bot.texto) <= 4096
 
 
-@pytest.mark.ac("AC-010-01")
 def test_e2e_mensajes_de_maxima_longitud_caben_en_un_mensaje(mundo):
     m = mundo
     sid = sembrar(m.eng, m.a, "N" * 120, 1440, "d" * 1000)
@@ -861,7 +868,6 @@ def test_e2e_mensajes_de_maxima_longitud_caben_en_un_mensaje(mundo):
     assert len(b2.texto) <= 4096
 
 
-@pytest.mark.ac("AC-010-01")
 def test_e2e_lista_vacia_ofrece_crear(mundo):
     m = mundo
     bot = bot_de(m, "admin_a")
@@ -872,7 +878,6 @@ def test_e2e_lista_vacia_ofrece_crear(mundo):
 
 # ------------------------------------------------------------------ ids nunca en textos
 
-@pytest.mark.ac("AC-010-01")
 def test_e2e_ningun_texto_ni_boton_visible_contiene_un_uuid_en_todo_el_ciclo(mundo):
     """La comprobacion vive en Bot._enviar; aqui se recorre el ciclo completo y se afirma que los ids
     SI viajan en callback_data (si no, la comprobacion seria vacua)."""

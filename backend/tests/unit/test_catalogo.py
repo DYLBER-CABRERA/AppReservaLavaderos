@@ -109,7 +109,7 @@ def mundo():
     )
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-02")
 def test_crear_servicio_activo_y_normalizado(mundo):
     api, _r, adm, _c, _b = mundo
     s = api["crear"](CrearServicioCmd("  Lavado   basico ", "45", "  Exterior  "), adm)
@@ -119,7 +119,7 @@ def test_crear_servicio_activo_y_normalizado(mundo):
     assert api["crear"](CrearServicioCmd("Sin desc", 30, "  "), adm).descripcion is None
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-03")
 @pytest.mark.parametrize("dur", [0, -5, None, "", "abc", "3.5", 30.5, True, 24 * 60 + 1, "-1"])
 def test_duracion_invalida_se_rechaza(mundo, dur):
     api, repo, adm, _c, _b = mundo
@@ -128,14 +128,14 @@ def test_duracion_invalida_se_rechaza(mundo, dur):
     assert repo.datos == {}
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-03")
 def test_duracion_limites_validos(mundo):
     api, _r, adm, _c, _b = mundo
     assert api["crear"](CrearServicioCmd("Min", 1), adm).duracion_min == 1
     assert api["crear"](CrearServicioCmd("Max", 24 * 60), adm).duracion_min == 24 * 60
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-03")
 @pytest.mark.parametrize("nombre", [None, "", "   ", "x" * 121, "a\x00b"])
 def test_nombre_invalido(mundo, nombre):
     api, _r, adm, _c, _b = mundo
@@ -143,14 +143,15 @@ def test_nombre_invalido(mundo, nombre):
         api["crear"](CrearServicioCmd(nombre, 30), adm)
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-03")
 def test_descripcion_demasiado_larga(mundo):
     api, _r, adm, _c, _b = mundo
     with pytest.raises(ServicioInvalido):
         api["crear"](CrearServicioCmd("X", 30, "d" * 1001), adm)
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-03")
+@pytest.mark.ac("AC-010-04")
 def test_editar_servicio_y_edicion_invalida_conserva_lo_guardado(mundo):
     api, _r, adm, _c, _b = mundo
     s = api["crear"](CrearServicioCmd("Lavado", 30, "a"), adm)
@@ -162,6 +163,7 @@ def test_editar_servicio_y_edicion_invalida_conserva_lo_guardado(mundo):
 
 
 @pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-05")
 def test_desactivar_oculta_para_nuevas_pero_se_sigue_resolviendo_por_id(mundo):
     api, _r, adm, _c, _b = mundo
     s = api["crear"](CrearServicioCmd("Pulido", 90), adm)
@@ -177,7 +179,7 @@ def test_desactivar_oculta_para_nuevas_pero_se_sigue_resolviendo_por_id(mundo):
     assert {x.id for x in api["lectura"].servicios_activos(LAV_A)} == {s.id, otro.id}
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-05")
 def test_desactivar_no_toca_nombre_ni_duracion(mundo):
     api, _r, adm, _c, _b = mundo
     s = api["crear"](CrearServicioCmd("Pulido", 90, "x"), adm)
@@ -185,7 +187,6 @@ def test_desactivar_no_toca_nombre_ni_duracion(mundo):
     assert (d.nombre, d.duracion_min, d.descripcion) == ("Pulido", 90, "x")
 
 
-@pytest.mark.ac("AC-010-01")
 def test_listar_incluye_inactivos_ordenado_y_paginado(mundo):
     api, _r, adm, _c, _b = mundo
     ids = [api["crear"](CrearServicioCmd(f"S{n:02d}", 30), adm).id for n in range(12)]
@@ -220,7 +221,7 @@ def test_rol_del_contexto_no_basta_hay_que_tener_membresia(mundo):
         api["crear"](CrearServicioCmd("A", 30), falso)
 
 
-@pytest.mark.ac("AC-010-01")
+@pytest.mark.ac("AC-010-06")
 def test_otro_lavadero_no_ve_ni_modifica(mundo):
     """BR-17 / P0-07: el admin de B no ve ni toca servicios de A; id ajeno = NoEncontrado."""
     api, repo, adm, _c, adm_b = mundo
