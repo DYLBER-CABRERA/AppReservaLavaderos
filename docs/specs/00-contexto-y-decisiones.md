@@ -74,6 +74,9 @@ Cada lavadero opera de forma independiente y sus datos están separados de los d
 | DEC-018 | Un usuario tiene **un solo rol por lavadero**. Un cliente puede tener perfil en varios lavaderos (abrir otro enlace crea un perfil nuevo en ese lavadero). Vincular como empleado a quien ya es cliente de ese lavadero le cambia el rol y conserva su historial. El empleado obtiene su ID con el comando `/miid`. | BR-19 |
 | DEC-019 | Al modificar, el administrador puede elegir cualquier fecha **futura** dentro del horario y con cupo (sin el límite de 2 h ni el de 30 días). | BR-18 |
 | DEC-020 | Decisión del estudiante: `/start` **sin enlace** de un usuario con **exactamente una membresía activa** lo reconoce y muestra el menú de su rol en ese lavadero. Sin perfil, con varias membresías activas o solo inactivas se sigue pidiendo el enlace del lavadero. Motivo: el usuario reconocido no debe repetir el enlace cada vez que reabre el bot. | BR-19, AC-015-05 |
+| DEC-021 | Decisión del estudiante: la descripción de un servicio admite como máximo 1000 caracteres y la duración como máximo 1440 minutos (24 h); el nombre admite hasta 120 caracteres y la duración debe ser un entero mayor que 0. Motivo: evitar textos y duraciones absurdas (cotas conservadoras no fijadas por la SPEC). | AC-010-03 |
+| DEC-022 | Decisión del estudiante: se permiten servicios con nombres repetidos dentro de un lavadero (sin unicidad de nombre). Motivo: la SPEC no pide unicidad. | AC-010-02, AC-010-04 |
+| DEC-023 | Decisión del estudiante: el nombre `-` es válido para un servicio; solo en la descripción `-` significa "borrar". Motivo: mantener la regla mínima y no inventar restricciones. | AC-010-03, AC-010-04 |
 
 ## Requisitos no funcionales transversales
 
