@@ -9,13 +9,21 @@ from sqlalchemy.orm import Session, sessionmaker
 from src.bootstrap.config import Config, cargar_config
 from src.modules.catalogo.application import (
     ActivarServicio,
+    ActivarTipoVehiculo,
     CatalogoApi,
     ConsultarCatalogo,
+    ConsultarTarifasServicio,
     CrearServicio,
+    CrearTipoVehiculo,
+    DefinirTarifa,
     DesactivarServicio,
+    DesactivarTipoVehiculo,
     EditarServicio,
+    EditarTipoVehiculo,
     ListarServicios,
+    ListarTiposVehiculo,
     VerServicio,
+    VerTipoVehiculo,
 )
 from src.modules.catalogo.infrastructure.sql import CatalogoUowSql
 from src.modules.configuracion.application import (
@@ -122,6 +130,14 @@ def componer_catalogo(sf: sessionmaker[Session], identidad: IdentidadApi) -> Cat
         activar_servicio=ActivarServicio(uow, autz),
         ver_servicio=VerServicio(uow, autz),
         listar_servicios=ListarServicios(uow, autz),
+        crear_tipo=CrearTipoVehiculo(uow, autz),
+        editar_tipo=EditarTipoVehiculo(uow, autz),
+        desactivar_tipo=DesactivarTipoVehiculo(uow, autz),
+        activar_tipo=ActivarTipoVehiculo(uow, autz),
+        ver_tipo=VerTipoVehiculo(uow, autz),
+        listar_tipos=ListarTiposVehiculo(uow, autz),
+        definir_tarifa=DefinirTarifa(uow, autz),
+        consultar_tarifas_servicio=ConsultarTarifasServicio(uow, autz),
     )
 
 

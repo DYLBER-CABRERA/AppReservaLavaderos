@@ -4,7 +4,14 @@ from __future__ import annotations
 from collections.abc import Callable
 from uuid import UUID
 
-from src.modules.catalogo.application.dto import CrearServicioCmd, EditarServicioCmd, ServicioDto
+from src.modules.catalogo.application.casos_uso_tipos import dto_tipo
+from src.modules.catalogo.application.dto import (
+    CrearServicioCmd,
+    EditarServicioCmd,
+    ServicioDto,
+    TarifaParDto,
+    TipoVehiculoDto,
+)
 from src.modules.catalogo.application.puertos import CatalogoUoW
 from src.modules.catalogo.domain.modelo import (
     Servicio,
@@ -62,6 +69,29 @@ class ConsultarCatalogo:
             return {}
         with self._uow() as uow:
             return {s.id: _dto(s) for s in uow.servicios.listar(lavadero_id) if s.id in ids}
+
+    def tipo_vehiculo(self, lavadero_id: UUID, tipo_id: UUID) -> TipoVehiculoDto:
+        """Por id, activo o no (reservas existentes de un tipo desactivado siguen mostrandose). Quien
+        reserva debe comprobar `.activo`. Errores: NoEncontrado (inexistente o de otro lavadero)."""
+        with self._uow() as uow:
+            t = uow.tipos.obtener(lavadero_id, tipo_id)
+        if t is None:
+            raise NoEncontrado("Tipo de vehiculo no encontrado")
+        return dto_tipo(t)
+
+    def tipos_activos(self, lavadero_id: UUID) -> list[TipoVehiculoDto]:
+        """Tipos ofrecidos para NUEVAS reservas (DEC-016), ordenados por nombre."""
+        with self._uow() as uow:
+            return [dto_tipo(t) for t in uow.tipos.listar(lavadero_id, solo_activos=True)]
+
+    def tarifa(self, lavadero_id: UUID, servicio_id: UUID, tipo_id: UUID) -> TarifaParDto:
+        """Tarifa del par; `precio is None` (`.definida` False) = "sin tarifa" y el par no se reserva
+        (BR-24). La devuelve AUNQUE servicio o tipo esten inactivos (DEC-028): el llamador DEBE comprobar
+        `servicio(...).activo` y `tipo_vehiculo(...).activo`; el par solo se ofrece si ambos estan
+        activos. Solo lee tarifas del `lavadero_id` dado."""
+        with self._uow() as uow:
+            t = uow.tarifas.obtener(lavadero_id, servicio_id, tipo_id)
+        return TarifaParDto(servicio_id, tipo_id, None if t is None else t.precio)
 
 
 # ---------------------------------------------------------------- casos de uso del administrador

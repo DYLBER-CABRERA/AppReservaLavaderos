@@ -110,7 +110,7 @@ class Fake:
             return ServicioDto(s.id, LAV, s.nombre, s.descripcion, s.duracion_min, False)
 
         ident = IdentidadApi(iniciar, None, resolver, lambda t: t, None, None, None, None)  # type: ignore[arg-type]
-        cat = CatalogoApi(None, crear, editar, desactivar, activar, ver, listar)  # type: ignore[arg-type]
+        cat = CatalogoApi(None, crear, editar, desactivar, activar, ver, listar, *([None] * 8))  # type: ignore[arg-type]
         return ident, cat
 
     def veces(self, nombre: str) -> int:

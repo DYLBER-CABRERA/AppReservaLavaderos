@@ -10,6 +10,18 @@ class ServicioInvalido(ValidacionError):
     codigo = "servicio_invalido"
 
 
+class TipoVehiculoInvalido(ValidacionError):
+    """Nombre del tipo de vehiculo vacio, largo o con caracteres no permitidos (DEC-030)."""
+
+    codigo = "tipo_vehiculo_invalido"
+
+
+class PrecioInvalido(ValidacionError):
+    """Precio negativo, cero, no numerico, no entero o mayor que el maximo (DEC-024)."""
+
+    codigo = "precio_invalido"
+
+
 class ErrorGuardado(ErrorDominio):
     """Fallo tecnico al persistir; el usuario puede reintentar (HU-A02, flujo de excepcion)."""
 

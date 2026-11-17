@@ -2,13 +2,15 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from decimal import Decimal
 from uuid import UUID
 
-from src.modules.catalogo.domain.errores import ServicioInvalido
+from src.modules.catalogo.domain.errores import PrecioInvalido, ServicioInvalido, TipoVehiculoInvalido
 
 NOMBRE_MAX = 120
 DESCRIPCION_MAX = 1000  # P10-03
 DURACION_MAX_MIN = 24 * 60  # P10-03
+PRECIO_MAX = 10_000_000  # DEC-024 (COP)
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,3 +59,51 @@ def validar_duracion(duracion: int | str | None) -> int:
     if duracion > DURACION_MAX_MIN:
         raise ServicioInvalido(f"La duracion admite como maximo {DURACION_MAX_MIN} minutos")
     return duracion
+
+
+@dataclass(frozen=True, slots=True)
+class TipoVehiculo:
+    id: UUID
+    lavadero_id: UUID
+    nombre: str
+    activo: bool
+
+
+@dataclass(frozen=True, slots=True)
+class Tarifa:
+    """Precio vigente del par servicio + tipo de vehiculo (DEC-008). Una por par (uq_tarifa_servicio_tipo)."""
+
+    lavadero_id: UUID
+    servicio_id: UUID
+    tipo_vehiculo_id: UUID
+    precio: Decimal
+
+
+def normalizar_nombre_tipo(nombre: str | None) -> str:
+    """Mismas reglas que el nombre de servicio (DEC-030); repetidos permitidos (DEC-025)."""
+    try:
+        return normalizar_nombre(nombre)
+    except ServicioInvalido as exc:
+        raise TipoVehiculoInvalido(exc.mensaje.replace("del servicio", "del tipo de vehiculo")) from exc
+
+
+def validar_precio(precio: int | str | None) -> Decimal:
+    """UNICA validacion del precio (DEC-024, AC-011-03, AC-011-10): entero en COP, 1..10.000.000.
+    Acepta int o texto de solo digitos ASCII (sin separadores de miles ni decimales; P11-02).
+    Rechaza None, bool, float, Decimal, negativos, cero, texto no numerico y > maximo."""
+    if isinstance(precio, bool) or precio is None:
+        raise PrecioInvalido("El precio es obligatorio")
+    if isinstance(precio, str):
+        t = precio.strip()
+        if not t.isascii() or not t.isdigit():
+            raise PrecioInvalido("El precio debe ser un numero entero de pesos, solo digitos")
+        valor = int(t)
+    elif isinstance(precio, int):
+        valor = precio
+    else:
+        raise PrecioInvalido("El precio debe ser un numero entero de pesos")
+    if valor <= 0:
+        raise PrecioInvalido("El precio debe ser mayor que cero")
+    if valor > PRECIO_MAX:
+        raise PrecioInvalido(f"El precio admite como maximo {PRECIO_MAX} pesos")
+    return Decimal(valor)
