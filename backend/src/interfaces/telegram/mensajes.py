@@ -241,3 +241,125 @@ def srv_activado(nombre: str) -> str:
 
 def srv_desactivado(nombre: str) -> str:
     return f"Listo. {nombre} esta desactivado. Las reservas ya hechas se mantienen."
+
+
+# ---------------------------------------------------------------- Tipos de vehiculo y tarifas (SPEC-011)
+CAT_MENU = "Servicios y tarifas. Que quieres gestionar?"
+CAT_CANCELADO = "Listo, no se hizo ningun cambio."
+CAT_SESION_PERDIDA = "Esta pantalla ya no esta vigente. Abre de nuevo Servicios y tarifas desde el menu."
+CAT_ERROR_GUARDADO = "No pudimos guardar el cambio. Toca el boton para reintentar o Cancelar."
+TIP_SIN_TIPOS = "Todavia no hay tipos de vehiculo. Crea el primero."
+TIP_PEDIR_NOMBRE = "Escribe el nombre del tipo de vehiculo (maximo 120 caracteres). Ejemplo: Moto"
+TIP_PEDIR_NOMBRE_EDIT = "Escribe el nuevo nombre del tipo de vehiculo (maximo 120 caracteres)."
+TIP_AVISO_DESACTIVAR = (
+    "Las reservas ya hechas se atienden normalmente. "
+    "El tipo dejara de ofrecerse para nuevas reservas."
+)
+TAR_SIN_SERVICIOS = "Todavia no hay servicios. Crea uno desde Servicios para definir sus tarifas."
+TAR_SIN_TIPOS = "Todavia no hay tipos de vehiculo. Crea uno desde Tipos de vehiculo para definir tarifas."
+TAR_ELEGIR_SERVICIO_PIE = "Toca un servicio para ver y definir sus tarifas."
+TAR_ELEGIR_TIPO_PIE = "Toca un tipo de vehiculo para definir o cambiar su precio."
+TAR_PEDIR_PRECIO = (
+    "Escribe el precio en pesos, solo con numeros, sin puntos, comas ni simbolos. Ejemplo: 15000"
+)
+
+
+def formato_precio(valor: object) -> str:
+    """Salida: $15.000 (separador de miles con punto). La entrada es estricta, solo digitos (P11-02)."""
+    return "$" + f"{int(valor):,}".replace(",", ".")  # type: ignore[call-overload]
+
+
+def estado_texto(activo: bool) -> str:
+    return "activo" if activo else "inactivo"
+
+
+def tip_linea(n: int, nombre: str, activo: bool) -> str:
+    return f"{n}. {nombre[:120]} - {estado_texto(activo)}"
+
+
+def tip_lista(lineas: list[str], pagina: int, total_paginas: int, total: int) -> str:
+    cabecera = f"Tipos de vehiculo (pagina {pagina + 1} de {total_paginas}, {total} en total):"
+    return "\n".join([cabecera, *lineas, "Toca un tipo para ver, editar o cambiar su estado."])
+
+
+def tip_detalle(nombre: str, activo: bool) -> str:
+    return f"Tipo de vehiculo: {nombre}\nEstado: {estado_texto(activo)}"
+
+
+def tip_confirmar_crear(nombre: str) -> str:
+    return f"Vas a crear este tipo de vehiculo:\nNombre: {nombre}"
+
+
+def tip_confirmar_editar(antes: str, despues: str) -> str:
+    return f"Vas a cambiar el nombre:\nAntes: {antes}\nAhora: {despues}"
+
+
+def tip_confirmar_activar(nombre: str) -> str:
+    return f"Vas a activar {nombre}. Volvera a ofrecerse para nuevas reservas. Confirmas?"
+
+
+def tip_confirmar_desactivar(nombre: str) -> str:
+    return f"Vas a desactivar {nombre}. {TIP_AVISO_DESACTIVAR} Confirmas?"
+
+
+def tip_creado(nombre: str) -> str:
+    return f"Listo. El tipo de vehiculo {nombre} quedo creado y activo."
+
+
+def tip_editado(nombre: str) -> str:
+    return f"Listo. El tipo de vehiculo ahora se llama {nombre}."
+
+
+def tip_activado(nombre: str) -> str:
+    return f"Listo. {nombre} esta activo y se puede ofrecer en nuevas reservas."
+
+
+def tip_desactivado(nombre: str) -> str:
+    return f"Listo. {nombre} esta desactivado. Las reservas ya hechas se atienden normalmente."
+
+
+def tar_servicio_linea(n: int, nombre: str, activo: bool) -> str:
+    return f"{n}. {nombre[:120]} - {estado_texto(activo)}"
+
+
+def tar_servicios_lista(lineas: list[str], pagina: int, total_paginas: int, total: int) -> str:
+    cabecera = f"Elige un servicio (pagina {pagina + 1} de {total_paginas}, {total} en total):"
+    return "\n".join([cabecera, *lineas, TAR_ELEGIR_SERVICIO_PIE])
+
+
+def tar_tipo_linea(n: int, nombre: str, activo: bool, precio: object | None) -> str:
+    valor = "Sin tarifa" if precio is None else formato_precio(precio)
+    return f"{n}. {nombre[:120]} - {valor} - {estado_texto(activo)}"
+
+
+def tar_tipos_lista(
+    servicio: str, lineas: list[str], pagina: int, total_paginas: int, total: int, activo: bool
+) -> str:
+    aviso = [] if activo else ["Este servicio esta inactivo: las tarifas se guardan pero no se ofrece."]
+    cabecera = (
+        f"Tarifas de {servicio[:120]} (pagina {pagina + 1} de {total_paginas}, {total} tipos):"
+    )
+    return "\n".join([cabecera, *aviso, *lineas, TAR_ELEGIR_TIPO_PIE])
+
+
+def tar_pedir_precio(servicio: str, tipo: str, actual: object | None) -> str:
+    vigente = "Sin tarifa definida." if actual is None else f"Precio actual: {formato_precio(actual)}."
+    return f"Servicio: {servicio}\nTipo de vehiculo: {tipo}\n{vigente}\n{TAR_PEDIR_PRECIO}"
+
+
+def tar_confirmar(servicio: str, tipo: str, actual: object | None, nuevo: object) -> str:
+    antes = "sin tarifa" if actual is None else formato_precio(actual)
+    return (
+        "Vas a guardar esta tarifa:\n"
+        f"Servicio: {servicio}\nTipo de vehiculo: {tipo}\n"
+        f"Antes: {antes}\nAhora: {formato_precio(nuevo)}\n"
+        "Las reservas ya hechas conservan su precio."
+    )
+
+
+def tar_guardada(servicio: str, tipo: str, precio: object) -> str:
+    return f"Listo. {servicio} para {tipo} cuesta {formato_precio(precio)}."
+
+
+def con_motivo(motivo: str, pedir: str) -> str:
+    return f"{motivo}\n{pedir}"

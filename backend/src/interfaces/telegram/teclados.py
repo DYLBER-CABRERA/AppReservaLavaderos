@@ -40,6 +40,24 @@ CB_SRV_OK_EDITAR = "srv:oke"
 CB_SRV_OK_ACT = "srv:oka"
 CB_SRV_OK_DES = "srv:okd"
 CB_SRV_SIN_DESC = "srv:sd"
+CB_CAT_MENU = "cat:menu"  # menu intermedio de "Servicios y tarifas"
+CB_TIP_LISTA = "tip:lista"
+CB_TIP_PAG = "tip:pg:"
+CB_TIP_NUEVO = "tip:nuevo"
+CB_TIP_VER = "tip:ver:"  # + tipo_id (UUID, 36): 44 bytes, bajo el limite de 64
+CB_TIP_EDITAR = "tip:ed:"
+CB_TIP_ACTIVAR = "tip:act:"
+CB_TIP_DESACTIVAR = "tip:des:"
+CB_TIP_OK_CREAR = "tip:okc"
+CB_TIP_OK_EDITAR = "tip:oke"
+CB_TIP_OK_ACT = "tip:oka"
+CB_TIP_OK_DES = "tip:okd"
+CB_TAR_MENU = "tar:menu"
+CB_TAR_SPAG = "tar:sp:"  # + pagina de servicios
+CB_TAR_SERV = "tar:s:"  # + servicio_id (UUID, 36)
+CB_TAR_TPAG = "tar:tp:"  # + pagina + ":" + servicio_id (como maximo 7 + 6 + 1 + 36 = 50 bytes)
+CB_TAR_TIPO = "tar:t:"  # + tipo_id (el servicio viaja en el estado del flujo)
+CB_TAR_OK = "tar:ok"
 
 
 def menu_por_rol(rol: Rol) -> InlineKeyboardMarkup:
@@ -48,7 +66,7 @@ def menu_por_rol(rol: Rol) -> InlineKeyboardMarkup:
         if clave == "configuracion"
         else [InlineKeyboardButton(texto, callback_data=CB_EMP_MENU)]
         if clave == "empleados"
-        else [InlineKeyboardButton(texto, callback_data=CB_SRV_MENU)]
+        else [InlineKeyboardButton(texto, callback_data=CB_CAT_MENU)]
         if clave == "servicios"
         else [InlineKeyboardButton(f"{texto} (proximamente)", callback_data=f"{CB_PROX}{clave}")]
         for clave, texto in MENU[rol]
@@ -180,3 +198,97 @@ def elegir_campo_servicio() -> InlineKeyboardMarkup:
 
 def confirmar_servicio(cb: str, texto: str) -> InlineKeyboardMarkup:
     return _con_cancelar([_b(texto, cb)])
+
+
+# ---------------------------------------------------------------- Tipos de vehiculo y tarifas (SPEC-011)
+def menu_catalogo() -> InlineKeyboardMarkup:
+    return _con_cancelar(
+        [_b("Servicios", CB_SRV_MENU)],
+        [_b("Tipos de vehiculo", CB_TIP_LISTA)],
+        [_b("Tarifas", CB_TAR_MENU)],
+    )
+
+
+def menu_tipos() -> InlineKeyboardMarkup:
+    return _con_cancelar(
+        [_b("Ver tipos", CB_TIP_LISTA)],
+        [_b("Crear tipo", CB_TIP_NUEVO)],
+        [_b("Volver", CB_CAT_MENU)],
+    )
+
+
+def _nav(prefijo: str, pagina: int, hay_anterior: bool, hay_siguiente: bool, sufijo: str = "") -> list[
+    InlineKeyboardButton
+]:
+    nav = []
+    if hay_anterior:
+        nav.append(_b("â—€ Anterior", f"{prefijo}{pagina - 1}{sufijo}"))
+    if hay_siguiente:
+        nav.append(_b("Siguiente â–¶", f"{prefijo}{pagina + 1}{sufijo}"))
+    return nav
+
+
+def _etiqueta(nombre: str, activo: bool, largo: int = 40) -> str:
+    return nombre[:largo] if activo else f"{nombre[:largo]} (inactivo)"
+
+
+def lista_tipos(
+    tipos: list[tuple[str, str, bool]], pagina: int, hay_anterior: bool, hay_siguiente: bool
+) -> InlineKeyboardMarkup:
+    """`tipos`: (tipo_id, nombre, activo) de la pagina; un boton cada uno abre su detalle."""
+    filas = [[_b(_etiqueta(n, a), f"{CB_TIP_VER}{tid}")] for tid, n, a in tipos]
+    nav = _nav(CB_TIP_PAG, pagina, hay_anterior, hay_siguiente)
+    if nav:
+        filas.append(nav)
+    filas.append([_b("Crear tipo", CB_TIP_NUEVO)])
+    filas.append([_b("Volver", CB_CAT_MENU)])
+    return _con_cancelar(*filas)
+
+
+def detalle_tipo(tipo_id: str, activo: bool) -> InlineKeyboardMarkup:
+    cambio = (
+        [_b("Desactivar", f"{CB_TIP_DESACTIVAR}{tipo_id}")]
+        if activo
+        else [_b("Activar", f"{CB_TIP_ACTIVAR}{tipo_id}")]
+    )
+    return _con_cancelar(
+        [_b("Editar nombre", f"{CB_TIP_EDITAR}{tipo_id}")], cambio, [_b("Volver a la lista", CB_TIP_LISTA)]
+    )
+
+
+def lista_servicios_tarifa(
+    servicios: list[tuple[str, str, bool]], pagina: int, hay_anterior: bool, hay_siguiente: bool
+) -> InlineKeyboardMarkup:
+    """`servicios`: (servicio_id, nombre, activo); el boton elige el servicio cuyas tarifas se editan."""
+    filas = [[_b(_etiqueta(n, a), f"{CB_TAR_SERV}{sid}")] for sid, n, a in servicios]
+    nav = _nav(CB_TAR_SPAG, pagina, hay_anterior, hay_siguiente)
+    if nav:
+        filas.append(nav)
+    filas.append([_b("Volver", CB_CAT_MENU)])
+    return _con_cancelar(*filas)
+
+
+def lista_tipos_tarifa(
+    servicio_id: str,
+    filas_tipos: list[tuple[str, str, bool, str]],
+    pagina: int,
+    hay_anterior: bool,
+    hay_siguiente: bool,
+) -> InlineKeyboardMarkup:
+    """`filas_tipos`: (tipo_id, nombre, activo, precio ya formateado o 'Sin tarifa')."""
+    filas = [
+        [_b(f"{_etiqueta(n, a, 25)} - {precio}", f"{CB_TAR_TIPO}{tid}")] for tid, n, a, precio in filas_tipos
+    ]
+    nav = _nav(CB_TAR_TPAG, pagina, hay_anterior, hay_siguiente, f":{servicio_id}")
+    if nav:
+        filas.append(nav)
+    filas.append([_b("Elegir otro servicio", CB_TAR_MENU)])
+    return _con_cancelar(*filas)
+
+
+def tras_tarifa(servicio_id: str) -> InlineKeyboardMarkup:
+    return _con_cancelar(
+        [_b("Ver tarifas del servicio", f"{CB_TAR_TPAG}0:{servicio_id}")],
+        [_b("Elegir otro servicio", CB_TAR_MENU)],
+        [_b("Volver", CB_CAT_MENU)],
+    )

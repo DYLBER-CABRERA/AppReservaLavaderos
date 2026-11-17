@@ -12,6 +12,7 @@ from src.interfaces.telegram.handlers.comun import crear_handlers
 from src.interfaces.telegram.handlers.demo import CambiarRolDemoFn, comandos_demo, registrar_demo
 from src.interfaces.telegram.handlers.empleados import crear_handlers_empleados
 from src.interfaces.telegram.handlers.servicios import crear_handlers_servicios
+from src.interfaces.telegram.handlers.tipos_tarifas import crear_handlers_tipos_tarifas
 from src.modules.catalogo.application import CatalogoApi
 from src.modules.configuracion.application import ConfiguracionApi
 from src.modules.identidad_acceso.application import IdentidadApi
@@ -58,6 +59,8 @@ def crear_aplicacion(
             app.add_handler(h)
     if catalogo is not None:  # SPEC-010
         for h in crear_handlers_servicios(identidad, catalogo):
+            app.add_handler(h)
+        for h in crear_handlers_tipos_tarifas(identidad, catalogo):  # SPEC-011
             app.add_handler(h)
     registrar_demo(app, cambiar_rol_demo)
     app.add_error_handler(manejar_error)

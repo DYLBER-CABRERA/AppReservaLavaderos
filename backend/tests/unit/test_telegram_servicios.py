@@ -172,7 +172,7 @@ def test_menu_admin_lleva_a_servicios() -> None:
         b for f in teclados.menu_por_rol(Rol.ADMINISTRADOR).inline_keyboard for b in f
         if b.text == "Servicios y tarifas"
     )
-    assert boton.callback_data == teclados.CB_SRV_MENU
+    assert boton.callback_data == teclados.CB_CAT_MENU  # SPEC-011: menu intermedio
     bot = Bot(Fake())
     assert bot.enviar(teclados.CB_SRV_MENU) == MENU
     assert bot.texto == mensajes.SRV_MENU
