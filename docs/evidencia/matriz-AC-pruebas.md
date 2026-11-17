@@ -1,6 +1,6 @@
 # Matriz AC <-> prueba
 
-Generada con la skill `matriz-trazabilidad-pruebas`. Corrida: `cd backend && pytest -q --junitxml=../docs/evidencia/junit.xml` (rama `feat/spec-013`, PostgreSQL real en el puerto 5433): **299 pasadas, 1 xfail esperada (BUG-009-01), 0 falladas, 0 omitidas**. `ruff check .` limpio; `lint-imports`: 2 contratos kept, 0 broken.
+Generada con la skill `matriz-trazabilidad-pruebas`. Corrida: `cd backend && pytest -q --junitxml=../docs/evidencia/junit.xml` (rama `feat/spec-010`, PostgreSQL real en el puerto 5433): **454 pasadas, 1 xfail esperada (BUG-009-01), 0 falladas, 0 omitidas**. `ruff check .` limpio; `lint-imports`: 2 contratos kept, 0 broken.
 
 ## SPEC-015 Identificacion y acceso por Telegram
 
@@ -47,6 +47,24 @@ Abreviaturas: U = `tests/unit/test_empleados.py`, T = `tests/unit/test_telegram_
 | 013 | P0-07 otro lavadero | U `test_solo_admin_activo_opera_y_otro_lavadero`; I `test_otro_lavadero_no_ve_ni_desactiva`; E `test_e2e_otro_lavadero_admin_de_b_no_ve_ni_desactiva_empleados_de_a`, `test_e2e_otro_lavadero_admin_de_b_vincula_solo_en_b`, `test_e2e_otro_lavadero_sesion_apuntando_a_a_con_admin_de_b_es_rechazada` | Verde | B no ve a los de A; boton de A reenviado a B -> no encontrado; sesion manipulada hacia A -> sin perfil; A intacto en BD. |
 | 013 | RNF-013-01 (<= 1.5 s, carga RNF-05) | R13 `test_empleados_max_1_5s_con_50_usuarios_concurrentes_y_1000_reservas` | Verde | 50 hilos, 1 000 reservas, engine/pool de produccion, 300 operaciones (listar pag. 0 y 2, listar por handler de Telegram, vincular, acceso de empleado, desactivar). Peor latencia en 3 corridas: 0.84-0.95 s (margen estrecho, ver OBS-11). |
 
+## SPEC-010 Catalogo de servicios
+
+Abreviaturas: U = `tests/unit/test_catalogo.py` y `tests/unit/test_telegram_servicios.py` (backend-dev / telegram-dev), I = `tests/integration/test_catalogo_sql.py`, E10 = `tests/e2e/test_spec010_e2e.py` (ConversationHandler real + casos de uso reales + PostgreSQL real; 67 pruebas), R10 = `tests/integration/test_rendimiento_spec010.py`.
+
+| SPEC | AC | Prueba(s) | Resultado | Notas |
+|---|---|---|---|---|
+| 010 | AC-010-01 (desactivar con reservas futuras: se mantienen las actuales, se oculta para nuevas) | E10 `test_e2e_desactivar_no_modifica_reservas_existentes_y_se_oculta_para_nuevas` (2 reservas reales, confirmada y en atencion; foto de todas las columnas de `reserva` identica tras desactivar, reactivar y editar duracion; `servicios_activos` lo excluye, `servicio`/`servicios_por_ids` lo siguen resolviendo; el listado admin lo muestra inactivo); E10 `test_e2e_desactivar_y_activar_con_confirmacion_son_idempotentes`, `test_e2e_detalle_ofrece_activar_o_desactivar_segun_el_estado`; R10 comprueba 1 000 reservas intactas tras 50 desactivar/activar concurrentes; U/I de backend (desactivar, activar, lectura) | Verde | "Oculta para nuevas" se prueba en la API de lectura (`ConsultarCatalogo`); el flujo de reservar es SPEC-003 (deuda, ver abajo). |
+| 010 | Crear (RF-010-01) | E10 `test_e2e_crear_con_descripcion_persiste_activo_en_el_lavadero`, `..._sin_descripcion_guarda_null`, `..._acepta_los_limites_validos` (120/1000/1440/1), `..._confirmacion_no_escribe_hasta_confirmar`, `test_e2e_error_al_guardar_informa_y_permite_reintentar_sin_duplicar` (HU-A02 excepcion) | Verde | Marcadas AC-010-01 (unico AC de la SPEC). |
+| 010 | Editar un campo a la vez (RF-010-01) | E10 `test_e2e_editar_un_campo_a_la_vez_conserva_los_otros`, `..._editar_descripcion_con_guion_la_borra` (queda NULL), `..._guion_en_nombre_no_es_borrado_y_en_duracion_es_invalido`, `..._editar_no_cambia_el_estado_activo` | Verde | |
+| 010 | Validacion inmediata por paso | E10 `test_e2e_crear_nombre_invalido...` (vacio, blancos, 121, 500), `test_e2e_crear_duracion_invalida...` (abc, 4.5, 4,5, 0, -5, 1441, 99999, vacio, blancos, digitos arabes, 1e2), `..._descripcion_de_1001...`, `test_e2e_editar_valor_invalido...` (8 casos) | Verde | Cada paso invalido repite ESE paso, no guarda el valor y no toca la base. Mutacion real (DURACION_MAX 1440 -> 99999): 3 pruebas rojas. |
+| 010 | Cancelar en cada paso / pantallas vencidas | E10 `test_e2e_cancelar_en_cada_paso...` (9 pasos: nombre, duracion, descripcion, confirmar crear, campo, valor, confirmar editar, confirmar activar, confirmar desactivar), `test_e2e_confirmacion_vieja_sin_flujo...` | Verde | Base sin cambios, flujo limpio y botones de confirmar viejos sin handler. |
+| 010 | Reinicio del bot sin /start | E10 `test_e2e_reinicio_del_bot_sin_start_los_botones_siguen_funcionando`, `..._los_pasos_intermedios_no_se_pueden_forzar_sin_flujo`, `..._administrador_con_dos_lavaderos_sin_enlace...` (DEC-020/P09-10) | Verde | |
+| 010 | BR-04 solo administrador | E10 `test_e2e_cliente_y_empleado_reciben_acceso_denegado_en_cada_accion` (8 acciones x 2 roles), `test_e2e_confirmaciones_falsificadas_de_cliente_y_empleado_nunca_escriben` (5 confirmaciones forjadas + secuencia de texto), `test_e2e_administrador_desactivado_pierde_acceso`, `test_e2e_mutacion_sin_chequeo_de_rol...` | Verde | Mutacion real (sin `exigir` en activar/desactivar): 2 pruebas rojas. |
+| 010 | P0-07 otro lavadero | E10 `test_e2e_otro_lavadero_admin_de_b_no_ve_ni_modifica_servicios_de_a`, `..._confirmaciones_falsificadas_con_id_de_a...`, `..._lo_que_b_crea_queda_en_b...`, `..._sesion_apuntando_a_a_con_admin_de_b_es_rechazada`, `test_e2e_servicio_inexistente_responde_no_encontrado`; I de backend | Verde | B no ve, edita, activa ni desactiva servicios de A; foto de la tabla sin cambios. Mutacion real (sin filtro por lavadero en `obtener` y sin `exigir_recurso`): 2 pruebas rojas; con solo una de las dos capas quitadas pasan (defensa en profundidad, ver OBS-13). |
+| 010 | BR-21 paginacion y <= 4096 | E10 `test_e2e_listado_de_25_servicios_con_nombres_de_120...` (10+10+5, nombres de 120 con ñ, orden y unicidad), `..._limite_de_10_no_pagina_y_11_si`, `..._mensajes_de_maxima_longitud_caben_en_un_mensaje`, `..._lista_vacia_ofrece_crear` | Verde | Peor mensaje de lista << 4096; detalle/confirmaciones con 120+1000 caracteres tambien. |
+| 010 | Ids nunca visibles | `Bot._enviar` (E10) verifica en TODAS las pruebas que ningun texto ni etiqueta de boton contiene un UUID y que todo `callback_data` <= 64 bytes; `test_e2e_ningun_texto_ni_boton_visible...` comprueba ademas que el id SI viaja en callback_data | Verde | |
+| 010 | RNF-010-01 (<= 1.5 s, carga RNF-05) | R10 `test_catalogo_max_1_5s_con_50_usuarios_concurrentes_y_1000_reservas` | Verde | 50 hilos, 1 000 reservas, 30 servicios iniciales, engine/pool de produccion y un event loop; 450 operaciones (listar p0/p2, listar y detalle por handler, crear, editar, desactivar, activar, lectura de activos). Peor latencia: 0.39-0.57 s sola (3 corridas) y 0.68-0.85 s dentro de la suite completa. |
+
 ## Resumen
 
 | SPEC | AC cubiertos / total | Pruebas rojas |
@@ -54,10 +72,11 @@ Abreviaturas: U = `tests/unit/test_empleados.py`, T = `tests/unit/test_telegram_
 | SPEC-015 | 5 / 5 (+ RNF-015-01 cubierto) | 0 |
 | SPEC-009 | 4 / 4 (+ RNF-009-01 en carga realista; 1 xfail de estres) | 0 |
 | SPEC-013 | 4 / 4 (+ RNF-013-01 cubierto) | 0 |
-| Resto (SPEC-001..014 sin 009 ni 013) | 0 / 47 (no implementadas) | n/a |
-| **Global del repositorio** | 13 / 60 = 21.7 % | 0 |
+| SPEC-010 | 1 / 1 (+ RNF-010-01 cubierto) | 0 |
+| Resto (SPEC-001..014 sin 009, 010 ni 013) | 0 / 46 (no implementadas) | n/a |
+| **Global del repositorio** | 14 / 60 = 23.3 % | 0 |
 
-El avance relevante es el de la SPEC en cierre (013): 100 % de sus AC.
+El avance relevante es el de la SPEC en cierre (010): 100 % de sus AC (un unico AC).
 
 ## Deuda de pruebas
 
@@ -66,4 +85,5 @@ El avance relevante es el de la SPEC en cierre (013): 100 % de sus AC.
 - RNF-015-01 se mide en proceso y contra PostgreSQL local, sin red de Telegram: valida el presupuesto del backend, no el extremo a extremo real.
 - SPEC-009: ningun AC sin prueba. Deuda: `puestos`/BR-23 son de SPEC-012; cambio de zona horaria o de reglas con reservas existentes (P09-08/09) sin prueba hasta que exista `reservas`; Telegram probado con Update simulado, no contra la API real; BUG-009-01 (estres de 50 escritores).
 - SPEC-013: ningun AC sin prueba. Deuda: P13-10 (nombre marcador `Empleado <id>` en el listado; no hay caso de uso para corregirlo, sin prueba de actualizacion); sin camino para volver un empleado a cliente (fuera de SPEC); Telegram probado con Update simulado, no contra la API real; margen estrecho de RNF-013-01 (peor ~0.95 s de 1.5 s).
-- SPEC-001..014 (salvo 009 y 013): sin AC probados (fuera de esta tarea).
+- SPEC-010: ningun AC sin prueba. Deuda: la mitad "se oculta para nuevas reservas" se prueba en la API de lectura (`servicios_activos`) y no en un flujo de reserva real (SPEC-003 no existe; ahi hay que comprobar `.activo` y rechazar); nombres repetidos permitidos (P10-02) sin prueba propia; Telegram probado con Update simulado, no contra la API real; cotas de descripcion 1000 y duracion 1440 son supuestos P10-03 (sin SPEC que las respalde).
+- SPEC-001..014 (salvo 009, 010 y 013): sin AC probados (fuera de esta tarea).
