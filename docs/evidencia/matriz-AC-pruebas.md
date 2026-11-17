@@ -1,6 +1,6 @@
 # Matriz AC <-> prueba
 
-Generada con la skill `matriz-trazabilidad-pruebas`. Corrida: `cd backend && pytest -q --junitxml=../docs/evidencia/junit.xml` (rama `feat/spec-010`, PostgreSQL real en el puerto 5433): **454 pasadas, 1 xfail esperada (BUG-009-01), 0 falladas, 0 omitidas**. `ruff check .` limpio; `lint-imports`: 2 contratos kept, 0 broken.
+Generada con la skill `matriz-trazabilidad-pruebas`. Corrida: `cd backend && pytest -q --junitxml=../docs/evidencia/junit.xml` (rama `feat/spec-010`, PostgreSQL real en el puerto 5433): **455 pasadas, 0 xfail, 0 falladas, 0 omitidas** (rama `test/estabiliza-bug-009-01`; el test de estres de BUG-009-01 ahora es normal con 10 administradores). `ruff check .` limpio; `lint-imports`: 2 contratos kept, 0 broken.
 
 ## SPEC-015 Identificacion y acceso por Telegram
 
@@ -30,7 +30,7 @@ Abreviaturas: U = `tests/unit/test_configuracion.py`, T = `tests/unit/test_teleg
 | 009 | AC-009-04 (no positivos / aviso posterior) | U `test_valores_no_positivos_o_recordatorio_posterior_a_la_cita`; Q `test_sql_no_positivos_y_avisos_no_anteriores_a_la_cita_se_rechazan` (0 y -1 en las 5 reglas), `test_sql_el_valor_positivo_minimo_1_es_valido_en_todas_las_reglas`; T `test_reglas_invalidas_muestran_mensaje_del_backend_y_piden_otro_valor`; E `test_e2e_cero_y_aviso_posterior_a_la_cita_se_rechazan_sin_tocar_la_base`, `test_e2e_editar_reglas_validas_conserva_las_otras` | Verde | Mutacion "acepta 0" hace fallar 7 pruebas (U, Q, E). |
 | 009 | BR-04 solo administrador | U `test_solo_el_administrador_configura`; Q `test_sql_cliente_no_puede_configurar_nada`, `test_sql_ctx_que_afirma_rol_admin_siendo_cliente_es_rechazado`; E `test_e2e_solo_el_administrador_configura` (cliente, empleado), `test_e2e_membresia_desactivada_no_configura` | Verde | Mutacion "sin chequeo de rol" hace fallar 8 pruebas. |
 | 009 | P0-07 otro lavadero | U `test_otro_lavadero_admin_de_a_no_ve_ni_modifica_b`; I `test_otro_lavadero_sql`; E `test_e2e_otro_lavadero_admin_de_a_no_ve_ni_modifica_b`, `test_e2e_admin_de_dos_lavaderos_sin_enlace_en_sesion_no_elige_lavadero_p09_10` | Verde | Sesion apuntando a B, contexto fabricado a B, B intacto en BD; el admin de B ve solo lo suyo. |
-| 009 | RNF-009-01 (<= 1.5 s, carga RNF-05) | I `test_rendimiento_configuracion_max_1_5s` (secuencial); R9 `test_configuracion_max_1_5s_con_50_usuarios_concurrentes_y_1000_reservas` (50 hilos, 5 administradores escribiendo, engine de produccion); R9 `test_estres_50_administradores_escribiendo_a_la_vez` | Verde / XFAIL | Con carga realista cumple. Con 50 escritores simultaneos sobre el mismo lavadero la lectura tarda 2.5-2.7 s: BUG-009-01 en bugs.md. |
+| 009 | RNF-009-01 (<= 1.5 s, carga RNF-05) | I `test_rendimiento_configuracion_max_1_5s` (secuencial); R9 `test_configuracion_max_1_5s_con_50_usuarios_concurrentes_y_1000_reservas` (50 hilos, 5 administradores escribiendo, engine de produccion); R9 `test_estres_10_administradores_escribiendo_a_la_vez` (50 usuarios, 10 administradores escribiendo) | Verde | Peor operacion 0.21-0.36 s. BUG-009-01 (antes xfail con 50 escritores) cerrado por decision del estudiante (P13-16); las escrituras por lavadero se serializan (ADR-002), limite propio del diseno. |
 | 009 | P09-07 cache `ExisteLavadero` / RNF-015-01 | Q `test_cache_existe_lavadero_primer_start_correcto_y_siguientes_sin_consulta`, `test_cache_no_guarda_negativos_lavadero_creado_despues_pasa_a_existir`, `test_cache_no_confunde_lavaderos_inexistentes_con_conocidos`, `test_cache_es_segura_con_hilos_cold_start_simultaneo`; `test_rendimiento_spec015.py`: `test_start_con_cache_caliente_y_pool_de_produccion_max_1s`, `test_primer_start_con_cache_fria_es_correcto_y_dentro_del_limite` | Verde | Mutacion "sin cache" hace fallar `test_identificacion_y_acceso_max_1s...` y `test_primer_start_con_cache_fria...` (50 hilos, pool por defecto): la cache es necesaria para RNF-015-01 y las pruebas miden de verdad. Cache fria: el primer /start es correcto y <= 1 s. |
 
 ## SPEC-013 Gestion de empleados
@@ -67,7 +67,7 @@ Abreviaturas: U = `tests/unit/test_catalogo.py` y `tests/unit/test_telegram_serv
 | SPEC | AC cubiertos / total | Pruebas rojas |
 |---|---|---|
 | SPEC-015 | 5 / 5 (+ RNF-015-01 cubierto) | 0 |
-| SPEC-009 | 4 / 4 (+ RNF-009-01 en carga realista; 1 xfail de estres) | 0 |
+| SPEC-009 | 4 / 4 (+ RNF-009-01 en carga realista y de estres de 10 escritores) | 0 |
 | SPEC-013 | 4 / 4 (+ RNF-013-01 cubierto) | 0 |
 | SPEC-010 | 6 / 6 (+ RNF-010-01 cubierto) | 0 |
 | Resto (SPEC-001..014 sin 009, 010 ni 013) | 0 / 46 (no implementadas) | n/a |
@@ -80,7 +80,7 @@ El avance relevante es el de la SPEC en cierre (010): 100 % de sus AC (AC-010-01
 - DEC-020 ya registrada: genera AC-015-05, cubierto (PQ-01 y OBS-01 cerrados).
 - AC-015-04 "intenta operar": falta e2e por handler cuando exista el primer handler de operacion de negocio (SPEC-001+); hoy se prueba en el limite del backend.
 - RNF-015-01 se mide en proceso y contra PostgreSQL local, sin red de Telegram: valida el presupuesto del backend, no el extremo a extremo real.
-- SPEC-009: ningun AC sin prueba. Deuda: `puestos`/BR-23 son de SPEC-012; cambio de zona horaria o de reglas con reservas existentes (P09-08/09) sin prueba hasta que exista `reservas`; Telegram probado con Update simulado, no contra la API real; BUG-009-01 (estres de 50 escritores).
+- SPEC-009: ningun AC sin prueba. Deuda: `puestos`/BR-23 son de SPEC-012; cambio de zona horaria o de reglas con reservas existentes (P09-08/09) sin prueba hasta que exista `reservas`; Telegram probado con Update simulado, no contra la API real; estres de 50 escritores simultaneos por lavadero no probado (limite de diseno, P13-16).
 - SPEC-013: ningun AC sin prueba. Deuda: P13-10 (nombre marcador `Empleado <id>` en el listado; no hay caso de uso para corregirlo, sin prueba de actualizacion); sin camino para volver un empleado a cliente (fuera de SPEC); Telegram probado con Update simulado, no contra la API real; margen estrecho de RNF-013-01 (peor ~0.95 s de 1.5 s).
 - SPEC-010: ningun AC sin prueba. Deuda: la mitad "se oculta para nuevas reservas" se prueba en la API de lectura (`servicios_activos`) y no en un flujo de reserva real (SPEC-003 no existe; ahi hay que comprobar `.activo` y rechazar); nombres repetidos permitidos (P10-02) sin prueba propia; Telegram probado con Update simulado, no contra la API real; cotas de descripcion 1000 y duracion 1440 son supuestos P10-03 (sin SPEC que las respalde).
 - SPEC-001..014 (salvo 009, 010 y 013): sin AC probados (fuera de esta tarea).

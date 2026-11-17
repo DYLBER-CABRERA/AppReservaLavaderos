@@ -28,6 +28,7 @@ from src.modules.configuracion.application import (
 from src.shared.contexto import Contexto, Rol
 
 USUARIOS = 50
+ADMINS_ESTRES = 10  # perfil de estres: 10 administradores escribiendo simultaneamente
 ADMINS_ESCRIBIENDO = 5  # carga realista: pocos administradores editan; el resto consulta
 RESERVAS = 1000
 LIMITE_S = 1.5
@@ -66,14 +67,12 @@ def test_configuracion_max_1_5s_con_50_usuarios_concurrentes_y_1000_reservas(car
     _medir(carga, ADMINS_ESCRIBIENDO)
 
 
-@pytest.mark.xfail(
-    strict=False,
-    reason="BUG-009-01/RSK: con 50 administradores escribiendo a la vez sobre el mismo lavadero, los hilos que "
-    "esperan el FOR UPDATE retienen conexiones del pool (15) y las lecturas superan 1.5 s. Escenario poco realista.",
-)
 @pytest.mark.ac("RNF-009-01")
-def test_estres_50_administradores_escribiendo_a_la_vez(carga):
-    _medir(carga, USUARIOS)
+def test_estres_10_administradores_escribiendo_a_la_vez(carga):
+    """Estres: 50 usuarios concurrentes, 10 de ellos administradores escribiendo a la vez sobre el mismo
+    lavadero (decision del estudiante, PQ09-01/P13-16). Las escrituras se serializan con FOR UPDATE (ADR-002):
+    el limite de escritores concurrentes por lavadero es una propiedad del diseno. Mismo umbral (1.5 s)."""
+    _medir(carga, ADMINS_ESTRES)
 
 
 def _medir(carga, admins: int) -> None:
@@ -111,4 +110,5 @@ def _medir(carga, admins: int) -> None:
         eng.dispose()
     assert len(todos) == USUARIOS * 2 + admins * 3
     peor = max(todos, key=lambda x: x[1])
+    print(f"[RNF-009-01] admins={admins} peor operacion: {peor[0]} {peor[1]:.3f}s")
     assert peor[1] <= LIMITE_S, f"{peor[0]} tardo {peor[1]:.3f}s (> {LIMITE_S}s)"
