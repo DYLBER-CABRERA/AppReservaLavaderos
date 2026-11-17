@@ -77,6 +77,13 @@ Cada lavadero opera de forma independiente y sus datos están separados de los d
 | DEC-021 | Decisión del estudiante: la descripción de un servicio admite como máximo 1000 caracteres y la duración como máximo 1440 minutos (24 h); el nombre admite hasta 120 caracteres y la duración debe ser un entero mayor que 0. Motivo: evitar textos y duraciones absurdas (cotas conservadoras no fijadas por la SPEC). | AC-010-03 |
 | DEC-022 | Decisión del estudiante: se permiten servicios con nombres repetidos dentro de un lavadero (sin unicidad de nombre). Motivo: la SPEC no pide unicidad. | AC-010-02, AC-010-04 |
 | DEC-023 | Decisión del estudiante: el nombre `-` es válido para un servicio; solo en la descripción `-` significa "borrar". Motivo: mantener la regla mínima y no inventar restricciones. | AC-010-03, AC-010-04 |
+| DEC-024 | Decisión del estudiante: el precio de una tarifa es un entero en pesos colombianos (COP), mayor que 0 y de máximo 10.000.000. Motivo: moneda y escala simples para el MVP; la columna `precio` (NUMERIC(12,2)) lo admite sin migración. | AC-011-02, AC-011-03, AC-011-10 |
+| DEC-025 | Decisión del estudiante: se permiten tipos de vehículo con nombres repetidos dentro de un lavadero (sin unicidad), coherente con DEC-022. | AC-011-04, AC-011-05 |
+| DEC-026 | Decisión del estudiante: las tarifas y los tipos de vehículo no se eliminan (coherente con P10-06); para dejar de ofrecer un par se desactiva el servicio o el tipo. | AC-011-07 |
+| DEC-027 | Decisión del estudiante: editar una tarifa reemplaza el valor; las reservas ya hechas conservan su precio (como P10-05). | AC-011-08 |
+| DEC-028 | Decisión del estudiante: se puede definir o editar la tarifa de un servicio o tipo inactivo (se conserva al reactivar); el par no se ofrece para nuevas reservas mientras alguno esté inactivo. | AC-011-11 |
+| DEC-029 | Decisión del estudiante: los tipos de vehículo se pueden reactivar; desactivar y activar son idempotentes y reversibles, igual que los servicios. | AC-011-07 |
+| DEC-030 | Decisión del estudiante: el nombre del tipo de vehículo es obligatorio y admite hasta 120 caracteres. | AC-011-04, AC-011-05 |
 
 ## Requisitos no funcionales transversales
 
