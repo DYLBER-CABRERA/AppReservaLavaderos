@@ -2,11 +2,11 @@
 
 | Campo | Valor |
 |-------|-------|
-| Versión | 0.1 |
-| Estado | Borrador v0.1 — pendiente de aprobación humana |
+| Versión | 0.2 |
+| Estado | Borrador v0.2, pendiente de aprobación del estudiante |
 | Funcionalidad | Creación de reserva |
 | Actores | Cliente |
-| Generado | 2026-11-14 (automático) |
+| Generado | 2026-11-14 (automático); v0.2 alineada el 2026-11-20 |
 
 > Fuente: `docs/contexto-reservalavadero.md` + historias de usuario generadas.
 > Estructura según la sección 7 de la guía del Specification Agent.
@@ -27,6 +27,8 @@ Ver también **Fuera de alcance** (§14 de esta SPEC).
 
 ## 5. Requisitos funcionales
 - **RF-003-01** [HU-C04] Como cliente, quiero solicitar una reserva eligiendo tipo de vehículo, servicio, fecha y franja, validando que la fecha esté entre 2 horas y 30 días de anticipación, y agregando observaciones opcionales, para asegurar mi cupo en el lavadero.
+  - Solo el rol cliente puede reservar, y únicamente para sí mismo (DEC-037).
+  - Esta SPEC incluye el cálculo de franjas libres (DEC-038), como funciones puras en `reservas/domain`, que SPEC-002 reutilizará.
 
 ## 6. Requisitos no funcionales
 > Valores medibles por funcionalidad. Los propone el modelo LLM al generar historias (etiquetados **Modelo LLM (propuesta)**) y el equipo los confirma al aprobar esta SPEC: una propuesta no es una decisión (guía §8/§11).
@@ -50,12 +52,16 @@ Aplican RNF-01, RNF-03, RNF-04, RNF-05 y RNF-06 del contexto transversal (`00-co
 - **BR-24:** Un par servicio + tipo de vehículo sin tarifa definida no se puede reservar.
 
 ## 8. Flujos principales
-- **HU-C04:** el cliente selecciona vehículo, servicio, fecha y franja → el cliente confirma los datos → el sistema registra la reserva confirmada
+- **HU-C04:** el cliente selecciona tipo de vehículo, servicio, fecha y franja → el sistema muestra un resumen (tipo de vehículo, servicio, fecha, hora, precio y duración) y genera un token de confirmación → el cliente confirma explícitamente → el sistema registra la reserva confirmada y el evento "reserva creada" en el outbox (sin enviar notificaciones, SPEC-005). Mientras no confirme no se crea nada; Cancelar no crea nada (BR-08).
 
 ## 9. Flujos alternativos
 - **HU-C04 (alternativo):** la fecha está fuera del rango de 2 horas a 30 días → el sistema rechaza la reserva y pide una fecha válida
-- **HU-C04 (alternativo 2):** el cliente envía la misma solicitud dos veces → el sistema ignora la segunda solicitud y mantiene una sola reserva
-- **HU-C04 (excepción):** el cupo se ocupa por otro cliente antes de confirmar → el sistema informa que la franja ya no está disponible
+- **HU-C04 (alternativo 2):** el cliente envía la misma solicitud dos veces → el sistema devuelve la **misma** reserva con el aviso "ya estaba registrada" (no es un error) y mantiene una sola reserva
+- **HU-C04 (excepción):** el cupo se ocupa por otro cliente antes de confirmar → el sistema informa "franja no disponible" y ofrece otras franjas
+- **HU-C04 (alternativo 3):** el servicio o el tipo de vehículo está inactivo, o el par no tiene tarifa → el sistema no permite reservar ese par y las reservas existentes no cambian
+- **HU-C04 (alternativo 4):** el inicio no está alineado a 30 min, está en el pasado o sus franjas pasan la hora de cierre → el sistema lo rechaza
+- **HU-C04 (alternativo 5):** las observaciones superan 300 caracteres → el sistema las rechaza y pide acortarlas
+- **HU-C04 (alternativo 6):** el servicio o el tipo pertenecen a otro lavadero → el sistema responde "no encontrado"
 
 ## 10. Casos límite
 - **HU-C04:** la fecha está fuera del rango de 2 horas a 30 días
@@ -73,15 +79,26 @@ Aplican RNF-01, RNF-03, RNF-04, RNF-05 y RNF-06 del contexto transversal (`00-co
 
 ## 11. Criterios de aceptación
 - **AC-003-01** [HU-C04.CA-1] Dado la solicitud es válida y hay cupo, cuando el cliente confirma la reserva, entonces la reserva queda confirmada automáticamente.
-- **AC-003-02** [HU-C04.CA-2] Dado el cliente envía la misma solicitud dos veces, cuando el sistema procesa el segundo envío, entonces se crea una sola reserva (BR-10).
+- **AC-003-02** [HU-C04.CA-2] Dado que la solicitud se identifica con un token generado al mostrar la pantalla de confirmación, cuando el cliente envía dos veces esa misma confirmación, entonces el segundo envío devuelve la **misma** reserva con el aviso "ya estaba registrada" (no es un error) y existe una sola reserva (BR-10, DEC-031). El índice único `(lavadero_id, clave_idempotencia)` lo garantiza en la base de datos.
 - **AC-003-03** [HU-C04.CA-3] Dado el cupo se ocupa antes de confirmar, cuando el cliente intenta reservar, entonces se rechaza y se ofrecen otras franjas.
-- **AC-003-04** [HU-C04.CA-4] Dado la fecha está fuera de 2 horas a 30 días, cuando el cliente intenta reservar, entonces se rechaza la solicitud.
+- **AC-003-04** [HU-C04.CA-4] Dado la ventana de anticipación configurada (por defecto 2 horas y 30 días) y la zona horaria del lavadero, cuando el cliente intenta reservar, entonces se acepta solo si `inicio >= ahora + mínimo` e `inicio <= ahora + máximo` (ambos límites inclusivos); en otro caso se rechaza la solicitud. Los valores salen de la configuración del lavadero (BR-14) y `ahora` viene del reloj inyectable (DEC-033).
 - **AC-003-05** [HU-C04.CA-5] Dado el par servicio y tipo de vehículo no tiene tarifa, cuando el cliente intenta reservar, entonces se impide la reserva.
+- **AC-003-06** (nuevo, concurrencia, RNF-02) Dado queda un solo cupo en una franja, cuando N solicitudes simultáneas intentan reservarlo, entonces exactamente una queda confirmada y las demás se rechazan con "franja no disponible"; nunca se excede la capacidad ni se superponen reservas.
+- **AC-003-07** (nuevo, BR-24, DEC-016) Dado un servicio o un tipo de vehículo inactivo, cuando el cliente intenta reservar ese par, entonces no se puede reservar, y las reservas existentes de ese servicio o tipo no cambian.
+- **AC-003-08** (nuevo, BR-22, BR-16) Dado un inicio cuyas `ceil(duración/30)` franjas pasan la hora de cierre, o una franja en el pasado, o un inicio no alineado a 30 minutos, cuando el cliente intenta reservar, entonces se rechaza.
+- **AC-003-09** (nuevo, BR-08) Dado el cliente eligió tipo de vehículo, servicio, fecha y franja, cuando el sistema muestra la confirmación, entonces presenta un resumen (tipo de vehículo, servicio, fecha, hora, precio y duración) y no se crea ninguna reserva hasta que el cliente confirma; si pulsa Cancelar, no se crea nada.
+- **AC-003-10** (nuevo, P0-07) Dado un servicio o un tipo de vehículo de otro lavadero, cuando el cliente intenta reservar, entonces se trata como no encontrado y no se crea ni cambia nada.
+- **AC-003-11** (nuevo, DEC-034) Dado una reserva creada, cuando después cambian el precio de la tarifa o la duración del servicio, entonces la reserva conserva el precio y la duración vigentes al momento de crearla.
+- **AC-003-12** (nuevo, DEC-036, DEC-037) Dado las observaciones opcionales, cuando exceden 300 caracteres, entonces se rechazan; y solo el rol cliente puede reservar, para sí mismo (un empleado o administrador recibe acceso denegado).
 
 ## 12. Dependencias
 **Externas (propuestas por el agente a partir del contexto, a confirmar):**
 
 - Base de datos con transacciones o bloqueo para evitar superposiciones (RNF-02)
+- Número de puestos del lavadero: **dependencia pendiente (SPEC-012 RF-012-02)**. En la verificación del 2026-11-20 existe solo la columna `lavadero.puestos` (por defecto 1); el módulo `configuracion` aún no lo expone en su modelo, DTO ni API de lectura. SPEC-003 no lo inventa: lo consumirá cuando SPEC-012 lo publique (P03-09).
+- Anticipación mínima y máxima (BR-14) y zona horaria del lavadero: existen en `configuracion` y se leen con `ConfiguracionApi.lectura.consultar(lavadero_id)` (`ConfiguracionDto`: `zona_horaria`, `reglas`, `horario`). Reloj inyectable: puerto `Clock` en `shared`.
+- Cálculo de franjas libres (núcleo de SPEC-002): se implementa aquí como funciones puras en `reservas/domain` y SPEC-002 lo reutilizará después (DEC-038).
+- Evento "reserva creada": se registra en el outbox sin enviar notificaciones (SPEC-005 las enviará). Ver P03-10 sobre la tabla a usar.
 
 **Entre SPEC:**
 
@@ -120,6 +137,14 @@ _El documento de contexto no tiene preguntas abiertas (OPEN-Q)._
 | DEC-011 | La ventana de anticipación (mín. 2 h, máx. 30 días) se valida **al crear** y **al modificar** (sobre la nueva fecha). El límite de 2 h es **inclusivo**: se permite modificar o cancelar con 2 h o más. | BR-14 |
 | DEC-014 | Una reserva debe **terminar a la hora de cierre o antes**: solo se ofrecen inicios cuyas `ceil(duración/30)` franjas caen dentro del horario de atención del día. | BR-22 |
 | DEC-016 | Desactivar un servicio o tipo de vehículo con reservas futuras **no las cancela**: se atienden normalmente y deja de ofrecerse para nuevas. Un par servicio + tipo **sin tarifa no se puede reservar**. | BR-03, BR-24 |
+| DEC-031 | La solicitud se identifica con un token generado al mostrar la pantalla de confirmación; el doble envío devuelve la misma reserva con aviso. (pendiente de aprobación del estudiante) | AC-003-02 |
+| DEC-032 | Sin regla extra de duplicado por contenido: un cliente puede tener dos reservas a la misma hora. (pendiente de aprobación del estudiante) | AC-003-02 |
+| DEC-033 | Anticipación inclusiva, configurable, con zona horaria del lavadero y reloj inyectable. (pendiente de aprobación del estudiante) | AC-003-04 |
+| DEC-034 | La reserva guarda el precio y la duración vigentes al crear. (pendiente de aprobación del estudiante) | AC-003-11 |
+| DEC-035 | Solo cuentan para la capacidad las reservas activas (por ahora `confirmada`; SPEC-004 y SPEC-007 definirán el resto). (pendiente de aprobación del estudiante) | AC-003-06 |
+| DEC-036 | Observaciones opcionales de máximo 300 caracteres. (pendiente de aprobación del estudiante) | AC-003-12 |
+| DEC-037 | Solo el rol cliente reserva, para sí mismo (en la demo se usa `/demo_rol`). (pendiente de aprobación del estudiante) | AC-003-12 |
+| DEC-038 | SPEC-003 incluye el cálculo de franjas libres, como funciones puras reutilizables por SPEC-002. (pendiente de aprobación del estudiante) | AC-003-03, AC-003-06, AC-003-08 |
 
 **Preguntas sugeridas por el agente (§5 pasos 5-6):**
 
@@ -129,9 +154,10 @@ _El documento de contexto no tiene preguntas abiertas (OPEN-Q)._
 ## 16. Trazabilidad
 | Historia | Requisito | Criterios | Tema |
 |----------|-----------|-----------|------|
-| HU-C04 | RF-003-01 | AC-003-01, AC-003-02, AC-003-03, AC-003-04, AC-003-05 | Solicitar una reserva eligiendo tipo de vehículo, servicio, fecha y franja, validando que la fecha esté entre 2 horas y 30 días de anticipación, y agregando observaciones opcionales |
+| HU-C04 | RF-003-01 | AC-003-01, AC-003-02, AC-003-03, AC-003-04, AC-003-05, AC-003-06, AC-003-07, AC-003-08, AC-003-09, AC-003-10, AC-003-11, AC-003-12 | Solicitar una reserva eligiendo tipo de vehículo, servicio, fecha y franja, validando que la fecha esté entre 2 horas y 30 días de anticipación, y agregando observaciones opcionales |
 
 ## 17. Historial de cambios
 | Versión | Fecha | Cambio | Aprobación |
 |---------|-------|--------|------------|
 | 0.1 | 2026-11-14 | Generación automática desde alcance + historias | Pendiente (humana) |
+| 0.2 | 2026-11-20 | Alineación previa a la implementación: AC-003-02 (token de confirmación y aviso "ya estaba registrada") y AC-003-04 (ventana inclusiva, configurable, zona horaria del lavadero) reescritos; AC-003-01, 03 y 05 se mantienen; nuevos AC-003-06..12; dependencias de §12 (puestos pendientes de SPEC-012, franjas libres, evento en el outbox); DEC-031..038 | Pendiente (estudiante) |

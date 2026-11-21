@@ -84,6 +84,14 @@ Cada lavadero opera de forma independiente y sus datos están separados de los d
 | DEC-028 | Decisión del estudiante: se puede definir o editar la tarifa de un servicio o tipo inactivo (se conserva al reactivar); el par no se ofrece para nuevas reservas mientras alguno esté inactivo. | AC-011-11 |
 | DEC-029 | Decisión del estudiante: los tipos de vehículo se pueden reactivar; desactivar y activar son idempotentes y reversibles, igual que los servicios. | AC-011-07 |
 | DEC-030 | Decisión del estudiante: el nombre del tipo de vehículo es obligatorio y admite hasta 120 caracteres. | AC-011-04, AC-011-05 |
+| DEC-031 | Idempotencia por token: la solicitud de reserva se identifica con un token generado al mostrar la pantalla de confirmación; el doble envío devuelve la misma reserva con el aviso "ya estaba registrada". Pendiente de aprobación del estudiante. | AC-003-02 |
+| DEC-032 | Sin regla extra de duplicado por contenido: un cliente puede tener dos reservas a la misma hora. Pendiente de aprobación del estudiante. | AC-003-02 |
+| DEC-033 | La anticipación es inclusiva (inicio >= ahora + mínimo e inicio <= ahora + máximo), configurable, evaluada en la zona horaria del lavadero con reloj inyectable. Pendiente de aprobación del estudiante. | AC-003-04, BR-14 |
+| DEC-034 | La reserva guarda el precio y la duración vigentes al crear; cambios posteriores del catálogo no la alteran. Pendiente de aprobación del estudiante. | AC-003-11 |
+| DEC-035 | Solo cuentan para la capacidad las reservas activas (por ahora `confirmada`; SPEC-004 y SPEC-007 definirán el resto). Pendiente de aprobación del estudiante. | AC-003-06, BR-16 |
+| DEC-036 | Las observaciones de la reserva son opcionales y admiten como máximo 300 caracteres. Pendiente de aprobación del estudiante. | AC-003-12 |
+| DEC-037 | Solo el rol cliente puede reservar, y solo para sí mismo (en la demo se cambia de rol con `/demo_rol`). Pendiente de aprobación del estudiante. | AC-003-12 |
+| DEC-038 | SPEC-003 incluye el cálculo de franjas libres, como funciones puras en `reservas/domain` que SPEC-002 reutilizará. Pendiente de aprobación del estudiante. | AC-003-03, AC-003-06, AC-003-08 |
 
 ## Requisitos no funcionales transversales
 
