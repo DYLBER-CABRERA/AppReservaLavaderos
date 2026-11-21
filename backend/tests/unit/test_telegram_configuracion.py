@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
-from telegram.ext import ConversationHandler
+from telegram.ext import CommandHandler, ConversationHandler
 
 from src.interfaces.telegram import errores, mensajes, teclados
 from src.interfaces.telegram.handlers import admin
@@ -26,6 +26,7 @@ from src.interfaces.telegram.handlers.admin import (
     crear_handlers_admin,
     parsear_tramos,
 )
+from src.interfaces.telegram.handlers.navegacion import crear_handlers_navegacion
 from src.modules.configuracion.application import (
     ConfiguracionApi,
     ConfiguracionDto,
@@ -159,6 +160,11 @@ class Bot:
         return self.msg.reply_text.call_args.args[0]
 
     @property
+    def previo(self) -> str:
+        """Penultimo mensaje enviado por la ultima accion (p. ej. el aviso antes del menu de destino)."""
+        return self.msg.reply_text.call_args_list[-2].args[0]
+
+    @property
     def botones(self) -> list[str]:
         kb = self.msg.reply_text.call_args.kwargs["reply_markup"]
         return [b.text for f in kb.inline_keyboard for b in f] if kb else []
@@ -232,7 +238,8 @@ def test_cancelar_no_guarda():
     b.toca(teclados.CB_CFG_DATOS)
     b.escribe("Nuevo")
     assert b.toca(teclados.CB_CANCELAR) == ConversationHandler.END
-    assert b.texto == mensajes.CFG_CANCELADO
+    # P11-11: avisa que no se guardo nada y vuelve al menu de Configuracion
+    assert b.previo == mensajes.CFG_CANCELADO and b.texto == mensajes.CFG_MENU
     assert not de(f, "datos")
 
 
@@ -466,3 +473,105 @@ def test_estado_vencido_al_guardar_sin_flujo():
     assert b.toca(teclados.CB_CFG_GUARDAR) == ConversationHandler.END
     assert b.texto == mensajes.CFG_SESION_PERDIDA
     assert not de(f, "datos")
+
+
+# ---------------------------------------------------------------- Cancelar sube un nivel (P11-11)
+def _cancelar_con_comando(bot) -> int:
+    """/cancelar atendido por el CommandHandler de la conversacion (igual que el boton)."""
+    h = next(h for h in bot.conv.fallbacks if isinstance(h, CommandHandler))
+    msg = SimpleNamespace(text="/cancelar", reply_text=AsyncMock())
+    upd = SimpleNamespace(
+        effective_user=SimpleNamespace(id=TID), effective_message=msg, callback_query=None
+    )
+    bot.msg = msg
+    res = asyncio.run(h.callback(upd, SimpleNamespace(args=[], user_data=bot.data)))
+    bot.estado = None if res == ConversationHandler.END else res
+    return res
+
+
+def _cancelar_sin_estado(ident, data: dict | None = None) -> SimpleNamespace:
+    """Cancelar (boton) con el estado en memoria perdido: lo atiende el handler global."""
+    boton = crear_handlers_navegacion(ident)[0]
+    msg = SimpleNamespace(text=None, reply_text=AsyncMock())
+    upd = SimpleNamespace(
+        effective_user=SimpleNamespace(id=TID), effective_message=msg,
+        callback_query=SimpleNamespace(answer=AsyncMock(), data=teclados.CB_CANCELAR),
+    )
+    asyncio.run(boton.callback(upd, SimpleNamespace(args=[], user_data={} if data is None else data)))
+    return msg
+
+
+def _botones_de(msg) -> list[str]:
+    mk = msg.reply_text.call_args.kwargs.get("reply_markup")
+    return [b.callback_data for fila in mk.inline_keyboard for b in fila] if mk else []
+
+
+@pytest.mark.parametrize(
+    "paso",
+    ["datos_nombre", "datos_confirmar", "horario_dia", "horario_tramos", "horario_confirmar", "regla", "valor"],
+)
+def test_cancelar_en_un_paso_aborta_y_vuelve_al_menu_de_configuracion(paso: str) -> None:
+    f = Fake()
+    b = abrir(f)
+    if paso.startswith("datos"):
+        b.toca(teclados.CB_CFG_DATOS)
+        if paso == "datos_confirmar":
+            b.escribe("Nuevo")
+            b.toca(teclados.CB_CFG_IGUAL)
+    elif paso.startswith("horario"):
+        b.toca(teclados.CB_CFG_HORARIO)
+        if paso != "horario_dia":
+            b.toca(f"{teclados.CB_CFG_DIA}0")
+        if paso == "horario_confirmar":
+            b.toca(teclados.CB_CFG_CERRADO)
+    else:
+        b.toca(teclados.CB_CFG_REGLAS)
+        if paso == "valor":
+            b.toca(f"{teclados.CB_CFG_REGLA}min_anticipacion")
+    assert b.toca(teclados.CB_CANCELAR) == ConversationHandler.END
+    assert b.previo == mensajes.CFG_CANCELADO and b.texto == mensajes.CFG_MENU
+    assert "Editar datos" in b.botones and "cfg_flujo" not in b.data
+    assert not de(f, "datos") and not de(f, "horario") and not de(f, "reglas")
+
+
+def test_cancelar_en_el_menu_de_configuracion_sube_al_menu_principal() -> None:
+    f = Fake()
+    b = abrir(f)
+    assert b.toca(teclados.CB_CANCELAR) == ConversationHandler.END
+    assert b.texto == mensajes.MENU_PRINCIPAL and b.msg.reply_text.call_count == 1  # sin aviso: no habia flujo
+    assert "Configuracion" in b.botones
+
+
+def test_cancelar_en_ver_configuracion_sube_al_menu_principal() -> None:
+    b = abrir(Fake())
+    b.toca(teclados.CB_CFG_VER)
+    b.toca(teclados.CB_CANCELAR)
+    assert b.texto == mensajes.MENU_PRINCIPAL
+
+
+def test_cada_cancelar_sube_un_nivel_paso_menu_principal() -> None:
+    b = abrir(Fake())
+    b.toca(teclados.CB_CFG_DATOS)
+    b.toca(teclados.CB_CANCELAR)
+    assert b.texto == mensajes.CFG_MENU
+    b.toca(teclados.CB_CANCELAR)
+    assert b.texto == mensajes.MENU_PRINCIPAL
+
+
+def test_comando_cancelar_hace_lo_mismo_que_el_boton() -> None:
+    f = Fake()
+    b = abrir(f)
+    b.toca(teclados.CB_CFG_DATOS)
+    b.escribe("Nuevo")
+    assert _cancelar_con_comando(b) == ConversationHandler.END
+    assert b.previo == mensajes.CFG_CANCELADO and b.texto == mensajes.CFG_MENU
+    assert not de(f, "datos")
+    _cancelar_con_comando(b)  # ya en el menu: sube al principal
+    assert b.texto == mensajes.MENU_PRINCIPAL
+
+
+def test_cancelar_con_estado_perdido_muestra_el_menu_principal() -> None:
+    ident, _ = Fake().api()
+    msg = _cancelar_sin_estado(ident)
+    assert msg.reply_text.call_args.args[0] == mensajes.MENU_PRINCIPAL
+    assert teclados.CB_CFG_MENU in _botones_de(msg)

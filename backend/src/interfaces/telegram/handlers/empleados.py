@@ -22,6 +22,7 @@ from telegram.ext import (
 
 from src.interfaces.telegram import mensajes, teclados
 from src.interfaces.telegram.errores import mensaje_de_error
+from src.interfaces.telegram.handlers import navegacion
 from src.interfaces.telegram.handlers.comun import ejecutar, resolver_contexto
 from src.modules.identidad_acceso.application import (
     DesactivarEmpleadoCmd,
@@ -72,12 +73,16 @@ def crear_handlers_empleados(identidad: IdentidadApi) -> list[Any]:
     # ------------------------------------------------------------------ menu y listado
     async def menu(update: Update, context: Ctx) -> int:
         await ack(update)
+        return await menu_sin_ack(update, context)
+
+    async def menu_sin_ack(update: Update, context: Ctx) -> int:
         try:
             ctx = await ctx_admin(update, context)
             await ejecutar(identidad.listar_empleados, ctx, 0, 1)  # el caso de uso exige administrador
         except Exception as exc:
             return await falla(update, context, exc)
         context.user_data[FLUJO] = {}  # type: ignore[index]
+        navegacion.pantalla(context, "emp:menu")
         await responder(update, mensajes.EMP_MENU, teclados.menu_empleados())
         return MENU
 
@@ -90,8 +95,10 @@ def crear_handlers_empleados(identidad: IdentidadApi) -> list[Any]:
         f = flujo(context)
         f["nombres"] = {str(e.usuario_id): e.nombre for e in res.items}
         if not res.items:
+            navegacion.pantalla(context, "emp:menu")
             await responder(update, mensajes.EMP_SIN_EMPLEADOS, teclados.menu_empleados())
             return MENU
+        navegacion.pantalla(context, f"emp:pg:{res.pagina}")
         base = res.pagina * TAMANO_PAGINA
         lineas = [
             mensajes.emp_linea(base + i + 1, e.nombre, e.telegram_id, e.activo)
@@ -119,8 +126,22 @@ def crear_handlers_empleados(identidad: IdentidadApi) -> list[Any]:
 
     async def cancelar(update: Update, context: Ctx) -> int:
         await ack(update)
-        await responder(update, mensajes.EMP_CANCELADO)
+        await navegacion.cancelar(update, context)  # un nivel arriba (P11-11)
         return terminar(context)
+
+    async def volver_a(update: Update, context: Ctx, destino: str) -> None:
+        """Dibuja de nuevo el menu o la lista de empleados (destino de Cancelar)."""
+        if destino == "emp:menu":
+            await menu_sin_ack(update, context)
+            return
+        try:
+            pagina = int(destino.removeprefix("emp:pg:")) if destino.startswith("emp:pg:") else 0
+        except ValueError:
+            pagina = 0
+        await mostrar_lista(update, context, pagina)
+
+    navegacion.registrar_principal(identidad)
+    navegacion.registrar(("emp",), volver_a)
 
     # ------------------------------------------------------------------ vincular
     async def vincular_inicio(update: Update, context: Ctx) -> int:
@@ -131,6 +152,9 @@ def crear_handlers_empleados(identidad: IdentidadApi) -> list[Any]:
         except Exception as exc:
             return await falla(update, context, exc)
         context.user_data[FLUJO] = {}  # type: ignore[index]
+        navegacion.iniciar_flujo(
+            context, mensajes.EMP_CANCELADO, navegacion.origen_o(context, ("emp:menu", "emp:pg:"), "emp:menu")
+        )
         await responder(update, mensajes.EMP_PEDIR_ID, teclados.cancelar())
         return PEDIR_ID
 
@@ -196,6 +220,7 @@ def crear_handlers_empleados(identidad: IdentidadApi) -> list[Any]:
             if exc.codigo in ("empleado_ya_vinculado", "vinculacion_no_permitida"):
                 await responder(update, mensaje_de_error(exc), teclados.menu_empleados())
                 context.user_data[FLUJO] = {}  # type: ignore[index]
+                navegacion.pantalla(context, "emp:menu")
                 return MENU
             return await falla(update, context, exc)
         except Exception as exc:  # falla temporal: reintentar desde la misma confirmacion
@@ -206,6 +231,7 @@ def crear_handlers_empleados(identidad: IdentidadApi) -> list[Any]:
             update, mensajes.emp_vinculado(res.accion, res.empleado.nombre), teclados.menu_empleados()
         )
         context.user_data[FLUJO] = {}  # type: ignore[index]
+        navegacion.pantalla(context, "emp:menu")
         return MENU
 
     # ------------------------------------------------------------------ desactivar
@@ -216,6 +242,9 @@ def crear_handlers_empleados(identidad: IdentidadApi) -> list[Any]:
         except ValueError:
             return await vencido(update, context)
         f = flujo(context)
+        navegacion.iniciar_flujo(
+            context, mensajes.EMP_CANCELADO, navegacion.origen_o(context, ("emp:pg:",), "emp:pg:0")
+        )
         f["desactivar_id"] = str(uid)
         nombre = f.get("nombres", {}).get(str(uid), "este empleado")
         f["desactivar_nombre"] = nombre
@@ -240,6 +269,7 @@ def crear_handlers_empleados(identidad: IdentidadApi) -> list[Any]:
             return CONF_DES
         await responder(update, mensajes.emp_desactivado(res.nombre), teclados.menu_empleados())
         context.user_data[FLUJO] = {}  # type: ignore[index]
+        navegacion.pantalla(context, "emp:menu")
         return MENU
 
     def cb(fn: Any, patron: str) -> CallbackQueryHandler:

@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
-from telegram.ext import ConversationHandler
+from telegram.ext import CommandHandler, ConversationHandler
 
 from src.interfaces.telegram import errores, mensajes, teclados
 from src.interfaces.telegram.handlers.empleados import (
@@ -19,6 +19,7 @@ from src.interfaces.telegram.handlers.empleados import (
     PEDIR_NOMBRE,
     crear_handlers_empleados,
 )
+from src.interfaces.telegram.handlers.navegacion import crear_handlers_navegacion
 from src.modules.identidad_acceso.application import (
     EmpleadoDto,
     EstadoInicio,
@@ -127,6 +128,11 @@ class Bot:
     @property
     def texto(self) -> str:
         return self.msg.reply_text.call_args.args[0]
+
+    @property
+    def previo(self) -> str:
+        """Penultimo mensaje enviado por la ultima accion (p. ej. el aviso antes del menu de destino)."""
+        return self.msg.reply_text.call_args_list[-2].args[0]
 
     @property
     def botones(self) -> list[str]:
@@ -270,7 +276,7 @@ def test_cancelar_en_confirmacion_no_guarda() -> None:
     bot = Bot(fake)
     vincular_hasta_confirmar(bot)
     assert bot.enviar(teclados.CB_CANCELAR) == ConversationHandler.END
-    assert bot.texto == mensajes.EMP_CANCELADO
+    assert bot.previo == mensajes.EMP_CANCELADO and bot.texto == mensajes.EMP_MENU  # P11-11
     assert fake.veces("vincular") == 0 and "emp_flujo" not in bot.data
 
 
@@ -462,3 +468,105 @@ def test_desactivar_id_mal_formado_no_es_manejado() -> None:
     bot = Bot(Fake())
     with pytest.raises(AssertionError):
         bot.enviar(f"{teclados.CB_EMP_DESACT}no-es-un-uuid")
+
+
+# ---------------------------------------------------------------- Cancelar sube un nivel (P11-11)
+def _cancelar_con_comando(bot) -> int:
+    """/cancelar atendido por el CommandHandler de la conversacion (igual que el boton)."""
+    h = next(h for h in bot.conv.fallbacks if isinstance(h, CommandHandler))
+    msg = SimpleNamespace(text="/cancelar", reply_text=AsyncMock())
+    upd = SimpleNamespace(
+        effective_user=SimpleNamespace(id=TID), effective_message=msg, callback_query=None
+    )
+    bot.msg = msg
+    res = asyncio.run(h.callback(upd, SimpleNamespace(args=[], user_data=bot.data)))
+    bot.estado = None if res == ConversationHandler.END else res
+    return res
+
+
+def _cancelar_sin_estado(ident, data: dict | None = None) -> SimpleNamespace:
+    """Cancelar (boton) con el estado en memoria perdido: lo atiende el handler global."""
+    boton = crear_handlers_navegacion(ident)[0]
+    msg = SimpleNamespace(text=None, reply_text=AsyncMock())
+    upd = SimpleNamespace(
+        effective_user=SimpleNamespace(id=TID), effective_message=msg,
+        callback_query=SimpleNamespace(answer=AsyncMock(), data=teclados.CB_CANCELAR),
+    )
+    asyncio.run(boton.callback(upd, SimpleNamespace(args=[], user_data={} if data is None else data)))
+    return msg
+
+
+def _botones_de(msg) -> list[str]:
+    mk = msg.reply_text.call_args.kwargs.get("reply_markup")
+    return [b.callback_data for fila in mk.inline_keyboard for b in fila] if mk else []
+
+
+@pytest.mark.parametrize("paso", ["id", "nombre", "confirmar"])
+def test_cancelar_en_vincular_desde_el_menu_vuelve_al_menu_de_empleados(paso: str) -> None:
+    fake = Fake()
+    bot = Bot(fake)
+    bot.enviar(teclados.CB_EMP_MENU)
+    bot.enviar(teclados.CB_EMP_VINCULAR)
+    if paso in ("nombre", "confirmar"):
+        bot.enviar(texto="777")
+    if paso == "confirmar":
+        bot.enviar(teclados.CB_EMP_SIN_NOMBRE)
+    assert bot.enviar(teclados.CB_CANCELAR) == ConversationHandler.END
+    assert bot.previo == mensajes.EMP_CANCELADO and bot.texto == mensajes.EMP_MENU
+    assert teclados.CB_EMP_LISTA in bot.botones and fake.veces("vincular") == 0
+
+
+def test_cancelar_en_vincular_desde_la_lista_vuelve_a_la_lista() -> None:
+    fake = Fake()
+    bot = Bot(fake)
+    bot.enviar(teclados.CB_EMP_LISTA)
+    bot.enviar(teclados.CB_EMP_VINCULAR)
+    bot.enviar(teclados.CB_CANCELAR)
+    assert bot.previo == mensajes.EMP_CANCELADO and bot.texto.startswith("Empleados (pagina 1 de 1")
+
+
+def test_cancelar_al_confirmar_desactivacion_vuelve_a_la_lista() -> None:
+    fake = Fake()
+    bot = Bot(fake)
+    bot.enviar(teclados.CB_EMP_LISTA)
+    bot.enviar(f"{teclados.CB_EMP_DESACT}{fake.empleados[0].usuario_id}")
+    bot.enviar(teclados.CB_CANCELAR)
+    assert bot.previo == mensajes.EMP_CANCELADO and bot.texto.startswith("Empleados (pagina 1 de 1")
+    assert fake.veces("desactivar") == 0
+
+
+def test_cancelar_en_la_lista_sube_al_menu_de_empleados_y_luego_al_principal() -> None:
+    bot = Bot(Fake())
+    bot.enviar(teclados.CB_EMP_MENU)
+    bot.enviar(teclados.CB_EMP_LISTA)
+    bot.enviar(teclados.CB_CANCELAR)
+    assert bot.texto == mensajes.EMP_MENU and bot.msg.reply_text.call_count == 1
+    bot.enviar(teclados.CB_CANCELAR)
+    assert bot.texto == mensajes.MENU_PRINCIPAL and "Empleados" in [
+        b.text for f in bot.msg.reply_text.call_args.kwargs["reply_markup"].inline_keyboard for b in f
+    ]
+
+
+def test_cancelar_en_la_pagina_2_de_la_lista_sube_al_menu() -> None:
+    bot = Bot(Fake(15))
+    bot.enviar(f"{teclados.CB_EMP_PAG}1")
+    assert "pagina 2 de 2" in bot.texto
+    bot.enviar(teclados.CB_CANCELAR)
+    assert bot.texto == mensajes.EMP_MENU
+
+
+def test_comando_cancelar_en_empleados_hace_lo_mismo_que_el_boton() -> None:
+    fake = Fake()
+    bot = Bot(fake)
+    bot.enviar(teclados.CB_EMP_MENU)
+    bot.enviar(teclados.CB_EMP_VINCULAR)
+    bot.enviar(texto="777")
+    assert _cancelar_con_comando(bot) == ConversationHandler.END
+    assert bot.previo == mensajes.EMP_CANCELADO and bot.texto == mensajes.EMP_MENU
+    assert fake.veces("vincular") == 0
+
+
+def test_cancelar_en_empleados_con_estado_perdido_muestra_el_menu_principal() -> None:
+    msg = _cancelar_sin_estado(Fake().api())
+    assert msg.reply_text.call_args.args[0] == mensajes.MENU_PRINCIPAL
+    assert teclados.CB_EMP_MENU in _botones_de(msg)

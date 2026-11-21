@@ -23,6 +23,7 @@ from telegram.ext import (
 
 from src.interfaces.telegram import mensajes, teclados
 from src.interfaces.telegram.errores import mensaje_de_error
+from src.interfaces.telegram.handlers import navegacion
 from src.interfaces.telegram.handlers.comun import ejecutar, resolver_contexto
 from src.modules.catalogo.application import (
     CatalogoApi,
@@ -102,16 +103,46 @@ def crear_handlers_tipos_tarifas(identidad: IdentidadApi, catalogo: CatalogoApi)
     # ------------------------------------------------------------------ menu intermedio
     async def menu(update: Update, context: Ctx) -> int:
         await ack(update)
+        return await menu_sin_ack(update, context)
+
+    async def menu_sin_ack(update: Update, context: Ctx) -> int:
         if await exigir_admin(update, context) is None:
             return ConversationHandler.END
         reiniciar(context)
+        navegacion.pantalla(context, "cat:menu")
         await responder(update, mensajes.CAT_MENU, teclados.menu_catalogo())
         return ConversationHandler.END  # los botones del menu son puntos de entrada
 
     async def cancelar(update: Update, context: Ctx) -> int:
         await ack(update)
-        await responder(update, mensajes.CAT_CANCELADO)
+        await navegacion.cancelar(update, context)  # un nivel arriba (P11-11)
         return terminar(context)
+
+    async def volver_a(update: Update, context: Ctx, destino: str) -> None:
+        """Dibuja de nuevo el menu, lista o detalle de tipos y tarifas (destino de Cancelar)."""
+        partes = destino.split(":")
+        try:
+            if destino == "cat:menu":
+                await menu_sin_ack(update, context)
+            elif partes[:2] == ["tip", "ver"]:
+                await mostrar_detalle(update, context, UUID(partes[2]))
+            elif partes[:2] == ["tip", "pg"]:
+                await mostrar_lista(update, context, int(partes[2]))
+            elif destino == "tar:menu":
+                await mostrar_servicios(update, context, 0)
+            elif partes[:2] == ["tar", "sp"]:
+                await mostrar_servicios(update, context, int(partes[2]))
+            elif partes[:2] == ["tar", "tp"]:
+                await mostrar_tipos(update, context, UUID(partes[3]), int(partes[2]))
+            elif partes[:2] == ["tar", "s"]:
+                await mostrar_tipos(update, context, UUID(partes[2]), 0)
+            else:  # tip:lista y cualquier otro
+                await mostrar_lista(update, context, 0)
+        except (ValueError, IndexError):
+            await menu_sin_ack(update, context)
+
+    navegacion.registrar_principal(identidad)
+    navegacion.registrar(("cat", "tip", "tar"), volver_a)
 
     # ------------------------------------------------------------------ tipos: lista y detalle
     async def mostrar_lista(update: Update, context: Ctx, pagina: int) -> int:
@@ -122,8 +153,10 @@ def crear_handlers_tipos_tarifas(identidad: IdentidadApi, catalogo: CatalogoApi)
             return await falla(update, context, exc)
         reiniciar(context)
         if not res.items:
+            navegacion.pantalla(context, "tip:lista")
             await responder(update, mensajes.TIP_SIN_TIPOS, teclados.menu_tipos())
             return MENU
+        navegacion.pantalla(context, f"tip:pg:{res.pagina}")
         base = res.pagina * TAMANO_PAGINA
         lineas = [mensajes.tip_linea(base + i + 1, t.nombre, t.activo) for i, t in enumerate(res.items)]
         await responder(
@@ -153,6 +186,9 @@ def crear_handlers_tipos_tarifas(identidad: IdentidadApi, catalogo: CatalogoApi)
         if tid is None:
             await vencido(update, context)
             return None
+        return await cargar_tipo_id(update, context, tid)
+
+    async def cargar_tipo_id(update: Update, context: Ctx, tid: UUID) -> TipoVehiculoDto | None:
         try:
             ctx = await ctx_admin(update, context)
             t = await ejecutar(catalogo.ver_tipo, tid, ctx)
@@ -165,9 +201,16 @@ def crear_handlers_tipos_tarifas(identidad: IdentidadApi, catalogo: CatalogoApi)
 
     async def detalle(update: Update, context: Ctx) -> int:
         await ack(update)
-        t = await cargar_tipo(update, context, teclados.CB_TIP_VER)
+        tid = id_del_boton(update, teclados.CB_TIP_VER)
+        if tid is None:
+            return await vencido(update, context)
+        return await mostrar_detalle(update, context, tid)
+
+    async def mostrar_detalle(update: Update, context: Ctx, tid: UUID) -> int:
+        t = await cargar_tipo_id(update, context, tid)
         if t is None:
             return ConversationHandler.END
+        navegacion.pantalla(context, f"tip:ver:{t.id}")
         await responder(
             update, mensajes.tip_detalle(t.nombre, t.activo), teclados.detalle_tipo(str(t.id), t.activo)
         )
@@ -179,6 +222,8 @@ def crear_handlers_tipos_tarifas(identidad: IdentidadApi, catalogo: CatalogoApi)
         if await exigir_admin(update, context) is None:
             return ConversationHandler.END
         reiniciar(context)
+        origen = navegacion.origen_o(context, ("tip:lista", "tip:pg:"), "tip:lista")
+        navegacion.iniciar_flujo(context, mensajes.CAT_CANCELADO, origen)
         await responder(update, mensajes.TIP_PEDIR_NOMBRE, teclados.cancelar())
         return C_NOMBRE
 
@@ -226,6 +271,7 @@ def crear_handlers_tipos_tarifas(identidad: IdentidadApi, catalogo: CatalogoApi)
             return C_CONF
         await responder(update, mensajes.tip_creado(t.nombre), teclados.menu_tipos())
         reiniciar(context)
+        navegacion.pantalla(context, "tip:lista")
         return MENU
 
     # ------------------------------------------------------------------ tipos: editar nombre
@@ -234,6 +280,7 @@ def crear_handlers_tipos_tarifas(identidad: IdentidadApi, catalogo: CatalogoApi)
         t = await cargar_tipo(update, context, teclados.CB_TIP_EDITAR)
         if t is None:
             return ConversationHandler.END
+        navegacion.iniciar_flujo(context, mensajes.CAT_CANCELADO, f"tip:ver:{t.id}")
         await responder(update, mensajes.TIP_PEDIR_NOMBRE_EDIT, teclados.cancelar())
         return E_VALOR
 
@@ -286,6 +333,7 @@ def crear_handlers_tipos_tarifas(identidad: IdentidadApi, catalogo: CatalogoApi)
             return E_CONF
         await responder(update, mensajes.tip_editado(t.nombre), teclados.menu_tipos())
         reiniciar(context)
+        navegacion.pantalla(context, "tip:lista")
         return MENU
 
     # ------------------------------------------------------------------ tipos: activar / desactivar
@@ -294,6 +342,7 @@ def crear_handlers_tipos_tarifas(identidad: IdentidadApi, catalogo: CatalogoApi)
         t = await cargar_tipo(update, context, teclados.CB_TIP_ACTIVAR)
         if t is None:
             return ConversationHandler.END
+        navegacion.iniciar_flujo(context, mensajes.CAT_CANCELADO, f"tip:ver:{t.id}")
         await responder(
             update, mensajes.tip_confirmar_activar(t.nombre),
             teclados.confirmar_servicio(teclados.CB_TIP_OK_ACT, "Activar"),
@@ -305,6 +354,7 @@ def crear_handlers_tipos_tarifas(identidad: IdentidadApi, catalogo: CatalogoApi)
         t = await cargar_tipo(update, context, teclados.CB_TIP_DESACTIVAR)
         if t is None:
             return ConversationHandler.END
+        navegacion.iniciar_flujo(context, mensajes.CAT_CANCELADO, f"tip:ver:{t.id}")
         await responder(  # P11-04: texto fijo, sin contar reservas
             update, mensajes.tip_confirmar_desactivar(t.nombre),
             teclados.confirmar_servicio(teclados.CB_TIP_OK_DES, "Desactivar"),
@@ -337,6 +387,7 @@ def crear_handlers_tipos_tarifas(identidad: IdentidadApi, catalogo: CatalogoApi)
         texto = mensajes.tip_activado(res.nombre) if activar else mensajes.tip_desactivado(res.nombre)
         await responder(update, texto, teclados.menu_tipos())
         reiniciar(context)
+        navegacion.pantalla(context, "tip:lista")
         return MENU
 
     async def activar_confirmado(update: Update, context: Ctx) -> int:
@@ -354,8 +405,10 @@ def crear_handlers_tipos_tarifas(identidad: IdentidadApi, catalogo: CatalogoApi)
             return await falla(update, context, exc)
         reiniciar(context)
         if not res.items:
+            navegacion.pantalla(context, "cat:menu")
             await responder(update, mensajes.TAR_SIN_SERVICIOS, teclados.menu_catalogo())
             return ConversationHandler.END
+        navegacion.pantalla(context, f"tar:sp:{res.pagina}")
         base = res.pagina * TAMANO_PAGINA
         lineas = [
             mensajes.tar_servicio_linea(base + i + 1, s.nombre, s.activo) for i, s in enumerate(res.items)
@@ -392,6 +445,7 @@ def crear_handlers_tipos_tarifas(identidad: IdentidadApi, catalogo: CatalogoApi)
             return await falla(update, context, exc)
         reiniciar(context)
         flujo(context)["tar"] = {"sid": str(s.id), "snombre": s.nombre, "sactivo": s.activo}
+        navegacion.pantalla(context, f"tar:tp:{res.pagina}:{s.id}")
         if not res.items:
             await responder(update, mensajes.TAR_SIN_TIPOS, teclados.menu_tipos())
             return MENU
@@ -463,6 +517,10 @@ def crear_handlers_tipos_tarifas(identidad: IdentidadApi, catalogo: CatalogoApi)
             return await falla(update, context, exc)
         f["tar"].update({"tid": str(t.id), "tnombre": t.nombre, "actual": actual})
         f["tar"].pop("precio", None)
+        origen = navegacion.origen_o(context, ("tar:tp:",), "")
+        if not origen.endswith(f":{sid}"):
+            origen = f"tar:tp:0:{sid}"
+        navegacion.iniciar_flujo(context, mensajes.CAT_CANCELADO, origen)
         await responder(
             update, mensajes.tar_pedir_precio(f["tar"]["snombre"], t.nombre, actual), teclados.cancelar()
         )
@@ -523,7 +581,9 @@ def crear_handlers_tipos_tarifas(identidad: IdentidadApi, catalogo: CatalogoApi)
             update, mensajes.tar_guardada(t["snombre"], t["tnombre"], res.precio),
             teclados.tras_tarifa(t["sid"]),
         )
+        sid_guardado = t["sid"]
         reiniciar(context)
+        navegacion.pantalla(context, f"tar:tp:0:{sid_guardado}")
         return MENU
 
     def cb(fn: Any, patron: str) -> CallbackQueryHandler:

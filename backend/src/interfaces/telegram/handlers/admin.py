@@ -24,6 +24,7 @@ from telegram.ext import (
 
 from src.interfaces.telegram import mensajes, teclados
 from src.interfaces.telegram.errores import mensaje_de_error
+from src.interfaces.telegram.handlers import navegacion
 from src.interfaces.telegram.handlers.comun import ejecutar
 from src.modules.configuracion.application import (
     ActualizarDatosCmd,
@@ -150,6 +151,7 @@ def crear_handlers_admin(identidad: IdentidadApi, config: ConfiguracionApi) -> l
         except Exception as exc:
             return await falla(update, context, exc)
         context.user_data[FLUJO] = {}  # type: ignore[index]
+        navegacion.pantalla(context, "cfg:menu")
         await responder(update, mensajes.CFG_MENU, teclados.menu_configuracion())
         return MENU
 
@@ -159,13 +161,28 @@ def crear_handlers_admin(identidad: IdentidadApi, config: ConfiguracionApi) -> l
             cfg = await leer(update, context)
         except Exception as exc:
             return await falla(update, context, exc)
+        navegacion.pantalla(context, "cfg:menu")
         await responder(update, _texto_config(cfg), teclados.menu_configuracion())
         return MENU
 
     async def cancelar(update: Update, context: Ctx) -> int:
         await ack(update)
-        await responder(update, mensajes.CFG_CANCELADO)
+        await navegacion.cancelar(update, context)  # un nivel arriba (P11-11)
         return terminar(context)
+
+    async def volver_a(update: Update, context: Ctx, destino: str) -> None:
+        """Dibuja de nuevo el menu de configuracion (destino de Cancelar)."""
+        try:
+            await leer(update, context)
+        except Exception as exc:
+            await responder(update, mensaje_de_error(exc))
+            return
+        context.user_data[FLUJO] = {}  # type: ignore[index]
+        navegacion.pantalla(context, "cfg:menu")
+        await responder(update, mensajes.CFG_MENU, teclados.menu_configuracion())
+
+    navegacion.registrar_principal(identidad)
+    navegacion.registrar(("cfg",), volver_a)
 
     async def vencido(update: Update, context: Ctx) -> int:
         await responder(update, mensajes.CFG_SESION_PERDIDA)
@@ -179,6 +196,7 @@ def crear_handlers_admin(identidad: IdentidadApi, config: ConfiguracionApi) -> l
         except Exception as exc:
             return await falla(update, context, exc)
         context.user_data[FLUJO] = {"nombre": cfg.nombre, "zona": cfg.zona_horaria}  # type: ignore[index]
+        navegacion.iniciar_flujo(context, mensajes.CFG_CANCELADO, "cfg:menu")
         await responder(
             update, f"Nombre actual: {cfg.nombre}\n{mensajes.CFG_PEDIR_NOMBRE}", teclados.dejar_igual()
         )
@@ -242,6 +260,7 @@ def crear_handlers_admin(identidad: IdentidadApi, config: ConfiguracionApi) -> l
             teclados.menu_configuracion(),
         )
         context.user_data[FLUJO] = {}  # type: ignore[index]
+        navegacion.pantalla(context, "cfg:menu")
         return MENU
 
     # ------------------------------------------------------------------ horario
@@ -252,6 +271,7 @@ def crear_handlers_admin(identidad: IdentidadApi, config: ConfiguracionApi) -> l
         except Exception as exc:
             return await falla(update, context, exc)
         context.user_data[FLUJO] = {}  # type: ignore[index]
+        navegacion.iniciar_flujo(context, mensajes.CFG_CANCELADO, "cfg:menu")
         await responder(
             update,
             f"Horario actual:\n{mensajes.semana_texto(_semana(cfg))}\n\n{mensajes.CFG_ELEGIR_DIA}",
@@ -340,6 +360,7 @@ def crear_handlers_admin(identidad: IdentidadApi, config: ConfiguracionApi) -> l
             teclados.menu_configuracion(),
         )
         context.user_data[FLUJO] = {}  # type: ignore[index]
+        navegacion.pantalla(context, "cfg:menu")
         return MENU
 
     # ------------------------------------------------------------------ reglas
@@ -350,6 +371,7 @@ def crear_handlers_admin(identidad: IdentidadApi, config: ConfiguracionApi) -> l
         except Exception as exc:
             return await falla(update, context, exc)
         context.user_data[FLUJO] = {}  # type: ignore[index]
+        navegacion.iniciar_flujo(context, mensajes.CFG_CANCELADO, "cfg:menu")
         await responder(
             update,
             f"{mensajes.reglas_texto(_valores_reglas(cfg))}\n\n{mensajes.CFG_ELEGIR_REGLA}",
@@ -424,6 +446,7 @@ def crear_handlers_admin(identidad: IdentidadApi, config: ConfiguracionApi) -> l
             teclados.menu_configuracion(),
         )
         context.user_data[FLUJO] = {}  # type: ignore[index]
+        navegacion.pantalla(context, "cfg:menu")
         return MENU
 
     def cb(fn: Any, patron: str) -> CallbackQueryHandler:

@@ -5,7 +5,9 @@ from src.shared.contexto import Rol
 
 PEDIR_NOMBRE = "Hola. Para registrarte escribe tu nombre."
 CANCELADO = "Listo, cancelado. Para empezar de nuevo usa el enlace del lavadero."
-PROXIMAMENTE = "Esta opcion estara disponible pronto."
+CANCELADO_SIN_CAMBIOS = "Listo, no se hizo ningun cambio."
+MENU_PRINCIPAL = "Menu principal. Elige una opcion:"
+PROXIMAMENTE ="Esta opcion estara disponible pronto."
 SIN_ENLACE = "Usa el enlace del lavadero para empezar."
 NOMBRE_NO_TEXTO = "Escribe tu nombre con texto, por favor."
 SERVICIO_NO_DISPONIBLE = "El servicio no esta disponible en este momento. Intenta de nuevo en unos minutos."

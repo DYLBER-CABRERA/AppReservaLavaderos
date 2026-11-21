@@ -11,6 +11,7 @@ import pytest
 from telegram.ext import CommandHandler, ConversationHandler
 
 from src.interfaces.telegram import errores, mensajes, teclados
+from src.interfaces.telegram.handlers.navegacion import crear_handlers_navegacion
 from src.interfaces.telegram.handlers.tipos_tarifas import (
     C_CONF,
     C_NOMBRE,
@@ -203,6 +204,11 @@ class Bot:
     @property
     def texto(self) -> str:
         return self.msg.reply_text.call_args.args[0]
+
+    @property
+    def previo(self) -> str:
+        """Penultimo mensaje enviado por la ultima accion (p. ej. el aviso antes del menu de destino)."""
+        return self.msg.reply_text.call_args_list[-2].args[0]
 
     @property
     def botones(self) -> list[str]:
@@ -580,7 +586,7 @@ def test_cancelar_en_cada_paso_no_guarda_nada(via: str) -> None:
             bot.enviar(teclados.CB_CANCELAR)
         else:
             bot.enviar(texto="/cancelar")
-        assert bot.texto == mensajes.CAT_CANCELADO
+        assert bot.previo == mensajes.CAT_CANCELADO  # P11-11: luego vuelve a la pantalla de origen
         assert bot.estado is None
 
     def crear_nombre(bot, fake):
@@ -704,3 +710,204 @@ def test_mapa_de_errores_de_validacion() -> None:
     assert errores.mensaje_de_error(PrecioInvalido("El precio debe ser mayor que cero")) == (
         "El precio debe ser mayor que cero"
     )
+
+
+# ---------------------------------------------------------------- Cancelar sube un nivel (P11-11)
+def _cancelar_con_comando(bot) -> int:
+    """/cancelar atendido por el CommandHandler de la conversacion (igual que el boton)."""
+    h = next(h for h in bot.conv.fallbacks if isinstance(h, CommandHandler))
+    msg = SimpleNamespace(text="/cancelar", reply_text=AsyncMock())
+    upd = SimpleNamespace(
+        effective_user=SimpleNamespace(id=TID), effective_message=msg, callback_query=None
+    )
+    bot.msg = msg
+    res = asyncio.run(h.callback(upd, SimpleNamespace(args=[], user_data=bot.data)))
+    bot.estado = None if res == ConversationHandler.END else res
+    return res
+
+
+def _cancelar_sin_estado(ident, data: dict | None = None) -> SimpleNamespace:
+    """Cancelar (boton) con el estado en memoria perdido: lo atiende el handler global."""
+    boton = crear_handlers_navegacion(ident)[0]
+    msg = SimpleNamespace(text=None, reply_text=AsyncMock())
+    upd = SimpleNamespace(
+        effective_user=SimpleNamespace(id=TID), effective_message=msg,
+        callback_query=SimpleNamespace(answer=AsyncMock(), data=teclados.CB_CANCELAR),
+    )
+    asyncio.run(boton.callback(upd, SimpleNamespace(args=[], user_data={} if data is None else data)))
+    return msg
+
+
+def _botones_de(msg) -> list[str]:
+    mk = msg.reply_text.call_args.kwargs.get("reply_markup")
+    return [b.callback_data for fila in mk.inline_keyboard for b in fila] if mk else []
+
+
+def _es_lista_de_tipos(bot: Bot) -> bool:
+    return "pagina 1 de 1" in bot.texto and teclados.CB_TIP_NUEVO in bot.botones
+
+
+@pytest.mark.parametrize("paso", ["nombre", "confirmar"])
+@pytest.mark.parametrize("origen", ["lista", "menu_vacio"])
+def test_cancelar_al_crear_tipo_vuelve_a_la_pantalla_de_origen(paso: str, origen: str) -> None:
+    fake = Fake(0 if origen == "menu_vacio" else 3)
+    bot = Bot(fake)
+    bot.enviar(teclados.CB_TIP_LISTA)
+    bot.enviar(teclados.CB_TIP_NUEVO)
+    if paso == "confirmar":
+        bot.enviar(texto="Moto")
+    assert bot.enviar(teclados.CB_CANCELAR) == ConversationHandler.END
+    assert bot.previo == mensajes.CAT_CANCELADO
+    if origen == "lista":
+        assert _es_lista_de_tipos(bot)
+    else:
+        assert bot.texto == mensajes.TIP_SIN_TIPOS
+    assert fake.escrituras() == 0
+
+
+@pytest.mark.parametrize("accion", ["editar_valor", "editar_conf", "activar", "desactivar"])
+def test_cancelar_al_editar_o_cambiar_estado_vuelve_al_detalle_del_tipo(accion: str) -> None:
+    fake = Fake()
+    t = fake.tipos[0]
+    bot = Bot(fake)
+    bot.enviar(cb(teclados.CB_TIP_VER, t.id))
+    if accion.startswith("editar"):
+        bot.enviar(cb(teclados.CB_TIP_EDITAR, t.id))
+        if accion == "editar_conf":
+            bot.enviar(texto="Otro")
+    else:
+        prefijo = teclados.CB_TIP_ACTIVAR if accion == "activar" else teclados.CB_TIP_DESACTIVAR
+        bot.enviar(cb(prefijo, t.id))
+    bot.enviar(teclados.CB_CANCELAR)
+    assert bot.previo == mensajes.CAT_CANCELADO
+    assert bot.texto == mensajes.tip_detalle(t.nombre, t.activo)
+    assert fake.escrituras() == 0
+
+
+@pytest.mark.parametrize("paso", ["precio", "confirmar"])
+def test_cancelar_al_definir_precio_vuelve_a_la_lista_de_tipos_del_servicio(paso: str) -> None:
+    fake = Fake()
+    s = fake.servicios[0]
+    bot = Bot(fake)
+    hasta_precio(bot, fake, s)
+    if paso == "confirmar":
+        bot.enviar(texto="1000")
+    assert bot.enviar(teclados.CB_CANCELAR) == ConversationHandler.END
+    assert bot.previo == mensajes.CAT_CANCELADO
+    assert s.nombre in bot.texto and cb(teclados.CB_TAR_TIPO, fake.tipos[0].id) in bot.botones
+    assert fake.escrituras() == 0 and not fake.tarifas
+
+
+def test_cancelar_al_definir_precio_desde_la_pagina_2_vuelve_a_esa_pagina() -> None:
+    fake = Fake(tipos=15)
+    s = fake.servicios[0]
+    bot = Bot(fake)
+    bot.enviar(teclados.CB_TAR_MENU)
+    bot.enviar(cb(teclados.CB_TAR_SERV, s.id))
+    bot.enviar(f"{teclados.CB_TAR_TPAG}1:{s.id}")
+    bot.enviar(cb(teclados.CB_TAR_TIPO, fake.tipos[12].id))
+    bot.enviar(teclados.CB_CANCELAR)
+    assert bot.previo == mensajes.CAT_CANCELADO and "pagina 2 de 2" in bot.texto
+
+
+def test_cada_cancelar_sube_un_nivel_en_tarifas() -> None:
+    fake = Fake()
+    bot = Bot(fake)
+    hasta_precio(bot, fake)
+    bot.enviar(teclados.CB_CANCELAR)  # precio -> tipos del servicio (con aviso)
+    assert bot.previo == mensajes.CAT_CANCELADO
+    bot.enviar(teclados.CB_CANCELAR)  # tipos del servicio -> lista de servicios
+    assert cb(teclados.CB_TAR_SERV, fake.servicios[0].id) in bot.botones and bot.msg.reply_text.call_count == 1
+    bot.enviar(teclados.CB_CANCELAR)  # lista de servicios -> menu "Servicios y tarifas"
+    assert bot.texto == mensajes.CAT_MENU and bot.msg.reply_text.call_count == 1
+    bot.enviar(teclados.CB_CANCELAR)  # menu intermedio -> menu principal
+    assert bot.texto == mensajes.MENU_PRINCIPAL and bot.msg.reply_text.call_count == 1
+
+
+def test_cancelar_tras_guardar_una_tarifa_sube_a_la_lista_de_servicios() -> None:
+    fake = Fake()
+    bot = Bot(fake)
+    hasta_precio(bot, fake)
+    bot.enviar(texto="1000")
+    bot.enviar(teclados.CB_TAR_OK)
+    bot.enviar(teclados.CB_CANCELAR)
+    assert cb(teclados.CB_TAR_SERV, fake.servicios[0].id) in bot.botones
+
+
+def test_cancelar_en_detalle_lista_y_menu_de_tipos_sube_un_nivel_cada_vez() -> None:
+    fake = Fake()
+    bot = Bot(fake)
+    bot.enviar(teclados.CB_CAT_MENU)
+    bot.enviar(teclados.CB_TIP_LISTA)
+    bot.enviar(cb(teclados.CB_TIP_VER, fake.tipos[0].id))
+    bot.enviar(teclados.CB_CANCELAR)  # detalle -> lista
+    assert _es_lista_de_tipos(bot) and bot.msg.reply_text.call_count == 1
+    bot.enviar(teclados.CB_CANCELAR)  # lista de tipos -> menu intermedio
+    assert bot.texto == mensajes.CAT_MENU and bot.msg.reply_text.call_count == 1
+    bot.enviar(teclados.CB_CANCELAR)  # menu intermedio -> principal
+    assert bot.texto == mensajes.MENU_PRINCIPAL and teclados.CB_CAT_MENU in bot.botones
+
+
+def test_cancelar_en_la_pagina_2_de_tipos_sube_al_menu_intermedio() -> None:
+    bot = Bot(Fake(tipos=15))
+    bot.enviar(f"{teclados.CB_TIP_PAG}1")
+    bot.enviar(teclados.CB_CANCELAR)
+    assert bot.texto == mensajes.CAT_MENU
+
+
+def test_cancelar_en_el_menu_de_servicios_sube_al_menu_intermedio() -> None:
+    """Menu Servicios (modulo servicios) -> Servicios y tarifas (modulo tipos y tarifas)."""
+    from src.interfaces.telegram.handlers.servicios import crear_handlers_servicios
+
+    fake = Fake()
+    ident, cat = fake.api()
+    (conv_srv,) = crear_handlers_servicios(ident, cat)
+    crear_handlers_tipos_tarifas(ident, cat)  # registra el destino Servicios y tarifas
+    datos: dict = {"lavadero_activo": str(LAV)}
+
+    def tocar(handlers, data: str) -> SimpleNamespace:
+        h = next(h for h in handlers if hasattr(h, "pattern") and h.pattern.match(data))
+        msg = SimpleNamespace(text=None, reply_text=AsyncMock())
+        upd = SimpleNamespace(
+            effective_user=SimpleNamespace(id=TID), effective_message=msg,
+            callback_query=SimpleNamespace(answer=AsyncMock(), data=data),
+        )
+        asyncio.run(h.callback(upd, SimpleNamespace(args=[], user_data=datos)))
+        return msg
+
+    tocar(conv_srv.entry_points, teclados.CB_SRV_MENU)
+    msg = tocar(conv_srv.fallbacks, teclados.CB_CANCELAR)
+    assert msg.reply_text.call_args.args[0] == mensajes.CAT_MENU and msg.reply_text.call_count == 1
+    assert teclados.CB_TIP_LISTA in _botones_de(msg)
+
+
+@pytest.mark.parametrize("via", ["boton", "comando"])
+def test_cancelar_en_un_paso_de_tarifas_vuelve_al_origen_con_ambas_vias(via: str) -> None:
+    fake = Fake()
+    bot = Bot(fake)
+    hasta_precio(bot, fake)
+    bot.enviar(texto="1000")
+    if via == "boton":
+        bot.enviar(teclados.CB_CANCELAR)
+    else:
+        assert _cancelar_con_comando(bot) == ConversationHandler.END
+    assert bot.previo == mensajes.CAT_CANCELADO
+    assert fake.servicios[0].nombre in bot.texto and not fake.tarifas
+    assert bot.estado is None
+
+
+def test_cancelar_en_tipos_con_estado_perdido_muestra_el_menu_principal() -> None:
+    ident, _ = Fake().api()
+    msg = _cancelar_sin_estado(ident)
+    assert msg.reply_text.call_args.args[0] == mensajes.MENU_PRINCIPAL
+    assert teclados.CB_CAT_MENU in _botones_de(msg)
+
+
+def test_cancelar_con_estado_perdido_en_un_rol_no_administrador_muestra_su_menu() -> None:
+    fake = Fake()
+    fake.rol = Rol.EMPLEADO
+    fake.ctx = Contexto(fake.ctx.usuario_id, LAV, Rol.EMPLEADO)
+    ident, _ = fake.api()
+    msg = _cancelar_sin_estado(ident)
+    assert msg.reply_text.call_args.args[0] == mensajes.MENU_PRINCIPAL
+    assert teclados.CB_CAT_MENU not in _botones_de(msg) and teclados.CB_CFG_MENU not in _botones_de(msg)

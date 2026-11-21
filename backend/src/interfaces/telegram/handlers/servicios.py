@@ -23,6 +23,7 @@ from telegram.ext import (
 
 from src.interfaces.telegram import mensajes, teclados
 from src.interfaces.telegram.errores import mensaje_de_error
+from src.interfaces.telegram.handlers import navegacion
 from src.interfaces.telegram.handlers.comun import ejecutar, resolver_contexto
 from src.modules.catalogo.application import (
     CatalogoApi,
@@ -90,12 +91,16 @@ def crear_handlers_servicios(identidad: IdentidadApi, catalogo: CatalogoApi) -> 
     # ------------------------------------------------------------------ menu y listado
     async def menu(update: Update, context: Ctx) -> int:
         await ack(update)
+        return await menu_sin_ack(update, context)
+
+    async def menu_sin_ack(update: Update, context: Ctx) -> int:
         try:
             ctx = await ctx_admin(update, context)
             await ejecutar(catalogo.listar_servicios, ctx, 0, 1)  # el caso de uso exige administrador
         except Exception as exc:
             return await falla(update, context, exc)
         reiniciar(context)
+        navegacion.pantalla(context, "srv:menu")
         await responder(update, mensajes.SRV_MENU, teclados.menu_servicios())
         return MENU
 
@@ -106,8 +111,10 @@ def crear_handlers_servicios(identidad: IdentidadApi, catalogo: CatalogoApi) -> 
         except Exception as exc:
             return await falla(update, context, exc)
         if not res.items:
+            navegacion.pantalla(context, "srv:menu")
             await responder(update, mensajes.SRV_SIN_SERVICIOS, teclados.menu_servicios())
             return MENU
+        navegacion.pantalla(context, f"srv:pg:{res.pagina}")
         base = res.pagina * TAMANO_PAGINA
         lineas = [
             mensajes.srv_linea(base + i + 1, s.nombre, s.duracion_min, s.activo)
@@ -136,8 +143,29 @@ def crear_handlers_servicios(identidad: IdentidadApi, catalogo: CatalogoApi) -> 
 
     async def cancelar(update: Update, context: Ctx) -> int:
         await ack(update)
-        await responder(update, mensajes.SRV_CANCELADO)
+        await navegacion.cancelar(update, context)  # un nivel arriba (P11-11)
         return terminar(context)
+
+    async def volver_a(update: Update, context: Ctx, destino: str) -> None:
+        """Dibuja de nuevo el menu, la lista o el detalle de servicios (destino de Cancelar)."""
+        if destino == "srv:menu":
+            await menu_sin_ack(update, context)
+        elif destino.startswith("srv:ver:"):
+            try:
+                sid = UUID(destino.removeprefix("srv:ver:"))
+            except ValueError:
+                await menu_sin_ack(update, context)
+                return
+            await mostrar_detalle(update, context, sid)
+        else:
+            try:
+                pagina = int(destino.removeprefix("srv:pg:")) if destino.startswith("srv:pg:") else 0
+            except ValueError:
+                pagina = 0
+            await mostrar_lista(update, context, pagina)
+
+    navegacion.registrar_principal(identidad)
+    navegacion.registrar(("srv",), volver_a)
 
     async def cargar(update: Update, context: Ctx, prefijo: str) -> ServicioDto | None:
         """Lee el servicio del boton con el caso de uso (rol y lavadero verificados alli)."""
@@ -145,6 +173,9 @@ def crear_handlers_servicios(identidad: IdentidadApi, catalogo: CatalogoApi) -> 
         if sid is None:
             await vencido(update, context)
             return None
+        return await cargar_id(update, context, sid)
+
+    async def cargar_id(update: Update, context: Ctx, sid: UUID) -> ServicioDto | None:
         try:
             ctx = await ctx_admin(update, context)
             s = await ejecutar(catalogo.ver_servicio, sid, ctx)
@@ -160,9 +191,16 @@ def crear_handlers_servicios(identidad: IdentidadApi, catalogo: CatalogoApi) -> 
 
     async def detalle(update: Update, context: Ctx) -> int:
         await ack(update)
-        s = await cargar(update, context, teclados.CB_SRV_VER)
+        sid = id_del_boton(update, teclados.CB_SRV_VER)
+        if sid is None:
+            return await vencido(update, context)
+        return await mostrar_detalle(update, context, sid)
+
+    async def mostrar_detalle(update: Update, context: Ctx, sid: UUID) -> int:
+        s = await cargar_id(update, context, sid)
         if s is None:
             return ConversationHandler.END
+        navegacion.pantalla(context, f"srv:ver:{s.id}")
         await responder(
             update,
             mensajes.srv_detalle(s.nombre, s.duracion_min, s.descripcion, s.activo),
@@ -179,6 +217,9 @@ def crear_handlers_servicios(identidad: IdentidadApi, catalogo: CatalogoApi) -> 
         except Exception as exc:
             return await falla(update, context, exc)
         reiniciar(context)
+        navegacion.iniciar_flujo(
+            context, mensajes.SRV_CANCELADO, navegacion.origen_o(context, ("srv:menu", "srv:pg:"), "srv:menu")
+        )
         await responder(update, mensajes.SRV_PEDIR_NOMBRE, teclados.cancelar())
         return C_NOMBRE
 
@@ -275,6 +316,7 @@ def crear_handlers_servicios(identidad: IdentidadApi, catalogo: CatalogoApi) -> 
             return C_CONF
         await responder(update, mensajes.srv_creado(s.nombre), teclados.menu_servicios())
         reiniciar(context)
+        navegacion.pantalla(context, "srv:menu")
         return MENU
 
     # ------------------------------------------------------------------ editar
@@ -283,6 +325,7 @@ def crear_handlers_servicios(identidad: IdentidadApi, catalogo: CatalogoApi) -> 
         s = await cargar(update, context, teclados.CB_SRV_EDITAR)
         if s is None:
             return ConversationHandler.END
+        navegacion.iniciar_flujo(context, mensajes.SRV_CANCELADO, f"srv:ver:{s.id}")
         await responder(update, mensajes.SRV_ELEGIR_CAMPO, teclados.elegir_campo_servicio())
         return E_CAMPO
 
@@ -379,6 +422,7 @@ def crear_handlers_servicios(identidad: IdentidadApi, catalogo: CatalogoApi) -> 
             return E_CONF
         await responder(update, mensajes.srv_editado(res.nombre), teclados.menu_servicios())
         reiniciar(context)
+        navegacion.pantalla(context, "srv:menu")
         return MENU
 
     # ------------------------------------------------------------------ activar / desactivar
@@ -387,6 +431,7 @@ def crear_handlers_servicios(identidad: IdentidadApi, catalogo: CatalogoApi) -> 
         s = await cargar(update, context, teclados.CB_SRV_ACTIVAR)
         if s is None:
             return ConversationHandler.END
+        navegacion.iniciar_flujo(context, mensajes.SRV_CANCELADO, f"srv:ver:{s.id}")
         await responder(
             update, mensajes.srv_confirmar_activar(s.nombre),
             teclados.confirmar_servicio(teclados.CB_SRV_OK_ACT, "Activar"),
@@ -398,6 +443,7 @@ def crear_handlers_servicios(identidad: IdentidadApi, catalogo: CatalogoApi) -> 
         s = await cargar(update, context, teclados.CB_SRV_DESACTIVAR)
         if s is None:
             return ConversationHandler.END
+        navegacion.iniciar_flujo(context, mensajes.SRV_CANCELADO, f"srv:ver:{s.id}")
         await responder(
             update, mensajes.srv_confirmar_desactivar(s.nombre),  # aviso DEC-016
             teclados.confirmar_servicio(teclados.CB_SRV_OK_DES, "Desactivar"),
@@ -430,6 +476,7 @@ def crear_handlers_servicios(identidad: IdentidadApi, catalogo: CatalogoApi) -> 
         texto = mensajes.srv_activado(res.nombre) if activar else mensajes.srv_desactivado(res.nombre)
         await responder(update, texto, teclados.menu_servicios())
         reiniciar(context)
+        navegacion.pantalla(context, "srv:menu")
         return MENU
 
     async def activar_confirmado(update: Update, context: Ctx) -> int:
