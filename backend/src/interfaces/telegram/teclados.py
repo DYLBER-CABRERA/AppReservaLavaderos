@@ -222,9 +222,9 @@ def _nav(prefijo: str, pagina: int, hay_anterior: bool, hay_siguiente: bool, suf
 ]:
     nav = []
     if hay_anterior:
-        nav.append(_b("â—€ Anterior", f"{prefijo}{pagina - 1}{sufijo}"))
+        nav.append(_b("◀ Anterior", f"{prefijo}{pagina - 1}{sufijo}"))
     if hay_siguiente:
-        nav.append(_b("Siguiente â–¶", f"{prefijo}{pagina + 1}{sufijo}"))
+        nav.append(_b("Siguiente ▶", f"{prefijo}{pagina + 1}{sufijo}"))
     return nav
 
 
