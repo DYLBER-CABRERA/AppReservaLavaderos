@@ -35,7 +35,7 @@ class ConfiguracionSql:
     ) -> tuple[DatosLavadero, ReglasReserva] | None:
         r = self._s.execute(
             text(
-                "SELECT id, nombre, zona_horaria, min_anticipacion_horas, max_anticipacion_dias, "
+                "SELECT id, nombre, zona_horaria, puestos, min_anticipacion_horas, max_anticipacion_dias, "
                 "limite_cambio_horas, aviso_1_horas, aviso_2_horas FROM lavadero WHERE id = :l"
                 + (" FOR UPDATE" if bloquear else "")
             ),
@@ -44,7 +44,7 @@ class ConfiguracionSql:
         if r is None:
             return None
         return (
-            DatosLavadero(r.id, r.nombre, r.zona_horaria),
+            DatosLavadero(r.id, r.nombre, r.zona_horaria, r.puestos),
             ReglasReserva(
                 r.min_anticipacion_horas, r.max_anticipacion_dias, r.limite_cambio_horas,
                 r.aviso_1_horas, r.aviso_2_horas,

@@ -26,6 +26,7 @@ from src.modules.catalogo.application.dto import (
     DefinirTarifaCmd,
     EditarServicioCmd,
     EditarTipoVehiculoCmd,
+    ParCatalogoDto,
     ServicioDto,
     TarifaDto,
     TarifaParDto,
@@ -65,7 +66,8 @@ __all__ = [
     "CrearServicio", "CrearServicioCmd", "CrearTipoVehiculo", "CrearTipoVehiculoCmd", "DefinirTarifa",
     "DefinirTarifaCmd", "DesactivarServicio", "DesactivarTipoVehiculo", "EditarServicio",
     "EditarServicioCmd", "EditarTipoVehiculo", "EditarTipoVehiculoCmd", "ListarServicios",
-    "ListarTiposVehiculo", "ServicioDto", "TarifaDto", "TarifaParDto", "TarifaTipoDto", "TipoVehiculoDto",
+    "ListarTiposVehiculo", "ParCatalogoDto", "ServicioDto", "TarifaDto", "TarifaParDto", "TarifaTipoDto",
+    "TipoVehiculoDto",
     "VerServicio", "VerTipoVehiculo", "normalizar_descripcion", "normalizar_nombre",
     "normalizar_nombre_tipo", "validar_duracion", "validar_precio",
 ]

@@ -51,6 +51,13 @@ from src.modules.identidad_acceso.application import (
 from src.modules.identidad_acceso.application.demo import CambiarRolDemo
 from src.modules.identidad_acceso.infrastructure.demo_sql import MembresiaDemoSql
 from src.modules.identidad_acceso.infrastructure.sql import IdentidadUowSql
+from src.modules.reservas.application import (
+    ConfirmarReserva,
+    ConsultarFranjasLibres,
+    PrepararReserva,
+    ReservasApi,
+)
+from src.modules.reservas.infrastructure.sql import ReservasUowSql
 from src.shared.clock import Clock, RelojSistema
 
 
@@ -68,6 +75,7 @@ class Aplicacion:
     identidad: IdentidadApi
     configuracion: ConfiguracionApi
     catalogo: CatalogoApi
+    reservas: ReservasApi
     cambiar_rol_demo: CambiarRolDemo | None = None  # solo si DEMO_MODE=true
     # Specs posteriores: casos de uso por modulo (identidad, catalogo, reservas, ...).
 
@@ -141,6 +149,21 @@ def componer_catalogo(sf: sessionmaker[Session], identidad: IdentidadApi) -> Cat
     )
 
 
+def componer_reservas(
+    sf: sessionmaker[Session], identidad: IdentidadApi, catalogo: CatalogoApi,
+    configuracion: ConfiguracionApi, reloj: Clock,
+) -> ReservasApi:
+    def uow() -> ReservasUowSql:
+        return ReservasUowSql(sf)
+
+    args = (uow, catalogo.lectura, configuracion.lectura, identidad.autorizacion, reloj)
+    return ReservasApi(
+        consultar_franjas_libres=ConsultarFranjasLibres(*args),
+        preparar_reserva=PrepararReserva(*args),
+        confirmar_reserva=ConfirmarReserva(*args),
+    )
+
+
 def componer(config: Config | None = None, reloj: Clock | None = None) -> Aplicacion:
     config = config or cargar_config()
     engine = crear_engine(config)
@@ -152,13 +175,17 @@ def componer(config: Config | None = None, reloj: Clock | None = None) -> Aplica
     )
     lectura = componer_lectura_configuracion(sf)
     identidad = componer_identidad(sf, lectura)
+    reloj = reloj or RelojSistema()
+    configuracion = componer_configuracion(sf, identidad, lectura)
+    catalogo = componer_catalogo(sf, identidad)
     return Aplicacion(
         config=config,
         engine=engine,
         session_factory=sf,
         identidad=identidad,
-        configuracion=componer_configuracion(sf, identidad, lectura),
-        catalogo=componer_catalogo(sf, identidad),
+        configuracion=configuracion,
+        catalogo=catalogo,
+        reservas=componer_reservas(sf, identidad, catalogo, configuracion, reloj),
         cambiar_rol_demo=cambiar_rol_demo,
-        reloj=reloj or RelojSistema(),
+        reloj=reloj,
     )

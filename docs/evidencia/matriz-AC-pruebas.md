@@ -85,6 +85,27 @@ Abreviaturas: U = `tests/unit/test_catalogo_tipos.py` (backend-dev), T = `tests/
 
 Ajuste a pruebas previas por el nuevo comportamiento de Cancelar (P11-13c): `test_spec010_e2e.py::test_e2e_cancelar_en_cada_paso_no_cambia_la_base_y_limpia_el_flujo` (9 casos) y `test_spec013_e2e.py::test_e2e_cancelar_en_la_confirmacion_no_desactiva`: ahora el aviso es el penultimo mensaje y se comprueba la pantalla de destino (menu de Servicios, detalle del servicio, lista de empleados); lo que verifican (base intacta, flujo limpio, sin confirmaciones vigentes) no cambio. SPEC-009 no tenia e2e que cancelaran.
 
+## SPEC-003 Creacion de reserva (backend; Telegram pendiente)
+
+Abreviaturas: U = `tests/unit/test_reservas_dominio.py`, I = `tests/integration/test_reservas_sql.py`, C = `tests/concurrency/test_reservas_concurrencia.py`, P = `tests/integration/test_rendimiento_spec003.py`. PostgreSQL real; reloj falso `RelojFalso` (lunes 2030-03-04 08:00 Bogota) salvo en P. Autor: backend-dev; pendiente la revision de qa-engineer.
+
+| SPEC | AC | Prueba(s) | Resultado | Notas |
+|---|---|---|---|---|
+| 003 | AC-003-01 | I `test_confirmar_crea_reserva_confirmada_con_snapshot_e_historial`, `test_duracion_45_ocupa_2_franjas_y_fin_es_inicio_mas_franjas`; U `test_reserva_nace_confirmada_y_el_enum_es_unico` | Verde | Estado `confirmada` del Enum unico, historial inicial y sin recordatorios (DEC-040). |
+| 003 | AC-003-02 | I `test_doble_envio_devuelve_la_misma_reserva_con_aviso_y_hay_una_sola`, `test_reenvio_tardio_no_revalida_la_ventana`, `test_indice_unico_lavadero_clave_lo_garantiza_en_la_base`, `test_token_usado_por_otro_cliente_responde_no_encontrado`, `test_token_invalido_se_rechaza`, `test_dos_reservas_distintas_a_la_misma_hora_del_mismo_cliente_son_validas_con_cupo`, `test_misma_clave_en_otro_lavadero_es_independiente`; C `test_doble_envio_simultaneo_del_mismo_token_crea_una_sola_reserva` (20 hilos), `test_mismo_token_de_dos_clientes_simultaneos_solo_uno_lo_obtiene`; U `test_token_debe_ser_uuid_hex_de_32_caracteres` | Verde | Indice `uq_reserva_idempotencia`; aviso `ya_registrada`. |
+| 003 | AC-003-03 | I `test_cupo_ocupado_rechaza_y_ofrece_hasta_5_franjas_del_mismo_dia`, `test_el_cupo_se_ocupa_entre_preparar_y_confirmar`, `test_capacidad_por_franjas_solapadas_con_dos_puestos`, `test_segunda_franja_llena_rechaza_servicio_de_dos_franjas`, `test_reservas_canceladas_y_finalizadas_no_cuentan_para_el_cupo`, `test_consultar_franjas_libres_excluye_las_que_pisan_reservas_y_el_cierre`; U `test_alternativas_son_las_5_mas_cercanas_en_orden_cronologico`, `test_alternativas_empate_prefiere_la_mas_temprana` | Verde | Alternativas: P03-15 y P03-28. |
+| 003 | AC-003-04 | U `test_limite_inferior_exacto_2_horas_es_valido_y_un_minuto_menos_no`, `test_limite_superior_exacto_30_dias_es_valido_y_un_minuto_mas_no`, `test_ventana_usa_la_configuracion_del_lavadero`, `test_maximo_en_dias_de_calendario_de_la_zona_del_lavadero`, `test_validar_inicio_acepta_los_dos_limites_y_rechaza_fuera`, `test_inicios_libres_respetan_la_ventana_de_anticipacion`; I `test_exactamente_2_horas_de_anticipacion_es_valido_y_menos_no`, `test_exactamente_30_dias_es_valido_y_un_minuto_mas_no`, `test_la_ventana_sale_de_la_configuracion_del_lavadero`, `test_ventana_evaluada_en_la_zona_horaria_del_lavadero` | Verde | Limites exactos inclusivos con reloj falso; zona del lavadero (Tokyo). |
+| 003 | AC-003-05 | I `test_par_sin_tarifa_no_se_puede_reservar` | Verde | Preparar y confirmar; no crea nada. |
+| 003 | AC-003-06 | C `test_n_solicitudes_por_el_ultimo_cupo_exactamente_una_queda_confirmada` (20 hilos), `test_con_k_puestos_nunca_se_confirman_mas_de_k`, `test_solicitudes_con_franjas_solapadas_nunca_exceden_los_puestos`, `test_franjas_distintas_no_se_bloquean_entre_si`; U `test_cupo_exige_menos_activas_que_puestos_en_cada_franja`, `test_segunda_franja_llena_rechaza_servicio_de_dos_franjas`, `test_inicios_libres_excluyen_los_que_pisan_franjas_llenas`; I `test_configuracion_expone_los_puestos_en_su_lectura`, `test_bajar_puestos_no_cancela_reservas_y_cierra_cupo_nuevo` | Verde | Exactamente 1 confirmada y N-1 `SinCupo`. |
+| 003 | AC-003-07 | I `test_servicio_o_tipo_inactivo_no_se_reserva_y_las_reservas_existentes_no_cambian`, `test_el_reenvio_de_una_reserva_ya_creada_sigue_valido_si_el_servicio_se_desactivo` | Verde | |
+| 003 | AC-003-08 | U `test_termina_exactamente_al_cierre_es_valido_y_una_franja_despues_no`, `test_inicios_del_dia_solo_los_que_terminan_al_cierre_o_antes`, `test_alineacion_a_30_minutos_en_hora_local`, `test_validar_inicio_rechaza_pasado_no_alineado_y_cierre`, `test_reserva_no_cruza_un_descanso_entre_tramos_pero_si_tramos_contiguos`; I `test_termina_exactamente_al_cierre_es_valido_y_una_franja_despues_no`, `test_pasado_y_no_alineado_se_rechazan`, `test_dia_cerrado_se_rechaza`, `test_fecha_sin_zona_horaria_se_rechaza` | Verde | Alineacion: P03-16. |
+| 003 | AC-003-09 | I `test_preparar_devuelve_resumen_y_token_sin_crear_nada`, `test_cancelar_tras_preparar_no_deja_rastro_y_confirmar_con_el_token_si_crea`, `test_preparar_valida_sin_persistir` | Verde | Token uuid4 hex de 32 caracteres, sin estado. |
+| 003 | AC-003-10 | I `test_servicio_o_tipo_de_otro_lavadero_es_no_encontrado_y_no_crea_nada`, `test_servicio_y_tipo_inexistentes_son_no_encontrado_sin_ids_en_el_mensaje`, `test_cliente_de_a_no_puede_reservar_en_b_con_ctx_falsificado`, `test_las_reservas_de_un_lavadero_no_ocupan_cupo_en_otro` | Verde | Prueba "otro lavadero" (P0-07) en consultar, preparar y confirmar. |
+| 003 | AC-003-11 | I `test_cambios_posteriores_de_tarifa_y_duracion_no_alteran_la_reserva`; U `test_reserva_guarda_duracion_y_precio_vigentes_y_fin_por_franjas` | Verde | `fin = inicio + franjas x 30` (DEC-041). |
+| 003 | AC-003-12 | I `test_observaciones_de_301_caracteres_se_rechazan_y_300_se_aceptan`, `test_empleado_y_administrador_no_pueden_reservar` (2 roles), `test_la_reserva_queda_a_nombre_del_propio_cliente`, `test_membresia_desactivada_no_puede_reservar`; U `test_observaciones_300_caracteres_se_aceptan_y_301_se_rechazan` | Verde | |
+| 003 | RNF-003-01 | P `test_creacion_de_reservas_max_1_5s_con_50_usuarios_concurrentes_y_1000_reservas` | Verde | Operaciones: consultar, preparar, confirmar, reenvio, preparar y confirmar sin cupo. Peor operacion 0.70-1.05 s en 5 corridas (umbral 1.5 s sin tocar). |
+| 003 | RNF-02 | C (las cuatro de AC-003-06) | Verde | Sin sobrecupo bajo concurrencia. |
+
 ## Resumen
 
 | SPEC | AC cubiertos / total | Pruebas rojas |
@@ -94,7 +115,8 @@ Ajuste a pruebas previas por el nuevo comportamiento de Cancelar (P11-13c): `tes
 | SPEC-013 | 4 / 4 (+ RNF-013-01 cubierto) | 0 |
 | SPEC-010 | 6 / 6 (+ RNF-010-01 cubierto) | 0 |
 | SPEC-011 | 12 / 12 (RNF-011-01: XFAIL no estricto, BUG-011-01) | 0 (1 xfail intermitente) |
-| Resto (SPEC-001..014 sin 009, 010, 011 ni 013) | 0 / 43 (no implementadas) | n/a |
+| SPEC-003 (backend; Telegram pendiente) | 12 / 12 (+ RNF-003-01 y RNF-02) | 0 |
+| Resto (SPEC-001..014 sin 003, 009, 010, 011 ni 013) | 0 / 43 (no implementadas) | n/a |
 | **Global del repositorio** | 31 / 74 = 41.9 % | 0 |
 
 El avance relevante es el de la SPEC en cierre (011): 100 % de sus AC (AC-011-01..12, SPEC v0.2), con el defecto de rendimiento BUG-011-01 abierto.
@@ -109,3 +131,5 @@ El avance relevante es el de la SPEC en cierre (011): 100 % de sus AC (AC-011-01
 - SPEC-010: ningun AC sin prueba. Deuda: la mitad "se oculta para nuevas reservas" se prueba en la API de lectura (`servicios_activos`) y no en un flujo de reserva real (SPEC-003 no existe; ahi hay que comprobar `.activo` y rechazar); nombres repetidos permitidos (P10-02) sin prueba propia; Telegram probado con Update simulado, no contra la API real; cotas de descripcion 1000 y duracion 1440 son supuestos P10-03 (sin SPEC que las respalde).
 - SPEC-001..014 (salvo 009, 010 y 013): sin AC probados (fuera de esta tarea).
 - SPEC-011: ningun AC sin prueba. Deuda: la regla de oferta del par (servicio activo + tipo activo + tarifa definida) es de quien reserva (SPEC-003, no existe): aqui solo se prueba que la API de lectura expone los tres datos (`servicios_activos`, `tipos_activos`, `tarifa`); aprobacion formal de DEC-024..030 pendiente; Telegram probado con Update simulado, no contra la API real; RNF-011-01 sin cumplir de forma estable (BUG-011-01); `/cancelar` se despacha en el arnes imitando PTB, no con una `Application` real.
+
+Nota SPEC-003: los totales globales no se recalcularon aqui (los actualiza qa-engineer al revisar). Suite completa tras SPEC-003: 822 pasadas, 0 falladas.

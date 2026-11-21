@@ -22,6 +22,7 @@ class DatosLavadero:
     lavadero_id: UUID
     nombre: str
     zona_horaria: str
+    puestos: int = 1  # solo lectura aqui (DEC-039); SPEC-012 lo cambia
 
 
 @dataclass(frozen=True, slots=True)

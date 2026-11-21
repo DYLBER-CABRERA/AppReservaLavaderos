@@ -48,6 +48,7 @@ class ConfiguracionDto:
     zona_horaria: str
     reglas: ReglasDto
     horario: HorarioDto
+    puestos: int = 1  # DEC-039: lectura para reservas (capacidad por franja)
 
 
 @dataclass(frozen=True, slots=True)

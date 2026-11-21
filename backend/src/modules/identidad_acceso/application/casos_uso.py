@@ -135,7 +135,8 @@ class Autorizacion:
     def __init__(self, uow: UowFactory) -> None:
         self._uow = uow
 
-    def exigir(self, ctx: Contexto, *roles: Rol | str) -> None:
+    def exigir(self, ctx: Contexto, *roles: Rol | str) -> UUID:
+        """Devuelve el id de la membresia del actor (lo necesita `reservas` para `cliente_membresia_id`)."""
         permitidos = {Rol(r) for r in roles}
         with self._uow() as uow:
             mem = uow.membresias.obtener(ctx.usuario_id, ctx.lavadero_id)
@@ -145,6 +146,7 @@ class Autorizacion:
             raise SinPerfilEnLavadero(ctx.lavadero_id)
         if permitidos and mem.rol not in permitidos:
             raise NoAutorizado("Tu rol no permite esta operacion")
+        return mem.id
 
     @staticmethod
     def exigir_recurso(ctx: Contexto, lavadero_id_recurso: UUID | None) -> None:

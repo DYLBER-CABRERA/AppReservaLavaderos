@@ -63,6 +63,7 @@ def _configuracion(uow: ConfiguracionUoW, lavadero_id: UUID) -> ConfiguracionDto
     return ConfiguracionDto(
         lavadero_id, datos.nombre, datos.zona_horaria,
         _reglas_dto(lavadero_id, reglas), _horario_dto(lavadero_id, datos.zona_horaria, tramos),
+        datos.puestos,
     )
 
 
@@ -107,6 +108,10 @@ class ConsultarConfiguracion:
 
     def reglas(self, lavadero_id: UUID) -> ReglasDto:
         return self(lavadero_id).reglas
+
+    def puestos(self, lavadero_id: UUID) -> int:
+        """Puestos del lavadero (DEC-039, solo lectura; SPEC-012 los cambiara)."""
+        return self(lavadero_id).puestos
 
 
 # ---------------------------------------------------------------- casos de uso del administrador

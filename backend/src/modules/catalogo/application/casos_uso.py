@@ -8,6 +8,7 @@ from src.modules.catalogo.application.casos_uso_tipos import dto_tipo
 from src.modules.catalogo.application.dto import (
     CrearServicioCmd,
     EditarServicioCmd,
+    ParCatalogoDto,
     ServicioDto,
     TarifaParDto,
     TipoVehiculoDto,
@@ -83,6 +84,21 @@ class ConsultarCatalogo:
         """Tipos ofrecidos para NUEVAS reservas (DEC-016), ordenados por nombre."""
         with self._uow() as uow:
             return [dto_tipo(t) for t in uow.tipos.listar(lavadero_id, solo_activos=True)]
+
+    def par(self, lavadero_id: UUID, servicio_id: UUID, tipo_id: UUID) -> ParCatalogoDto:
+        """Servicio, tipo y tarifa del par con UNA sola conexion (menos viajes que tres lecturas sueltas).
+        Mismas garantias que `servicio`, `tipo_vehiculo` y `tarifa` (el llamador comprueba `.activo` y
+        `.definida`). Errores: NoEncontrado (servicio o tipo inexistente o de otro lavadero)."""
+        with self._uow() as uow:
+            s = uow.servicios.obtener(lavadero_id, servicio_id)
+            t = uow.tipos.obtener(lavadero_id, tipo_id)
+            if s is None:
+                raise NoEncontrado("Servicio no encontrado")
+            if t is None:
+                raise NoEncontrado("Tipo de vehiculo no encontrado")
+            tarifa = uow.tarifas.obtener(lavadero_id, servicio_id, tipo_id)
+        precio = None if tarifa is None else tarifa.precio
+        return ParCatalogoDto(_dto(s), dto_tipo(t), TarifaParDto(servicio_id, tipo_id, precio))
 
     def tarifa(self, lavadero_id: UUID, servicio_id: UUID, tipo_id: UUID) -> TarifaParDto:
         """Tarifa del par; `precio is None` (`.definida` False) = "sin tarifa" y el par no se reserva

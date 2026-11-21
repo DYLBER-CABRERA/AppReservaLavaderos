@@ -82,6 +82,15 @@ class TarifaParDto:
 
 
 @dataclass(frozen=True, slots=True)
+class ParCatalogoDto:
+    """Servicio + tipo + tarifa del par leidos en una sola transaccion (lectura para reservas)."""
+
+    servicio: ServicioDto
+    tipo: TipoVehiculoDto
+    tarifa: TarifaParDto
+
+
+@dataclass(frozen=True, slots=True)
 class TarifaTipoDto:
     """Fila de la consulta de tarifas de un servicio: cada tipo con su precio o None ("sin tarifa")."""
 
