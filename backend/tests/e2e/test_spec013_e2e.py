@@ -326,7 +326,9 @@ def test_e2e_cancelar_en_la_confirmacion_no_desactiva(mundo):
     bot.toca(teclados.CB_EMP_LISTA)
     assert bot.toca(f"{teclados.CB_EMP_DESACT}{res[0].empleado.usuario_id}") == CONF_DES
     assert bot.toca(teclados.CB_CANCELAR) == ConversationHandler.END
-    assert bot.texto == mensajes.EMP_CANCELADO
+    # P11-13: aviso primero y, despues, la pantalla de origen (la lista de empleados)
+    assert bot.msg.reply_text.call_args_list[-2].args[0] == mensajes.EMP_CANCELADO
+    assert "Emp00" in bot.texto and "pagina 1 de 1" in bot.texto  # destino: la lista de empleados
     assert membresia(m.eng, m.a, TG + 100).activo is True
 
 

@@ -98,6 +98,11 @@ class Bot:
         return self.msg.reply_text.call_args.args[0]
 
     @property
+    def textos(self) -> list[str]:
+        """Todos los mensajes enviados en la ultima interaccion, en orden."""
+        return [c.args[0] for c in self.msg.reply_text.call_args_list]
+
+    @property
     def botones(self) -> list[str]:
         mk = self.msg.reply_text.call_args.kwargs.get("reply_markup")
         return [b.callback_data for fila in mk.inline_keyboard for b in fila] if mk else []
@@ -492,8 +497,13 @@ def test_e2e_cancelar_en_cada_paso_no_cambia_la_base_y_limpia_el_flujo(mundo, pa
     bot = bot_de(m, "admin_a")
     assert _llevar_a(bot, paso, activo, inactivo) == bot.estado
     assert bot.toca(teclados.CB_CANCELAR) == END
-    assert bot.texto == mensajes.SRV_CANCELADO
-    assert FLUJO not in bot.data
+    # P11-11/P11-13: primero el aviso y despues la pantalla de origen (menu de Servicios o detalle)
+    assert bot.textos[-2] == mensajes.SRV_CANCELADO
+    if paso in ("nombre", "duracion", "descripcion", "confirmar_crear"):
+        assert bot.texto == mensajes.SRV_MENU
+    else:
+        assert bot.texto.startswith("Servicio: " + ("Inactivo" if paso == "confirmar_activar" else "Activo"))
+    assert FLUJO not in bot.data or bot.data[FLUJO] == {}  # el destino puede reiniciar el flujo vacio
     assert servicios(m.eng) == antes
     # tras cancelar ya no hay confirmaciones vigentes: los botones viejos de confirmar no hacen nada
     for cb in (teclados.CB_SRV_OK_CREAR, teclados.CB_SRV_OK_EDITAR, teclados.CB_SRV_OK_ACT, teclados.CB_SRV_OK_DES):
