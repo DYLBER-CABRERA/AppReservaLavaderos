@@ -113,3 +113,9 @@
 - **P03-13 Validacion al confirmar**: supuesto conservador: la ventana de anticipacion, la capacidad y el estado activo de servicio y tipo se vuelven a validar en el momento de confirmar (no solo al mostrar el resumen).
 - **P03-14 Misma solicitud, otro cliente**: si un token ya usado llega de otro cliente del mismo lavadero, la SPEC no lo dice; supuesto conservador: se responde "no encontrado" sin revelar la reserva ajena.
 - **P03-15 Otras franjas (AC-003-03)**: "se ofrecen otras franjas" depende del calculo de franjas libres (DEC-038); cuantas se ofrecen y en que orden no esta definido; supuesto conservador: las mas cercanas del mismo dia.
+
+## SPEC-003 (resolucion de P03-09..11, solo documentacion)
+- **P03-09 RESUELTA por DEC-039**: SPEC-003 solo lee los puestos desde configuracion; backend-dev anade esa lectura de solo lectura (columna con valor por defecto si no existe). Cambiarlos desde Telegram queda en SPEC-012. Pendiente de aprobacion del estudiante.
+- **P03-10 RESUELTA por DEC-040**: SPEC-003 no emite evento "reserva creada" ni crea tabla de eventos; SPEC-005 lo resolvera leyendo la tabla reserva. Se quito el punto de §8 y §12 de SPEC-003. Pendiente de aprobacion del estudiante.
+- **P03-11 RESUELTA por DEC-041**: la reserva guarda duracion_minutos (columna nueva, migracion aditiva) y fin = inicio + franjas x 30 min. Pendiente de aprobacion del estudiante.
+- **P03-12..P03-15 CONFIRMADOS como supuestos aceptados** (decision del estudiante): token en callback_data sin caducidad por tiempo (P03-12), revalidacion al confirmar (P03-13), token usado por otro cliente responde "no encontrado" (P03-14) y otras franjas las mas cercanas del mismo dia (P03-15).

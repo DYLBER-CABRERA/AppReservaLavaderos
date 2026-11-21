@@ -92,6 +92,9 @@ Cada lavadero opera de forma independiente y sus datos están separados de los d
 | DEC-036 | Las observaciones de la reserva son opcionales y admiten como máximo 300 caracteres. Pendiente de aprobación del estudiante. | AC-003-12 |
 | DEC-037 | Solo el rol cliente puede reservar, y solo para sí mismo (en la demo se cambia de rol con `/demo_rol`). Pendiente de aprobación del estudiante. | AC-003-12 |
 | DEC-038 | SPEC-003 incluye el cálculo de franjas libres, como funciones puras en `reservas/domain` que SPEC-002 reutilizará. Pendiente de aprobación del estudiante. | AC-003-03, AC-003-06, AC-003-08 |
+| DEC-039 | SPEC-003 solo necesita leer los puestos desde `configuracion`; backend-dev añade esa lectura de solo lectura (columna con valor por defecto si no existe). Cambiarlos desde Telegram queda en SPEC-012. Pendiente de aprobación del estudiante. | AC-003-06, AC-012-03 |
+| DEC-040 | SPEC-003 no emite evento "reserva creada" ni crea tabla de eventos; SPEC-005 lo resolverá leyendo la tabla `reserva`. Pendiente de aprobación del estudiante. | AC-003-01 |
+| DEC-041 | La reserva guarda `duracion_minutos` (columna nueva, migración aditiva) y `fin = inicio + franjas × 30 min`. Pendiente de aprobación del estudiante. | AC-003-11, BR-16 |
 
 ## Requisitos no funcionales transversales
 

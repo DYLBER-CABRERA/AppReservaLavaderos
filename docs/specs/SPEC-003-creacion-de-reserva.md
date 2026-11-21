@@ -52,7 +52,7 @@ Aplican RNF-01, RNF-03, RNF-04, RNF-05 y RNF-06 del contexto transversal (`00-co
 - **BR-24:** Un par servicio + tipo de vehículo sin tarifa definida no se puede reservar.
 
 ## 8. Flujos principales
-- **HU-C04:** el cliente selecciona tipo de vehículo, servicio, fecha y franja → el sistema muestra un resumen (tipo de vehículo, servicio, fecha, hora, precio y duración) y genera un token de confirmación → el cliente confirma explícitamente → el sistema registra la reserva confirmada y el evento "reserva creada" en el outbox (sin enviar notificaciones, SPEC-005). Mientras no confirme no se crea nada; Cancelar no crea nada (BR-08).
+- **HU-C04:** el cliente selecciona tipo de vehículo, servicio, fecha y franja → el sistema muestra un resumen (tipo de vehículo, servicio, fecha, hora, precio y duración) y genera un token de confirmación → el cliente confirma explícitamente → el sistema registra la reserva confirmada (no emite evento ni envía notificaciones: SPEC-005 las resolverá leyendo la tabla `reserva`, DEC-040). Mientras no confirme no se crea nada; Cancelar no crea nada (BR-08).
 
 ## 9. Flujos alternativos
 - **HU-C04 (alternativo):** la fecha está fuera del rango de 2 horas a 30 días → el sistema rechaza la reserva y pide una fecha válida
@@ -95,10 +95,10 @@ Aplican RNF-01, RNF-03, RNF-04, RNF-05 y RNF-06 del contexto transversal (`00-co
 **Externas (propuestas por el agente a partir del contexto, a confirmar):**
 
 - Base de datos con transacciones o bloqueo para evitar superposiciones (RNF-02)
-- Número de puestos del lavadero: **dependencia pendiente (SPEC-012 RF-012-02)**. En la verificación del 2026-11-20 existe solo la columna `lavadero.puestos` (por defecto 1); el módulo `configuracion` aún no lo expone en su modelo, DTO ni API de lectura. SPEC-003 no lo inventa: lo consumirá cuando SPEC-012 lo publique (P03-09).
+- Número de puestos del lavadero: SPEC-003 solo necesita **leerlo** desde `configuracion` (DEC-039). En la verificación del 2026-11-20 existe la columna `lavadero.puestos` (por defecto 1) pero `configuracion` no la expone en su modelo, DTO ni API de lectura: backend-dev añade esa lectura de solo lectura. Cambiarlo desde Telegram queda en SPEC-012 RF-012-02.
 - Anticipación mínima y máxima (BR-14) y zona horaria del lavadero: existen en `configuracion` y se leen con `ConfiguracionApi.lectura.consultar(lavadero_id)` (`ConfiguracionDto`: `zona_horaria`, `reglas`, `horario`). Reloj inyectable: puerto `Clock` en `shared`.
 - Cálculo de franjas libres (núcleo de SPEC-002): se implementa aquí como funciones puras en `reservas/domain` y SPEC-002 lo reutilizará después (DEC-038).
-- Evento "reserva creada": se registra en el outbox sin enviar notificaciones (SPEC-005 las enviará). Ver P03-10 sobre la tabla a usar.
+- Esquema: la reserva guarda `duracion_minutos` (columna nueva, migración aditiva) y `fin = inicio + franjas × 30 min` (DEC-041).
 
 **Entre SPEC:**
 
@@ -145,6 +145,9 @@ _El documento de contexto no tiene preguntas abiertas (OPEN-Q)._
 | DEC-036 | Observaciones opcionales de máximo 300 caracteres. (pendiente de aprobación del estudiante) | AC-003-12 |
 | DEC-037 | Solo el rol cliente reserva, para sí mismo (en la demo se usa `/demo_rol`). (pendiente de aprobación del estudiante) | AC-003-12 |
 | DEC-038 | SPEC-003 incluye el cálculo de franjas libres, como funciones puras reutilizables por SPEC-002. (pendiente de aprobación del estudiante) | AC-003-03, AC-003-06, AC-003-08 |
+| DEC-039 | SPEC-003 solo necesita leer los puestos desde `configuracion`; backend-dev añade esa lectura de solo lectura (columna con valor por defecto si no existe). Cambiarlos desde Telegram queda en SPEC-012. (pendiente de aprobación del estudiante) | AC-003-06 |
+| DEC-040 | SPEC-003 no emite evento "reserva creada" ni crea tabla de eventos; SPEC-005 lo resolverá leyendo la tabla `reserva`. (pendiente de aprobación del estudiante) | AC-003-01 |
+| DEC-041 | La reserva guarda `duracion_minutos` (columna nueva, migración aditiva) y `fin = inicio + franjas × 30 min`. (pendiente de aprobación del estudiante) | AC-003-11 |
 
 **Preguntas sugeridas por el agente (§5 pasos 5-6):**
 
@@ -161,3 +164,4 @@ _El documento de contexto no tiene preguntas abiertas (OPEN-Q)._
 |---------|-------|--------|------------|
 | 0.1 | 2026-11-14 | Generación automática desde alcance + historias | Pendiente (humana) |
 | 0.2 | 2026-11-20 | Alineación previa a la implementación: AC-003-02 (token de confirmación y aviso "ya estaba registrada") y AC-003-04 (ventana inclusiva, configurable, zona horaria del lavadero) reescritos; AC-003-01, 03 y 05 se mantienen; nuevos AC-003-06..12; dependencias de §12 (puestos pendientes de SPEC-012, franjas libres, evento en el outbox); DEC-031..038 | Pendiente (estudiante) |
+| 0.2.1 | 2026-11-20 | DEC-039..041: solo lectura de puestos, sin evento "reserva creada" (se quita de §8 y §12) y `duracion_minutos` con `fin = inicio + franjas × 30 min` | Pendiente (estudiante) |
