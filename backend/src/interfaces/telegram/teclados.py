@@ -58,11 +58,27 @@ CB_TAR_SERV = "tar:s:"  # + servicio_id (UUID, 36)
 CB_TAR_TPAG = "tar:tp:"  # + pagina + ":" + servicio_id (como maximo 7 + 6 + 1 + 36 = 50 bytes)
 CB_TAR_TIPO = "tar:t:"  # + tipo_id (el servicio viaja en el estado del flujo)
 CB_TAR_OK = "tar:ok"
+CB_RV_MENU = "rv:menu"  # SPEC-003: flujo de reserva del cliente (todo <= 64 bytes)
+CB_RV_TIPO = "rv:t:"  # + tipo_id (UUID, 36)
+CB_RV_TIPO_PAG = "rv:tp:"  # + pagina
+CB_RV_SERV = "rv:s:"  # + servicio_id (UUID, 36)
+CB_RV_SERV_PAG = "rv:sp:"
+CB_RV_FECHA = "rv:d:"  # + AAAA-MM-DD
+CB_RV_FECHA_PAG = "rv:dp:"
+CB_RV_HORA = "rv:h:"  # + HHMM (la fecha viaja en el estado)
+CB_RV_HORA_PAG = "rv:hp:"
+CB_RV_OMITIR = "rv:om"
+CB_RV_OK = "rv:ok:"  # + token (32 caracteres hex): 38 bytes
+CB_RV_ALT = "rv:a:"  # + indice de la alternativa
+CB_RV_OTRA = "rv:otra"
+CB_RV_FIN = "rv:fin"
 
 
 def menu_por_rol(rol: Rol) -> InlineKeyboardMarkup:
     filas = [
-        [InlineKeyboardButton(texto, callback_data=CB_CFG_MENU)]
+        [InlineKeyboardButton(texto, callback_data=CB_RV_MENU)]
+        if clave == "reservar"
+        else [InlineKeyboardButton(texto, callback_data=CB_CFG_MENU)]
         if clave == "configuracion"
         else [InlineKeyboardButton(texto, callback_data=CB_EMP_MENU)]
         if clave == "empleados"
@@ -292,3 +308,38 @@ def tras_tarifa(servicio_id: str) -> InlineKeyboardMarkup:
         [_b("Elegir otro servicio", CB_TAR_MENU)],
         [_b("Volver", CB_CAT_MENU)],
     )
+
+
+# ---------------------------------------------------------------- Reservar turno (SPEC-003)
+def _rejilla(botones: list[InlineKeyboardButton], columnas: int) -> list[list[InlineKeyboardButton]]:
+    return [botones[i : i + columnas] for i in range(0, len(botones), columnas)]
+
+
+def rv_lista(
+    opciones: list[tuple[str, str]], columnas: int, prefijo_pag: str, pagina: int,
+    hay_anterior: bool, hay_siguiente: bool,
+) -> InlineKeyboardMarkup:
+    """`opciones`: (texto, callback_data) de la pagina; navegacion anterior/siguiente y Cancelar."""
+    filas = _rejilla([_b(t, c) for t, c in opciones], columnas)
+    nav = _nav(prefijo_pag, pagina, hay_anterior, hay_siguiente)
+    if nav:
+        filas.append(nav)
+    return _con_cancelar(*filas)
+
+
+def rv_omitir() -> InlineKeyboardMarkup:
+    return _con_cancelar([_b("Omitir", CB_RV_OMITIR)])
+
+
+def rv_confirmar(token: str) -> InlineKeyboardMarkup:
+    return _con_cancelar([_b("Confirmar", f"{CB_RV_OK}{token}")])
+
+
+def rv_alternativas(horas: list[str]) -> InlineKeyboardMarkup:
+    """`horas`: texto HH:MM de cada alternativa; el callback lleva su indice."""
+    botones = [_b(h, f"{CB_RV_ALT}{i}") for i, h in enumerate(horas)]
+    return _con_cancelar(*_rejilla(botones, 3), [_b("Elegir otra hora", CB_RV_OTRA)])
+
+
+def rv_fin() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup([[_b("Volver al menú", CB_RV_FIN)]])

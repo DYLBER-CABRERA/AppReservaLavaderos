@@ -12,11 +12,14 @@ from src.interfaces.telegram.handlers.comun import crear_handlers
 from src.interfaces.telegram.handlers.demo import CambiarRolDemoFn, comandos_demo, registrar_demo
 from src.interfaces.telegram.handlers.empleados import crear_handlers_empleados
 from src.interfaces.telegram.handlers.navegacion import crear_handlers_navegacion
+from src.interfaces.telegram.handlers.reservas import crear_handlers_reservas
 from src.interfaces.telegram.handlers.servicios import crear_handlers_servicios
 from src.interfaces.telegram.handlers.tipos_tarifas import crear_handlers_tipos_tarifas
 from src.modules.catalogo.application import CatalogoApi
 from src.modules.configuracion.application import ConfiguracionApi
 from src.modules.identidad_acceso.application import IdentidadApi
+from src.modules.reservas.application import ReservasApi
+from src.shared.clock import Clock
 
 log = logging.getLogger(__name__)
 
@@ -43,6 +46,8 @@ def crear_aplicacion(
     cambiar_rol_demo: CambiarRolDemoFn | None = None,
     configuracion: ConfiguracionApi | None = None,
     catalogo: CatalogoApi | None = None,
+    reservas: ReservasApi | None = None,
+    reloj: Clock | None = None,
 ) -> Application:
     comandos = comandos_menu(cambiar_rol_demo)
 
@@ -63,6 +68,9 @@ def crear_aplicacion(
             app.add_handler(h)
         for h in crear_handlers_tipos_tarifas(identidad, catalogo):  # SPEC-011
             app.add_handler(h)
+    if catalogo is not None and configuracion is not None and reservas is not None:  # SPEC-003
+        for h in crear_handlers_reservas(identidad, catalogo, configuracion, reservas, reloj):
+            app.add_handler(h)
     for h in crear_handlers_navegacion(identidad):  # Cancelar sin estado en memoria (P11-11)
         app.add_handler(h)
     registrar_demo(app, cambiar_rol_demo)
@@ -76,6 +84,8 @@ def ejecutar_polling(
     cambiar_rol_demo: CambiarRolDemoFn | None = None,
     configuracion: ConfiguracionApi | None = None,
     catalogo: CatalogoApi | None = None,
+    reservas: ReservasApi | None = None,
+    reloj: Clock | None = None,
 ) -> None:
-    app = crear_aplicacion(token, identidad, cambiar_rol_demo, configuracion, catalogo)
+    app = crear_aplicacion(token, identidad, cambiar_rol_demo, configuracion, catalogo, reservas, reloj)
     app.run_polling(allowed_updates=Update.ALL_TYPES)

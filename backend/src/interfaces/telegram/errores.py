@@ -26,6 +26,19 @@ _VALIDACION_CONFIG = {
     "reglas_invalidas": "Reglas no validas: ",
 }
 
+_RESERVAS = {
+    "sin_cupo": mensajes.RV_SIN_CUPO,
+    "inicio_en_el_pasado": mensajes.RV_EN_EL_PASADO,
+    "fuera_de_ventana": mensajes.RV_FUERA_DE_VENTANA,
+    "inicio_no_alineado": mensajes.RV_NO_ALINEADO,
+    "fuera_de_horario": mensajes.RV_FUERA_DE_HORARIO,
+    "servicio_inactivo": mensajes.RV_SERVICIO_INACTIVO,
+    "tipo_vehiculo_inactivo": mensajes.RV_TIPO_INACTIVO,
+    "sin_tarifa": mensajes.RV_SIN_TARIFA,
+    "observaciones_invalidas": mensajes.RV_OBSERVACIONES_LARGA,
+    "solicitud_invalida": mensajes.RV_SOLICITUD_INVALIDA,
+}
+
 
 def mensaje_de_error(exc: Exception) -> str:
     """Distingue por `.codigo` (P15-06: `membresia_desactivada` es distinto de sin perfil)."""
@@ -47,6 +60,8 @@ def mensaje_de_error(exc: Exception) -> str:
             return mensajes.CFG_ERROR_GUARDADO
         if codigo in ("validacion", "servicio_invalido", "tipo_vehiculo_invalido", "precio_invalido"):
             return exc.mensaje
+        if codigo in _RESERVAS:  # SPEC-003
+            return _RESERVAS[codigo]
         if codigo == "no_autorizado":
             return NO_AUTORIZADO
         if codigo == "no_encontrado":

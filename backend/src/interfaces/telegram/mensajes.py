@@ -365,3 +365,93 @@ def tar_guardada(servicio: str, tipo: str, precio: object) -> str:
 
 def con_motivo(motivo: str, pedir: str) -> str:
     return f"{motivo}\n{pedir}"
+
+
+# ---------------------------------------------------------------- Reservar turno (SPEC-003, cliente)
+RV_SESION_EXPIRADA = "La sesión expiró, empieza de nuevo."
+RV_CANCELADO = "Listo, no se creó ninguna reserva."
+RV_ELEGIR_TIPO = "¿Qué tipo de vehículo tienes?"
+RV_SIN_TIPOS = "Por ahora no hay tipos de vehículo disponibles para reservar."
+RV_SIN_FECHAS = "Por ahora no hay días con atención dentro del plazo para reservar."
+RV_OBSERVACIONES = (
+    "¿Quieres dejar alguna observación? Es opcional (máximo 300 caracteres).\n"
+    "Escríbela o toca Omitir."
+)
+RV_OBSERVACIONES_LARGA = "Las observaciones son muy largas (máximo 300 caracteres)."
+RV_ERROR_GUARDADO = "No pudimos guardar la reserva. Toca Confirmar para reintentar o Cancelar."
+RV_SOLICITUD_INVALIDA = "No pudimos procesar tu solicitud. Empieza de nuevo."
+RV_SIN_CUPO = "Ese horario ya no está disponible."
+RV_SIN_CUPO_ALTERNATIVAS = "Ese horario ya no está disponible. Estas horas del mismo día sí están libres:"
+RV_SIN_CUPO_SIN_ALTERNATIVAS = "Ese horario ya no está disponible y no quedan otras horas ese día."
+RV_FUERA_DE_VENTANA = (
+    "Esa fecha no está permitida. Reserva con la anticipación mínima y máxima que define el lavadero."
+)
+RV_EN_EL_PASADO = "Esa hora ya pasó. Elige otra fecha."
+RV_NO_ALINEADO = "Esa hora no es válida. Elige una de las horas disponibles."
+RV_FUERA_DE_HORARIO = "Esa hora queda fuera del horario de atención. Elige otra."
+RV_SERVICIO_INACTIVO = "Ese servicio ya no está disponible. Elige otro."
+RV_TIPO_INACTIVO = "Ese tipo de vehículo ya no está disponible. Elige otro."
+RV_SIN_TARIFA = "Ese servicio no tiene precio para tu tipo de vehículo. Elige otro."
+
+_DIAS_CORTOS = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]
+
+
+def rv_fecha_corta(d: object) -> str:
+    """sáb 22/11 (d es un date)."""
+    return f"{_DIAS_CORTOS[d.weekday()]} {d:%d/%m}"  # type: ignore[attr-defined]
+
+
+def rv_fecha_larga(d: object) -> str:
+    return f"{_DIAS_CORTOS[d.weekday()]} {d:%d/%m/%Y}"  # type: ignore[attr-defined]
+
+
+def rv_hora(dt: object) -> str:
+    return f"{dt:%H:%M}"
+
+
+def rv_pagina(texto: str, pagina: int, total_paginas: int) -> str:
+    return texto if total_paginas <= 1 else f"{texto}\nPágina {pagina + 1} de {total_paginas}."
+
+
+def rv_elegir_servicio(tipo: str, lineas: list[str]) -> str:
+    return f"Vehículo: {tipo}\n¿Qué servicio quieres?\n" + "\n".join(lineas)
+
+
+def rv_servicio_linea(n: int, nombre: str, precio: object, duracion_min: int) -> str:
+    return f"{n}. {nombre} - {formato_precio(precio)} - {duracion_min} min"
+
+
+def rv_sin_servicios(tipo: str) -> str:
+    return f"Por ahora no hay servicios con precio para {tipo}. Elige otro tipo de vehículo."
+
+
+def rv_elegir_fecha(tipo: str, servicio: str) -> str:
+    return f"Vehículo: {tipo}\nServicio: {servicio}\n¿Para qué día?"
+
+
+def rv_elegir_hora(fecha: object, servicio: str) -> str:
+    return f"{servicio}, {rv_fecha_larga(fecha)}\n¿A qué hora?"
+
+
+def rv_sin_franjas(fecha: object) -> str:
+    return f"No hay horas libres el {rv_fecha_larga(fecha)}. Elige otro día."
+
+
+def rv_datos(
+    tipo: str, servicio: str, fecha: object, hora: str, precio: object, duracion_min: int,
+    observaciones: str | None,
+) -> str:
+    return (
+        f"Vehículo: {tipo}\nServicio: {servicio}\nFecha: {rv_fecha_larga(fecha)}\nHora: {hora}\n"
+        f"Precio: {formato_precio(precio)}\nDuración: {duracion_min} min\n"
+        f"Observaciones: {observaciones or 'ninguna'}"
+    )
+
+
+def rv_resumen(datos: str) -> str:
+    return f"Revisa tu reserva:\n{datos}\n¿Confirmas?"
+
+
+def rv_confirmada(datos: str, ya_registrada: bool) -> str:
+    titulo = "Tu reserva ya estaba registrada" if ya_registrada else "Reserva confirmada"
+    return f"{titulo}\n{datos}"
