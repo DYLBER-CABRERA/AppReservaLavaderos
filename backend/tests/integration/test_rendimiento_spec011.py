@@ -73,11 +73,6 @@ def carga(engine):
 
 
 @pytest.mark.ac("RNF-011-01")
-@pytest.mark.xfail(
-    strict=False,
-    reason="BUG-011-01 (docs/evidencia/bugs.md): el detalle de tarifas por Telegram (tar:s:<id>) supera 1.5 s "
-    "de forma intermitente (1.0-1.6 s, ~50 % de las corridas) con 50 usuarios; el umbral NO se ajusto.",
-)
 def test_tipos_y_tarifas_max_1_5s_con_50_usuarios_concurrentes_y_1000_reservas(carga, loop):
     lav, _uid = carga
     eng = crear_engine(cargar_config())

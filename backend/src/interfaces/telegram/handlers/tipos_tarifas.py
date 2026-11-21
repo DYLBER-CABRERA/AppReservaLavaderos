@@ -436,11 +436,17 @@ def crear_handlers_tipos_tarifas(identidad: IdentidadApi, catalogo: CatalogoApi)
         return await mostrar_servicios(update, context, max(pagina, 0))
 
     # ------------------------------------------------------------------ tarifas: tipos del servicio
+    def _servicio_y_tarifas(sid: UUID, ctx: Contexto, pagina: int):  # type: ignore[no-untyped-def]
+        """Un solo salto a hilo para las dos lecturas de la pantalla (BUG-011-01); mismas reglas y filtros."""
+        return (
+            catalogo.ver_servicio(sid, ctx),
+            catalogo.consultar_tarifas_servicio(sid, ctx, pagina, TAMANO_PAGINA),
+        )
+
     async def mostrar_tipos(update: Update, context: Ctx, sid: UUID, pagina: int) -> int:
         try:
             ctx = await ctx_admin(update, context)
-            s = await ejecutar(catalogo.ver_servicio, sid, ctx)
-            res = await ejecutar(catalogo.consultar_tarifas_servicio, sid, ctx, pagina, TAMANO_PAGINA)
+            s, res = await ejecutar(_servicio_y_tarifas, sid, ctx, pagina)
         except Exception as exc:
             return await falla(update, context, exc)
         reiniciar(context)
