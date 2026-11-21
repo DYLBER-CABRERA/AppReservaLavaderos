@@ -42,7 +42,7 @@ Defectos que violan un AC o BR: **ninguno** (sin BUG-010-nn). Observaciones:
 
 Defectos que violan un AC o BR de comportamiento: **ninguno**. Defecto de rendimiento abierto:
 
-- **BUG-011-01 (RNF-011-01, severidad media, rendimiento, CORREGIDO por backend-dev, pendiente de revalidacion de QA).** Con la carga de referencia RNF-05 (50 usuarios concurrentes, 1 000 reservas, engine de produccion, un event loop; mismo arnes que SPEC-010 y SPEC-013) la operacion "elegir servicio en Tarifas" por Telegram (`tar:s:<servicio_id>`, handler `servicio_elegido` -> `mostrar_tipos`) supera 1.5 s de forma intermitente.
+- **BUG-011-01 (RNF-011-01, severidad media, rendimiento, CERRADO: corregido por backend-dev y revalidado por el estudiante con la suite completa (742 pruebas pasadas, sin xfail)).** Con la carga de referencia RNF-05 (50 usuarios concurrentes, 1 000 reservas, engine de produccion, un event loop; mismo arnes que SPEC-010 y SPEC-013) la operacion "elegir servicio en Tarifas" por Telegram (`tar:s:<servicio_id>`, handler `servicio_elegido` -> `mostrar_tipos`) supera 1.5 s de forma intermitente.
   - Pasos: `cd backend && pytest -q -s tests/integration/test_rendimiento_spec011.py` (repetir 5-6 veces; no ejecutar otro pytest a la vez).
   - Esperado: toda operacion <= 1.5 s (RNF-011-01, umbral sin tocar).
   - Obtenido: peor operacion siempre `tarifas_servicio_telegram`: 0.96, 1.21, 1.47, 1.62, 1.57, 1.50, 1.49, 1.55, 1.58 s sola (aprox. la mitad de las corridas supera 1.5 s) y 1.62 / 1.11 / 1.60 s en las 3 corridas completas validas. Media de esa operacion 1.0 s; las otras operaciones por Telegram (listar tipos, detalle, lista de servicios de Tarifas) rondan 0.6-0.8 s y las operaciones de API directas no aparecen entre las 4 peores.
