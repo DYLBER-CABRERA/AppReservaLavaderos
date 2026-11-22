@@ -141,3 +141,14 @@
 - **P03-31 (telegram-dev) Dias ofrecidos**: el borde calcula la ventana con `reglas.min_anticipacion_horas` y `max_anticipacion_dias` y la zona del lavadero (reloj `Clock` inyectado, nuevo parametro opcional `reloj` en `crear_aplicacion`/`ejecutar_polling`) y omite los dias sin atencion segun el horario; la validacion real sigue en `reservas`. Si la configuracion cambia durante el flujo, el caso de uso rechaza (`FueraDeVentana`) y el bot vuelve a la fecha.
 - **P03-32 (telegram-dev) Estado tras confirmar**: el flujo conserva el token hasta que el cliente toca "Volver al menu" (o inicia otra reserva), para que un segundo toque en Confirmar devuelva "Tu reserva ya estaba registrada" (AC-003-02). Un token distinto al del ultimo resumen se trata como sesion expirada.
 - **P03-33 (telegram-dev) Prueba existente ajustada**: `test_start_nuevo_pide_nombre_y_registra` (SPEC-015) exigia que todos los botones del menu del cliente fueran "proximamente"; ahora "Reservar turno" es funcional y la prueba lo excluye.
+
+## SPEC-012 (alineacion a v0.2, solo documentacion; supuestos pendientes de aprobacion del estudiante)
+- **P12-01 (DEC-042..047) Resumen de decisiones**: duracion por `EditarServicio` (sin caso de uso nuevo), puestos 1..50, sobrecupo calculado en `reservas`, orquestacion en la interfaz, horario por SPEC-009. Pendientes de aprobacion del estudiante.
+- **P12-02 Carrera con reservas**: `ConfirmarReserva` lee los puestos antes de `bloquear_lavadero`; una confirmacion simultanea con la reduccion de puestos puede entrar con el valor anterior y quedar en sobrecupo. Supuesto conservador: se acepta en el prototipo (BR-23 ya admite sobrecupo temporal); mejora posible: releer los puestos dentro del bloqueo.
+- **P12-03 Reducir el horario**: la SPEC no dice que pasa con reservas futuras fuera del nuevo horario (analogo a BR-23). Supuesto conservador: no se cancelan ni se advierten; SPEC-009 manda.
+- **P12-04 Cota de puestos**: 50 es un valor inventado para evitar entradas absurdas; si el estudiante quiere otra cota, cambia una constante.
+
+## SPEC-001 (alineacion a v0.2, solo documentacion; supuestos pendientes de aprobacion del estudiante)
+- **P01-01 (DEC-048..051) Resumen**: solo lectura sobre `ConsultarCatalogo`, rol cliente exigido en el handler, formatos de precio y duracion, tipos elegidos despues del servicio (como pide HU-C02). Pendientes de aprobacion del estudiante.
+- **P01-02 Atajo a reservar**: la SPEC no pide ir de la consulta a reservar; supuesto conservador: sin atajo. Si se quiere, un boton que abra `rv:menu` es una linea.
+- **P01-03 Tipo sin tarifa en la lista**: el tipo sin tarifa se muestra igual en los botones y al tocarlo se informa que no esta disponible (asi lo describe HU-C02); alternativa mas simple para el cliente seria ocultarlo, pero entonces AC-001-03 no seria observable.
