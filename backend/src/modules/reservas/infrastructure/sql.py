@@ -2,10 +2,10 @@
 El bloqueo ADR-002 toma la fila de `lavadero` (solo `FOR UPDATE`; sus datos son de configuracion)."""
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import datetime
 from functools import wraps
-from typing import Any, Self
+from typing import Any, Literal, Self
 from uuid import UUID
 
 from sqlalchemy import text
@@ -80,6 +80,63 @@ class ReservaSql:
             {"l": lavadero_id, "e": _ACTIVOS, "d": desde},
         ).all()
         return [Ocupacion(f.inicio, f.fin) for f in filas]
+
+    def obtener(self, lavadero_id: UUID, reserva_id: UUID, bloquear: bool = False) -> Reserva | None:
+        r = self._s.execute(
+            text(
+                f"SELECT {_COLS} FROM reserva WHERE lavadero_id = :l AND id = :r"
+                + (" FOR UPDATE" if bloquear else "")
+            ),
+            {"l": lavadero_id, "r": reserva_id},
+        ).first()
+        return None if r is None else _reserva(r)
+
+    @staticmethod
+    def _filtro_cliente(estados: Sequence[EstadoReserva] | None, fin_despues_de: datetime | None) -> str:
+        return (
+            "WHERE lavadero_id = :l AND cliente_membresia_id = :m"
+            + ("" if estados is None else " AND estado = ANY(:e)")
+            + ("" if fin_despues_de is None else " AND fin > :f")
+        )
+
+    @staticmethod
+    def _params_cliente(
+        lavadero_id: UUID, membresia_id: UUID, estados: Sequence[EstadoReserva] | None,
+        fin_despues_de: datetime | None,
+    ) -> dict[str, Any]:
+        p: dict[str, Any] = {"l": lavadero_id, "m": membresia_id}
+        if estados is not None:
+            p["e"] = [e.value for e in estados]
+        if fin_despues_de is not None:
+            p["f"] = fin_despues_de
+        return p
+
+    def listar_por_cliente(
+        self, lavadero_id: UUID, membresia_id: UUID, *, estados: Sequence[EstadoReserva] | None = None,
+        fin_despues_de: datetime | None = None, orden: Literal["asc", "desc"] = "desc",
+        offset: int = 0, limite: int = 5,
+    ) -> list[Reserva]:
+        direccion = "ASC" if orden == "asc" else "DESC"  # nunca se interpola texto del usuario
+        params = self._params_cliente(lavadero_id, membresia_id, estados, fin_despues_de)
+        filas: Any = self._s.execute(
+            text(
+                f"SELECT {_COLS} FROM reserva {self._filtro_cliente(estados, fin_despues_de)} "
+                f"ORDER BY inicio {direccion}, id LIMIT :n OFFSET :o"
+            ),
+            {**params, "n": limite, "o": offset},
+        ).all()
+        return [_reserva(f) for f in filas]
+
+    def contar_por_cliente(
+        self, lavadero_id: UUID, membresia_id: UUID, *, estados: Sequence[EstadoReserva] | None = None,
+        fin_despues_de: datetime | None = None,
+    ) -> int:
+        return int(
+            self._s.execute(
+                text(f"SELECT count(*) FROM reserva {self._filtro_cliente(estados, fin_despues_de)}"),
+                self._params_cliente(lavadero_id, membresia_id, estados, fin_despues_de),
+            ).scalar_one()
+        )
 
     @_traducir_fallo
     def insertar(self, nueva: NuevaReserva, responsable_membresia_id: UUID, ahora: datetime) -> Reserva:

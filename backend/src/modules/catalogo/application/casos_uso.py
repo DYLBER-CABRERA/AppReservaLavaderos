@@ -80,6 +80,14 @@ class ConsultarCatalogo:
             raise NoEncontrado("Tipo de vehiculo no encontrado")
         return dto_tipo(t)
 
+    def tipos_por_ids(self, lavadero_id: UUID, ids: set[UUID]) -> dict[UUID, TipoVehiculoDto]:
+        """Para armar historiales/agendas sin N consultas (SPEC-006); incluye tipos inactivos; los ids ajenos
+        o inexistentes se omiten (P0-07)."""
+        if not ids:
+            return {}
+        with self._uow() as uow:
+            return {t.id: dto_tipo(t) for t in uow.tipos.listar(lavadero_id) if t.id in ids}
+
     def tipos_activos(self, lavadero_id: UUID) -> list[TipoVehiculoDto]:
         """Tipos ofrecidos para NUEVAS reservas (DEC-016), ordenados por nombre."""
         with self._uow() as uow:

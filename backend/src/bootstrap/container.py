@@ -56,6 +56,8 @@ from src.modules.reservas.application import (
     ConfirmarReserva,
     ConsultarFranjasLibres,
     ConsultarSobrecupo,
+    ListarMisReservas,
+    ObtenerMiReserva,
     PrepararReserva,
     ReservasApi,
 )
@@ -165,6 +167,8 @@ def componer_reservas(
         preparar_reserva=PrepararReserva(*args),
         confirmar_reserva=ConfirmarReserva(*args),
         consultar_sobrecupo=ConsultarSobrecupo(uow, configuracion.lectura, identidad.autorizacion, reloj),
+        listar_mis_reservas=ListarMisReservas(*args),
+        obtener_mi_reserva=ObtenerMiReserva(*args),
     )
 
 

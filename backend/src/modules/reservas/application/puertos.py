@@ -1,10 +1,12 @@
 """Puertos de reservas (implementados en infrastructure)."""
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import datetime
-from typing import Protocol, Self
+from typing import Literal, Protocol, Self
 from uuid import UUID
 
+from src.modules.reservas.domain.estado import EstadoReserva
 from src.modules.reservas.domain.franjas import Ocupacion
 from src.modules.reservas.domain.modelo import NuevaReserva, Reserva
 
@@ -30,6 +32,26 @@ class ReservaRepo(Protocol):
 
     def ocupaciones_futuras(self, lavadero_id: UUID, desde: datetime) -> list[Ocupacion]:
         """Reservas activas (DEC-035) del lavadero cuyo `fin` es posterior a `desde` (SPEC-012, sobrecupo)."""
+        ...
+
+    def obtener(self, lavadero_id: UUID, reserva_id: UUID, bloquear: bool = False) -> Reserva | None:
+        """None si no existe en ESE lavadero. `bloquear` hace SELECT ... FOR UPDATE de la reserva."""
+        ...
+
+    def listar_por_cliente(
+        self, lavadero_id: UUID, membresia_id: UUID, *, estados: Sequence[EstadoReserva] | None = None,
+        fin_despues_de: datetime | None = None, orden: Literal["asc", "desc"] = "desc",
+        offset: int = 0, limite: int = 5,
+    ) -> list[Reserva]:
+        """Reservas de ESA membresia en ESE lavadero (BR-01, P0-07), por `inicio` segun `orden` (empate por
+        id), paginadas en SQL. `estados=None`: todos; `fin_despues_de`: solo las que terminan despues."""
+        ...
+
+    def contar_por_cliente(
+        self, lavadero_id: UUID, membresia_id: UUID, *, estados: Sequence[EstadoReserva] | None = None,
+        fin_despues_de: datetime | None = None,
+    ) -> int:
+        """Total con los mismos filtros que `listar_por_cliente` (para paginar y acotar la pagina)."""
         ...
 
 

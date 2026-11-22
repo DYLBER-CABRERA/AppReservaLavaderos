@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
+from enum import StrEnum
 from uuid import UUID
 
 
@@ -79,6 +80,14 @@ class ReservaDto:
     duracion_minutos: int
     estado: str
     observaciones: str | None
+
+
+class VistaReservas(StrEnum):
+    """Vistas de "Mis reservas" (SPEC-006, DEC-052, DEC-053)."""
+
+    PROXIMAS = "proximas"  # confirmada o en atencion con fin posterior a ahora, inicio ascendente
+    HISTORIAL = "historial"  # todos los estados, inicio descendente
+    REALIZADAS = "realizadas"  # historial filtrado a finalizada ("Solo realizadas")
 
 
 @dataclass(frozen=True, slots=True)
