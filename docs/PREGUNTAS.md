@@ -166,3 +166,18 @@
 - **P04-04 Modificar con servicio inactivo**: la SPEC no lo dice; DEC-016 dice que las reservas se atienden normalmente; supuesto conservador: permitido (DEC-065).
 - **P04-05 Cancelar vs. boton Cancelar**: el boton de navegacion "Cancelar" (P11-11) y la accion "Cancelar esta reserva" comparten palabra; la interfaz usa "Cancelar esta reserva" / "Sí, cancelar reserva" para la accion y deja `cancelar` solo para navegar.
 - **P04-06 Limite sobre la cita original**: el limite se evalua sobre la fecha ORIGINAL (HU-C05 alternativo) y la ventana min/max sobre la NUEVA (BR-14).
+
+## SPEC-007 (alineacion a v0.2, solo documentacion; supuestos pendientes de aprobacion del estudiante)
+- **P07-01 (DEC-066..072) Resumen**: agenda por fecha con navegacion y "Otra fecha", 8 por pagina, detalle con nombre de Telegram y tipo de vehiculo, transiciones en el dominio de `reservas`, sin restriccion horaria, bloqueo de la fila de la reserva, lectura en vivo. Pendientes de aprobacion del estudiante.
+- **P07-02 Vehiculo**: HU-E02 pide "vehiculo" pero el sistema solo conoce el tipo de vehiculo (sin placa ni marca); supuesto conservador: se muestra el tipo.
+- **P07-03 Administrador y estados**: BR-05 limita el cambio de estado al empleado y la tabla de roles no lo da al administrador; supuesto conservador: el administrador ve la agenda pero no cambia estados.
+- **P07-04 Reservas pasadas sin atender**: una `confirmada` cuya hora paso permanece `confirmada` (BR-05); sigue apareciendo en la agenda de su fecha y el empleado puede iniciarla; sin "no se presento".
+- **P07-05 Reservas que cruzan la medianoche**: BR-22 las impide (terminan al cierre); si el horario llegara a cruzar medianoche, la reserva se ve en el dia de su inicio.
+- **P07-06 Dos botones, una pantalla**: "Agenda del dia" y "Atender reservas" del empleado abren la misma agenda de hoy; la SPEC no los distingue.
+
+## SPEC-008 (alineacion a v0.2, solo documentacion; supuestos pendientes de aprobacion del estudiante)
+- **P08-01 (DEC-073..077) Resumen**: entrada desde la agenda, nucleo compartido con SPEC-004 con politica de administrador, cancelar o mover una confirmada vencida, solo fecha/hora, aviso neutro. Pendientes de aprobacion del estudiante.
+- **P08-02 Motivo**: la SPEC no pide registrar el motivo de una cancelacion o cambio del administrador; supuesto conservador: sin motivo; el aviso al cliente es generico ("el lavadero cambio/cancelo tu reserva" no se distingue del cliente, ver P05-03).
+- **P08-03 Nueva fecha "futura"**: BR-18/DEC-019 dicen "futura"; supuesto conservador: `inicio > ahora` estricto, alineada a 30 min y dentro del horario; sin minimo de 2 h ni maximo de 30 dias.
+- **P08-04 Modificar la ventana segun la configuracion**: si el administrador cambia `min_anticipacion_horas` o `max_anticipacion_dias`, SPEC-008 no se ve afectada (DEC-019); solo SPEC-004 y SPEC-003 las usan.
+- **P08-05 Edicion de otros campos**: modificar servicio, tipo u observaciones de una reserva queda fuera (como en SPEC-004); se cancela y se crea otra.
