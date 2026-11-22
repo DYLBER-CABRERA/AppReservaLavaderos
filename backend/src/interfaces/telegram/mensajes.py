@@ -1,6 +1,7 @@
 """Textos de usuario (espanol, simples y cortos)."""
 from __future__ import annotations
 
+from src.modules.reservas.application import EstadoReserva
 from src.shared.contexto import Rol
 
 PEDIR_NOMBRE = "Hola. Para registrarte escribe tu nombre."
@@ -455,3 +456,151 @@ def rv_resumen(datos: str) -> str:
 def rv_confirmada(datos: str, ya_registrada: bool) -> str:
     titulo = "Tu reserva ya estaba registrada" if ya_registrada else "Reserva confirmada"
     return f"{titulo}\n{datos}"
+
+
+# ------------------------------------------------------------ Horarios y puestos (SPEC-012, administrador)
+HP_SESION_PERDIDA = "Esta pantalla ya no está vigente. Abre de nuevo Horarios y puestos desde el menú."
+HP_ERROR_GUARDADO = "No pudimos guardar los puestos. Toca Guardar para reintentar o Cancelar."
+HP_TOPE_FRANJAS = 10  # BR-21, DEC-044: como máximo 10 franjas en el aviso; el resto se resume
+
+
+def fecha_hora(dt: object) -> str:
+    """dd/mm/aaaa HH:MM (DEC-054); `dt` ya viene en la zona del lavadero."""
+    return f"{dt:%d/%m/%Y %H:%M}"  # type: ignore[str-format]
+
+
+def hp_menu(puestos: int) -> str:
+    return f"Horarios y puestos. Puestos actuales: {puestos}.\n¿Qué quieres hacer?"
+
+
+def hp_pedir_puestos(actual: int) -> str:
+    return f"Puestos actuales: {actual}.\nEscribe el nuevo número de puestos (entero de 1 a 50)."
+
+
+def hp_reintentar_puestos(motivo: str) -> str:
+    return f"{motivo}\nEscribe un número entero de 1 a 50 o toca Cancelar."
+
+
+def hp_sobrecupo(franjas: list[tuple[object, int]], puestos: int, guardado: bool) -> str:
+    """Aviso de franjas en sobrecupo: `franjas` = (inicio local, reservas activas), cronológicas."""
+    if not franjas:
+        return ""
+    cabecera = (
+        f"Atención: con {puestos} puestos estas franjas quedaron en sobrecupo."
+        if guardado
+        else f"Atención: con {puestos} puestos estas franjas quedarían en sobrecupo."
+    )
+    lineas = [
+        f"- {fecha_hora(inicio)}: {n} reserva{'s' if n != 1 else ''}"
+        for inicio, n in franjas[:HP_TOPE_FRANJAS]
+    ]
+    if len(franjas) > HP_TOPE_FRANJAS:
+        lineas.append(f"... y {len(franjas) - HP_TOPE_FRANJAS} más.")
+    return "\n".join([cabecera, *lineas, "Las reservas existentes no se cancelan ni se modifican."])
+
+
+def hp_resumen(actual: int, nuevo: int, aviso: str) -> str:
+    base = f"Vas a cambiar los puestos:\nAntes: {actual}\nAhora: {nuevo}"
+    if nuevo == actual:
+        base += "\nEs el mismo valor: no habrá cambios."
+    return f"{base}\n{aviso}" if aviso else base
+
+
+def hp_guardado(puestos: int, anterior: int, cambio: bool, aviso: str) -> str:
+    if not cambio:
+        return f"Sin cambios: el lavadero ya tiene {puestos} puestos."
+    base = f"Listo. Los puestos pasaron de {anterior} a {puestos}. Aplican a las nuevas reservas."
+    return f"{base}\n{aviso}" if aviso else base
+
+
+# ---------------------------------------------------------------- Ver servicios y tarifas (SPEC-001, cliente)
+TF_SIN_SERVICIOS = "No hay servicios disponibles en este momento."
+TF_SIN_TIPOS = "No hay tipos de vehículo disponibles en este momento."
+TF_SESION_PERDIDA = "Esta pantalla ya no está vigente. Abre de nuevo Ver servicios y tarifas desde el menú."
+TF_SERVICIO_NO_DISPONIBLE = "Ese servicio ya no está disponible."
+TF_TIPO_NO_DISPONIBLE = "Ese tipo de vehículo ya no está disponible."
+TF_DESCRIPCION_LISTA_MAX = 200  # 10 servicios por página deben caber en 4096 caracteres (BR-21)
+
+
+def formato_duracion(minutos: int) -> str:
+    """45 -> '45 min'; 60 -> '1 h'; 90 -> '1 h 30 min'."""
+    horas, resto = divmod(minutos, 60)
+    if horas == 0:
+        return f"{resto} min"
+    return f"{horas} h" if resto == 0 else f"{horas} h {resto} min"
+
+
+def tf_linea(n: int, nombre: str, descripcion: str | None) -> str:
+    if not descripcion:
+        return f"{n}. {nombre}"
+    corta = descripcion if len(descripcion) <= TF_DESCRIPCION_LISTA_MAX else (
+        descripcion[: TF_DESCRIPCION_LISTA_MAX - 1] + "…"
+    )
+    return f"{n}. {nombre}: {corta}"
+
+
+def tf_lista(lineas: list[str], pagina: int, total_paginas: int) -> str:
+    cabecera = "Servicios del lavadero. Toca uno para ver su duración y precio:"
+    return rv_pagina("\n".join([cabecera, *lineas]), pagina, total_paginas)
+
+
+def tf_servicio(nombre: str, descripcion: str | None, duracion_min: int, pagina: int, total: int) -> str:
+    texto = (
+        f"Servicio: {nombre}\n"
+        f"Descripción: {descripcion or 'sin descripción'}\n"
+        f"Duración: {formato_duracion(duracion_min)}\n"
+        "¿Para qué tipo de vehículo quieres ver el precio?"
+    )
+    return rv_pagina(texto, pagina, total)
+
+
+def tf_precio(servicio: str, tipo: str, duracion_min: int, precio: object) -> str:
+    return f"{servicio} para {tipo}: {formato_duracion(duracion_min)}, {formato_precio(precio)}"
+
+
+def tf_sin_tarifa(servicio: str, tipo: str) -> str:
+    return f"{servicio} no está disponible para {tipo}. No es posible reservarlo."
+
+
+# ---------------------------------------------------------------- Mis reservas (SPEC-006, cliente)
+MR_MENU = "Mis reservas. ¿Qué quieres ver?"
+MR_SIN_RESERVAS = "Aún no tienes reservas."
+MR_SIN_REALIZADAS = "Aún no tienes servicios realizados."
+MR_SIN_PROXIMAS = "No tienes reservas próximas."
+MR_TAMANO_PAGINA = 5  # DEC-053
+
+_ESTADOS_ETIQUETA = {  # DEC-054: derivadas de EstadoReserva, sin cadenas de estado a mano
+    EstadoReserva.CONFIRMADA: "Confirmada",
+    EstadoReserva.EN_ATENCION: "En atención",
+    EstadoReserva.FINALIZADA: "Finalizada",
+    EstadoReserva.CANCELADA: "Cancelada",
+}
+
+
+def mr_estado(valor: str) -> str:
+    try:
+        return _ESTADOS_ETIQUETA[EstadoReserva(valor)]
+    except (ValueError, KeyError):
+        return "Desconocido"
+
+
+def mr_linea(n: int, inicio: object, servicio: str, tipo: str, estado: str, precio: object) -> str:
+    return f"{n}. {fecha_hora(inicio)} - {servicio} ({tipo}) - {mr_estado(estado)} - {formato_precio(precio)}"
+
+
+def mr_lista(titulo: str, lineas: list[str], pagina: int, total_paginas: int) -> str:
+    texto = "\n".join([titulo, *lineas, "Toca una reserva para ver el detalle."])
+    texto = rv_pagina(texto, pagina, total_paginas)
+    return texto if len(texto) <= 4096 else texto[:4095] + "…"
+
+
+def mr_detalle(
+    servicio: str, tipo: str, inicio: object, fin: object, duracion_min: int, precio: object, estado: str,
+    observaciones: str | None,
+) -> str:
+    return (
+        f"Servicio: {servicio}\nVehículo: {tipo}\n"
+        f"Inicio: {fecha_hora(inicio)}\nFin: {fecha_hora(fin)}\n"
+        f"Duración: {formato_duracion(duracion_min)}\nPrecio: {formato_precio(precio)}\n"
+        f"Estado: {mr_estado(estado)}\nObservaciones: {observaciones or 'ninguna'}"
+    )

@@ -31,7 +31,7 @@ NAV = "nav_cancelar"
 PRINCIPAL = "principal"
 # Datos en memoria de cada flujo del administrador; Cancelar los descarta todos (un texto posterior
 # a un flujo cancelado cae en "pantalla no vigente" en vez de seguir un paso viejo).
-FLUJOS = ("cfg_flujo", "emp_flujo", "srv_flujo", "cat_flujo")
+FLUJOS = ("cfg_flujo", "emp_flujo", "srv_flujo", "cat_flujo", "hp_flujo")
 
 _RENDER: dict[str, Renderizador] = {}
 
@@ -45,6 +45,13 @@ def registrar(prefijos: tuple[str, ...], fn: Renderizador) -> None:
 def pantalla(context: Any, actual: str) -> None:
     """Se muestra un menu, lista o detalle: Cancelar sube a su padre."""
     context.user_data[NAV] = {"actual": actual, "aborta": False}
+
+
+def descartar_flujos(context: Any) -> None:
+    """Olvida los flujos en curso (incluido el de reservar): al abrir otra funcionalidad del cliente un paso
+    viejo no debe interceptar Cancelar."""
+    for clave in (*FLUJOS, "rv_flujo"):
+        context.user_data.pop(clave, None)
 
 
 def iniciar_flujo(context: Any, texto: str, origen: str) -> None:
@@ -73,6 +80,14 @@ def padre(actual: str) -> str:
         return "tar:menu"
     if actual.startswith(("emp:lista", "emp:pg:")):
         return "emp:menu"
+    if actual.startswith("tf:sv|"):  # servicio -> lista de servicios (misma pagina)
+        return f"tf:l:{actual.split('|')[1]}"
+    if actual.startswith("tf:rs|"):  # precio del par -> servicio
+        return actual.replace("tf:rs|", "tf:sv|", 1)
+    if actual.startswith(("mr:prox:", "mr:hist:")):
+        return "mr:menu"
+    if actual.startswith("mr:det|"):  # detalle -> la lista de la que vino
+        return actual.split("|")[1]
     return PRINCIPAL  # cfg:menu, emp:menu, cat:menu y cualquier otra
 
 

@@ -271,7 +271,9 @@ def crear_handlers_admin(identidad: IdentidadApi, config: ConfiguracionApi) -> l
         except Exception as exc:
             return await falla(update, context, exc)
         context.user_data[FLUJO] = {}  # type: ignore[index]
-        navegacion.iniciar_flujo(context, mensajes.CFG_CANCELADO, "cfg:menu")
+        # Desde "Horarios y puestos" (SPEC-012) Cancelar vuelve a ese menu; desde Configuracion, a este.
+        origen = navegacion.origen_o(context, ("hp:",), "cfg:menu")
+        navegacion.iniciar_flujo(context, mensajes.CFG_CANCELADO, origen)
         await responder(
             update,
             f"Horario actual:\n{mensajes.semana_texto(_semana(cfg))}\n\n{mensajes.CFG_ELEGIR_DIA}",
@@ -460,7 +462,10 @@ def crear_handlers_admin(identidad: IdentidadApi, config: ConfiguracionApi) -> l
     ]
     texto = filters.TEXT & ~filters.COMMAND
     conv = ConversationHandler(
-        entry_points=[cb(menu, f"^{teclados.CB_CFG_MENU}$")],
+        entry_points=[
+            cb(menu, f"^{teclados.CB_CFG_MENU}$"),
+            cb(horario_inicio, f"^{teclados.CB_CFG_HORARIO}$"),  # tambien desde Horarios y puestos (DEC-046)
+        ],
         states={
             MENU: acciones_menu,
             NOMBRE: [cb(nombre_igual, f"^{teclados.CB_CFG_IGUAL}$"), MessageHandler(texto, nombre_texto)],

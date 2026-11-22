@@ -58,7 +58,10 @@ def mensaje_de_error(exc: Exception) -> str:
             return VINCULACION_NO_PERMITIDA
         if codigo == "error_guardado":
             return mensajes.CFG_ERROR_GUARDADO
-        if codigo in ("validacion", "servicio_invalido", "tipo_vehiculo_invalido", "precio_invalido"):
+        if codigo in (
+            "validacion", "servicio_invalido", "tipo_vehiculo_invalido", "precio_invalido",
+            "puestos_invalidos",
+        ):
             return exc.mensaje
         if codigo in _RESERVAS:  # SPEC-003
             return _RESERVAS[codigo]

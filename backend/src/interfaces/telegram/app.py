@@ -9,8 +9,11 @@ from telegram.ext import Application, ApplicationBuilder, ContextTypes
 from src.interfaces.telegram import mensajes
 from src.interfaces.telegram.handlers.admin import crear_handlers_admin
 from src.interfaces.telegram.handlers.comun import crear_handlers
+from src.interfaces.telegram.handlers.consulta_tarifas import crear_handlers_consulta_tarifas
 from src.interfaces.telegram.handlers.demo import CambiarRolDemoFn, comandos_demo, registrar_demo
 from src.interfaces.telegram.handlers.empleados import crear_handlers_empleados
+from src.interfaces.telegram.handlers.horarios_puestos import crear_handlers_horarios_puestos
+from src.interfaces.telegram.handlers.mis_reservas import crear_handlers_mis_reservas
 from src.interfaces.telegram.handlers.navegacion import crear_handlers_navegacion
 from src.interfaces.telegram.handlers.reservas import crear_handlers_reservas
 from src.interfaces.telegram.handlers.servicios import crear_handlers_servicios
@@ -70,6 +73,15 @@ def crear_aplicacion(
             app.add_handler(h)
     if catalogo is not None and configuracion is not None and reservas is not None:  # SPEC-003
         for h in crear_handlers_reservas(identidad, catalogo, configuracion, reservas, reloj):
+            app.add_handler(h)
+    if configuracion is not None and reservas is not None:  # SPEC-012 (puestos y sobrecupo)
+        for h in crear_handlers_horarios_puestos(identidad, configuracion, reservas):
+            app.add_handler(h)
+    if catalogo is not None:  # SPEC-001 (cliente, solo lectura)
+        for h in crear_handlers_consulta_tarifas(identidad, catalogo):
+            app.add_handler(h)
+    if reservas is not None:  # SPEC-006 (cliente)
+        for h in crear_handlers_mis_reservas(identidad, reservas):
             app.add_handler(h)
     for h in crear_handlers_navegacion(identidad):  # Cancelar sin estado en memoria (P11-11)
         app.add_handler(h)

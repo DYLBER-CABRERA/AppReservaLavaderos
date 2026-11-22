@@ -72,18 +72,35 @@ CB_RV_OK = "rv:ok:"  # + token (32 caracteres hex): 38 bytes
 CB_RV_ALT = "rv:a:"  # + indice de la alternativa
 CB_RV_OTRA = "rv:otra"
 CB_RV_FIN = "rv:fin"
+CB_HP_MENU = "hp:menu"  # SPEC-012: Horarios y puestos (el horario usa cfg:horario; la duracion, srv:lista)
+CB_HP_PUESTOS = "hp:pu"
+CB_HP_OK = "hp:ok"
+CB_TF_MENU = "tf:menu"  # SPEC-001: Ver servicios y tarifas (cliente, solo lectura)
+CB_TF_LISTA = "tf:l:"  # + pagina
+CB_TF_SERV = "tf:s:"  # + servicio_id (UUID, 36): 41 bytes
+CB_TF_TPAG = "tf:tp:"  # + pagina de tipos (el servicio viaja en el estado)
+CB_TF_TIPO = "tf:t:"  # + tipo_id (UUID, 36): 41 bytes
+CB_MR_MENU = "mr:menu"  # SPEC-006: Mis reservas (cliente)
+CB_MR_PROX = "mr:prox:"  # + pagina
+CB_MR_HIST = "mr:hist:"  # + a|r + ":" + pagina (a = todas, r = solo realizadas)
+CB_MR_DET = "mr:d:"  # + reserva_id (UUID, 36): 41 bytes
+
+
+_ENTRADAS = {  # clave del menu -> callback de la funcionalidad ya construida
+    "reservar": CB_RV_MENU,
+    "configuracion": CB_CFG_MENU,
+    "empleados": CB_EMP_MENU,
+    "servicios": CB_CAT_MENU,
+    "horarios": CB_HP_MENU,
+    "tarifas": CB_TF_MENU,
+    "mis_reservas": CB_MR_MENU,
+}
 
 
 def menu_por_rol(rol: Rol) -> InlineKeyboardMarkup:
     filas = [
-        [InlineKeyboardButton(texto, callback_data=CB_RV_MENU)]
-        if clave == "reservar"
-        else [InlineKeyboardButton(texto, callback_data=CB_CFG_MENU)]
-        if clave == "configuracion"
-        else [InlineKeyboardButton(texto, callback_data=CB_EMP_MENU)]
-        if clave == "empleados"
-        else [InlineKeyboardButton(texto, callback_data=CB_CAT_MENU)]
-        if clave == "servicios"
+        [InlineKeyboardButton(texto, callback_data=_ENTRADAS[clave])]
+        if clave in _ENTRADAS
         else [InlineKeyboardButton(f"{texto} (proximamente)", callback_data=f"{CB_PROX}{clave}")]
         for clave, texto in MENU[rol]
     ]
@@ -343,3 +360,95 @@ def rv_alternativas(horas: list[str]) -> InlineKeyboardMarkup:
 
 def rv_fin() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([[_b("Volver al menú", CB_RV_FIN)]])
+
+
+# ---------------------------------------------------------------- Horarios y puestos (SPEC-012)
+def menu_horarios_puestos() -> InlineKeyboardMarkup:
+    """Puestos (hp:*), horario (flujo de SPEC-009, `cfg:horario`) y atajo a los servicios (SPEC-010)."""
+    return _con_cancelar(
+        [_b("Puestos", CB_HP_PUESTOS)],
+        [_b("Horario de atención", CB_CFG_HORARIO)],
+        [_b("Duración de servicios", CB_SRV_LISTA)],
+    )
+
+
+def hp_guardar() -> InlineKeyboardMarkup:
+    return _con_cancelar([_b("Guardar", CB_HP_OK)])
+
+
+# ---------------------------------------------------------------- Ver servicios y tarifas (SPEC-001)
+def volver() -> InlineKeyboardMarkup:
+    """Solo 'Volver' (usa Cancelar: sube un nivel)."""
+    return InlineKeyboardMarkup([[_b("Volver", CB_CANCELAR)]])
+
+
+def reintentar(cb: str) -> InlineKeyboardMarkup:
+    """Reintentar repite la misma consulta (el callback es el de la pantalla que falló)."""
+    return _con_cancelar([_b("Reintentar", cb)])
+
+
+def tf_servicios(
+    servicios: list[tuple[str, str]], pagina: int, hay_anterior: bool, hay_siguiente: bool
+) -> InlineKeyboardMarkup:
+    filas = [[_b(nombre[:40], f"{CB_TF_SERV}{sid}")] for sid, nombre in servicios]
+    nav = _nav(CB_TF_LISTA, pagina, hay_anterior, hay_siguiente)
+    if nav:
+        filas.append(nav)
+    return _con_cancelar(*filas)
+
+
+def tf_tipos(
+    tipos: list[tuple[str, str]], pagina: int, hay_anterior: bool, hay_siguiente: bool
+) -> InlineKeyboardMarkup:
+    filas = [[_b(nombre[:40], f"{CB_TF_TIPO}{tid}")] for tid, nombre in tipos]
+    nav = _nav(CB_TF_TPAG, pagina, hay_anterior, hay_siguiente)
+    if nav:
+        filas.append(nav)
+    filas.append([_b("Ver otros servicios", CB_TF_MENU)])
+    return _con_cancelar(*filas)
+
+
+def tf_sin_tipos() -> InlineKeyboardMarkup:
+    return _con_cancelar([_b("Ver otros servicios", CB_TF_MENU)])
+
+
+def tf_tras_precio(servicio_id: str) -> InlineKeyboardMarkup:
+    return _con_cancelar(
+        [_b("Elegir otro tipo", f"{CB_TF_SERV}{servicio_id}")],
+        [_b("Ver otros servicios", CB_TF_MENU)],
+    )
+
+
+# ---------------------------------------------------------------- Mis reservas (SPEC-006)
+def mr_menu() -> InlineKeyboardMarkup:
+    return _con_cancelar(
+        [_b("Próximas", f"{CB_MR_PROX}0")],
+        [_b("Historial", f"{CB_MR_HIST}a:0")],
+    )
+
+
+def mr_lista(
+    reservas: list[tuple[str, str]], prefijo_pag: str, pagina: int, hay_anterior: bool, hay_siguiente: bool,
+    filtro: str | None,
+) -> InlineKeyboardMarkup:
+    """`reservas`: (reserva_id, etiqueta). `filtro`: 'a' (historial, ofrece Solo realizadas), 'r' (ofrece
+    Ver todas) o None (próximas). `prefijo_pag` ya incluye el filtro (p. ej. `mr:hist:a:`)."""
+    filas = [[_b(et[:40], f"{CB_MR_DET}{rid}")] for rid, et in reservas]
+    nav = _nav(prefijo_pag, pagina, hay_anterior, hay_siguiente)
+    if nav:
+        filas.append(nav)
+    if filtro == "a":
+        filas.append([_b("Solo realizadas", f"{CB_MR_HIST}r:0")])
+    elif filtro == "r":
+        filas.append([_b("Ver todas", f"{CB_MR_HIST}a:0")])
+    return _con_cancelar(*filas)
+
+
+def mr_vacia(filtro: str | None) -> InlineKeyboardMarkup:
+    if filtro == "r":
+        return _con_cancelar([_b("Ver todas", f"{CB_MR_HIST}a:0")])
+    return volver()
+
+
+def mr_detalle(lista_cb: str) -> InlineKeyboardMarkup:
+    return _con_cancelar([_b("Volver a la lista", lista_cb)])

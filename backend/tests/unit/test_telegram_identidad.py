@@ -111,9 +111,8 @@ def test_start_nuevo_pide_nombre_y_registra():
     cmd = f.llamadas[1][1]
     assert (cmd.telegram_id, cmd.lavadero_id, cmd.nombre) == (TID, LAV, "  Ana  ")
     assert "Quedaste registrado" in texto(m2)
-    # "Reservar turno" ya funciona (SPEC-003); el resto del menu sigue como "proximamente"
-    assert botones(m2)[0] == "Reservar turno"
-    assert all("proximamente" in b for b in botones(m2)[1:])
+    # Las tres opciones del cliente ya funcionan (SPEC-003, SPEC-006 y SPEC-001): ninguna es "proximamente"
+    assert botones(m2) == ["Reservar turno", "Mis reservas", "Ver servicios y tarifas"]
 
 
 @pytest.mark.ac("AC-015-03")
