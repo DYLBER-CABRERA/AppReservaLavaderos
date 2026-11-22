@@ -18,7 +18,7 @@ Prioridad por valor y dependencias (el estudiante puede reordenar). Marcar `[x]`
 
 ## Fase 3 — Núcleo de reservas (el centro de la demo)
 - [ ] SPEC-002 disponibilidad
-- [ ] SPEC-003 creación de reserva (+ prueba de concurrencia del último cupo + idempotencia) — backend listo (rama feat/spec-003); faltan interfaz de Telegram y revisión de QA
+- [x] SPEC-003 creación de reserva (+ prueba de concurrencia del último cupo + idempotencia) — backend + interfaz Telegram + QA e2e listos (rama feat/spec-003, 12/12 AC, 913 pruebas verdes); falta la aprobación del estudiante de DEC-031..041
 - [ ] SPEC-004 modificación y cancelación
 
 ## Fase 4 — Operación
