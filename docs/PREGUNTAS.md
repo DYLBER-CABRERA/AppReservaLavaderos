@@ -181,3 +181,19 @@
 - **P08-03 Nueva fecha "futura"**: BR-18/DEC-019 dicen "futura"; supuesto conservador: `inicio > ahora` estricto, alineada a 30 min y dentro del horario; sin minimo de 2 h ni maximo de 30 dias.
 - **P08-04 Modificar la ventana segun la configuracion**: si el administrador cambia `min_anticipacion_horas` o `max_anticipacion_dias`, SPEC-008 no se ve afectada (DEC-019); solo SPEC-004 y SPEC-003 las usan.
 - **P08-05 Edicion de otros campos**: modificar servicio, tipo u observaciones de una reserva queda fuera (como en SPEC-004); se cancela y se crea otra.
+
+## SPEC-005 (alineacion a v0.2, solo documentacion; supuestos pendientes de aprobacion del estudiante)
+- **P05-01 (DEC-078..085) Resumen**: outbox `recordatorio` + job cada 30 s en el proceso del bot, programacion desde los handlers, tipos y estados sin migracion, retraso maximo de 15 min para recordatorios, 3 intentos y `Forbidden` sin reintento, aviso solo al cliente. Pendientes de aprobacion del estudiante.
+- **P05-02 No atomico**: programar los avisos desde el handler despues del commit puede perder un aviso si el bot cae entre ambos pasos (el cliente ve el resultado en pantalla pero no recibe el mensaje ni los recordatorios). Supuesto conservador: aceptado en el prototipo; alternativa mas robusta: tabla de eventos o reconciliacion leyendo `reserva` e `historial_estado` en cada tick (mas codigo).
+- **P05-03 Aviso neutro**: el aviso de cambio o cancelacion no distingue si lo hizo el cliente o el administrador (la tabla `recordatorio` no tiene columna de origen); supuesto conservador: texto neutro. Se puede anadir un tipo (`cancelacion_negocio`) sin migracion.
+- **P05-04 Administrador no avisado**: BR-09 habla de "partes afectadas"; supuesto conservador: solo el cliente; el administrador ve el resultado en pantalla y la agenda.
+- **P05-05 Dependencia del job**: el `JobQueue` de python-telegram-bot requiere el extra `job-queue` (APScheduler); alternativa sin dependencia: `asyncio.create_task` con un bucle de 30 s iniciado en `post_init`. Decision del estudiante sobre `pyproject` y ADR-008.
+- **P05-06 Duplicados posibles**: el reclamo antes de enviar (`intentos + 1`) da entrega "al menos una vez": si el bot cae despues de enviar y antes de marcar `enviado`, el aviso se reenvia al reiniciar. Aceptado.
+- **P05-07 Zona horaria y DST**: los recordatorios se calculan sobre instantes (`timestamptz`); el texto usa la zona del lavadero. No se consideran cambios de horario de verano especiales.
+
+## SPEC-014 (alineacion a v0.2, solo documentacion; supuestos pendientes de aprobacion del estudiante)
+- **P14-01 (DEC-086..092) Resumen**: un Resumen con 4 secciones, periodo por botones o rango escrito, formulas de ocupacion y cancelaciones, `consultas` como modulo de lectura. Pendientes de aprobacion del estudiante. Lectura transversal: `consultas.infrastructure` lee tablas de `reservas`, `catalogo` e `identidad_acceso` con SQL de solo lectura (aceptada para un modulo de lectura; si el import-linter la rechaza, alternativa: puertos de lectura en cada modulo).
+- **P14-02 Ocupacion con valores actuales**: usa el horario y los puestos vigentes, no los de la epoca del periodo; la SPEC no define la formula. Supuesto conservador: simple, y puede superar 100 % si hubo sobrecupo (BR-23).
+- **P14-03 Reportes por servicio y tipo**: la SPEC pide "servicios mas solicitados"; no se pide desglose por tipo de vehiculo; supuesto conservador: solo por servicio.
+- **P14-04 Disponibilidad 99 %**: RNF-014-02 (99 %) se cumple igual que RNF-06 (el bot y la base de datos); no hay mecanismo especifico.
+- **P14-05 Periodos futuros**: se permiten (reservas ya programadas); supuesto conservador.
