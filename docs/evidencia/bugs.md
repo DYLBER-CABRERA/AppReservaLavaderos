@@ -71,3 +71,13 @@ Defectos abiertos que violen un AC o BR de SPEC-003: **ninguno** (no hay BUG-003
 - **OBS-26 (limite de la prueba).** El arnes e2e imita el despacho de python-telegram-bot (entry points sin estado; estados y fallbacks con estado; handler global de Cancelar) pero no usa la API real; el doble toque simultaneo reusa el mismo `user_data` en dos hilos, escenario mas duro que el real (un chat serializa sus updates).
 - **OBS-27 (informativa).** Dia 30 de la ventana: con el reloj a las 08:00 solo cabe el inicio de las 08:00 (`inicio <= ahora + 30 d`, inclusivo); el dia se ofrece con una sola hora. Es correcto segun AC-003-04.
 - **Riesgos del informe (RSK-01..07).** RSK de concurrencia/sobrecupo: mitigado y probado con hilos reales (AC-003-06: 2 y 6 clientes por el ultimo cupo, K puestos) y a nivel de casos de uso con 20 hilos; RSK de idempotencia/doble toque: probado (AC-003-02); RSK de aislamiento entre lavaderos: probado con ids ajenos en lista, boton forzado y estado manipulado (AC-003-10); el resto de RSK no depende de esta SPEC y no se re-evaluaron. Pendiente fuera de alcance: ERROR intermitente de `test_rendimiento_spec013`.
+
+## SPEC-012 y SPEC-006 (backend; corrida completa 1049 pasadas / 0 falladas / 0 omitidas, sin xfail, PostgreSQL real)
+
+Defectos abiertos que violen un AC o BR de SPEC-012 o SPEC-006: **ninguno** (no hay BUG-012-nn ni BUG-006-nn). Verificacion por mutacion real (revertida): cambiar `activas > puestos` por `>=` en `franjas_en_sobrecupo` hace fallar 4 pruebas de AC-012-06/08/03; quitar el filtro `cliente_membresia_id` del listado hace fallar 2 de AC-006-02/06.
+
+### Observaciones SPEC-012 y SPEC-006
+
+- **OBS-28 (limitacion conocida aceptada, P12-02).** `ConfirmarReserva` lee los puestos antes de `bloquear_lavadero`; una confirmacion simultanea con `ConfigurarPuestos` puede entrar con el valor anterior y quedar en sobrecupo (BR-23 ya admite sobrecupo temporal). No se corrigio por indicacion expresa; mejora posible: releer los puestos dentro del bloqueo. `test_configurar_puestos_espera_el_bloqueo_del_lavadero` prueba solo que `ConfigurarPuestos` respeta el `FOR UPDATE`.
+- **OBS-29 (compatibilidad, P12-08).** Los campos nuevos de `ConfiguracionApi` y `ReservasApi` tienen valor por defecto `None` para no modificar pruebas existentes que las construyen de forma posicional; en la composicion real siempre estan presentes.
+- **OBS-30 (limite de la prueba de rendimiento).** Mide los casos de uso por el puente hilo-loop del bot, sin la latencia de la API de Telegram; `ConsultarSobrecupo` es la operacion mas lenta (0.82-1.07 s) porque cuenta en Python todas las reservas activas futuras (P12-07).

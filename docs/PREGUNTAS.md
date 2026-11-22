@@ -147,6 +147,10 @@
 - **P12-02 Carrera con reservas**: `ConfirmarReserva` lee los puestos antes de `bloquear_lavadero`; una confirmacion simultanea con la reduccion de puestos puede entrar con el valor anterior y quedar en sobrecupo. Supuesto conservador: se acepta en el prototipo (BR-23 ya admite sobrecupo temporal); mejora posible: releer los puestos dentro del bloqueo.
 - **P12-03 Reducir el horario**: la SPEC no dice que pasa con reservas futuras fuera del nuevo horario (analogo a BR-23). Supuesto conservador: no se cancelan ni se advierten; SPEC-009 manda.
 - **P12-04 Cota de puestos**: 50 es un valor inventado para evitar entradas absurdas; si el estudiante quiere otra cota, cambia una constante.
+- **P12-05 (backend) Franja "futura"**: la SPEC dice "franjas futuras" sin precisar la que esta en curso. Supuesto conservador (literal): cuenta la franja de 30 min cuyo inicio es >= ahora; la franja ya iniciada no cuenta, aunque sus reservas sigan activas. `ConsultarSobrecupo` devuelve TODAS las franjas; el limite de 10 + "y N mas" (DEC-044) es de la interfaz.
+- **P12-06 (backend) Idempotencia y bloqueo**: `ConfigurarPuestos` con el mismo valor no escribe ni hace commit (`PuestosDto.cambio` False) pero igual toma el `FOR UPDATE` del lavadero (lee el valor vigente bajo bloqueo). `ConsultarSobrecupo` valida `puestos_nuevos` con las mismas cotas 1..50 y exige rol administrador.
+- **P12-07 (backend) Costo del sobrecupo**: `ConsultarSobrecupo` trae las reservas activas con `fin` > ahora del lavadero y cuenta por franja en el dominio (Python). Con 50 usuarios y 1 000 reservas el peor caso medido fue 0.82-1.07 s (umbral 1.5 s). Si el volumen crece, mover la agregacion a SQL (`generate_series` por reserva).
+- **P12-08 (backend) API con campos nuevos**: `ConfiguracionApi.configurar_puestos` y `ReservasApi.consultar_sobrecupo/listar_mis_reservas/obtener_mi_reserva` tienen valor por defecto `None` solo para no romper pruebas que construyen esas APIs de forma posicional (`test_telegram_configuracion`, `test_telegram_reservas`); en la composicion real siempre estan presentes.
 
 ## SPEC-001 (alineacion a v0.2, solo documentacion; supuestos pendientes de aprobacion del estudiante)
 - **P01-01 (DEC-048..051) Resumen**: solo lectura sobre `ConsultarCatalogo`, rol cliente exigido en el handler, formatos de precio y duracion, tipos elegidos despues del servicio (como pide HU-C02). Pendientes de aprobacion del estudiante.
@@ -158,6 +162,10 @@
 - **P06-02 Servicios realizados**: la SPEC no define "servicios realizados"; supuesto conservador: reservas en estado finalizada (BR-13).
 - **P06-03 Historial de cambios al cliente**: BR-07 pide trazabilidad pero no que el cliente la vea; supuesto conservador: no se muestra `historial_estado` al cliente.
 - **P06-04 Acceso de empleado/administrador**: la SPEC solo da el historial al cliente (BR-01); supuesto conservador: denegado a otros roles (tienen la agenda de SPEC-007 y la gestion de SPEC-008).
+- **P06-05 (backend) Orden y empate**: historial por `inicio` descendente y proximas ascendente; el empate se resuelve por `id` ascendente en ambos (la SPEC dice "empate por id" sin direccion); es estable entre paginas.
+- **P06-06 (backend) Proximas**: "fin posterior a ahora" es estricto (`fin > ahora`): una reserva cuyo fin es exactamente ahora ya terminó y no aparece; una en curso (inicio pasado, fin futuro) si.
+- **P06-07 (backend) Puerto de listado**: ademas de `listar_por_cliente` y `obtener`, el puerto tiene `contar_por_cliente` (mismos filtros) para paginar en SQL y acotar la pagina (fuera de rango = ultima); `solo_futuras` de la SPEC se llama `fin_despues_de` (recibe el instante de `Clock`) y `orden` es "asc" o "desc".
+- **P06-08 (backend) Nombre faltante**: si el catalogo no devolviera el servicio o el tipo de una reserva (las FK lo impiden), el listado muestra "(no disponible)" en vez de fallar; el detalle responde NoEncontrado.
 
 ## SPEC-004 (alineacion a v0.2, solo documentacion; supuestos pendientes de aprobacion del estudiante)
 - **P04-01 (DEC-056..065) Resumen**: limite = `limite_cambio_horas` inclusivo, solo fecha/hora, dos pasos con bloqueo lavadero->reserva, cupo sin contar la propia reserva, idempotencia, historial sin columnas nuevas, aviso por el handler. Pendientes de aprobacion del estudiante.
