@@ -82,6 +82,25 @@ class ReservaDto:
 
 
 @dataclass(frozen=True, slots=True)
+class FranjaSobrecupoDto:
+    inicio: datetime  # en la zona del lavadero
+    activas: int  # reservas activas en la franja de 30 min [inicio, inicio + 30 min)
+
+
+@dataclass(frozen=True, slots=True)
+class SobrecupoDto:
+    """Resultado de `ConsultarSobrecupo` (DEC-044): todas las franjas, en orden cronologico."""
+
+    puestos_nuevos: int
+    zona_horaria: str
+    franjas: tuple[FranjaSobrecupoDto, ...]
+
+    @property
+    def hay_sobrecupo(self) -> bool:
+        return bool(self.franjas)
+
+
+@dataclass(frozen=True, slots=True)
 class ResultadoConfirmacionDto:
     reserva: ReservaDto
     ya_registrada: bool  # True: doble envio del mismo token; es la misma reserva (AC-003-02)

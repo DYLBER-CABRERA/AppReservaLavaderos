@@ -30,6 +30,7 @@ from src.modules.configuracion.application import (
     ActualizarDatosLavadero,
     ConfiguracionApi,
     ConfigurarHorario,
+    ConfigurarPuestos,
     ConfigurarReglas,
     ConsultarConfiguracion,
     ExisteLavadero,
@@ -54,6 +55,7 @@ from src.modules.identidad_acceso.infrastructure.sql import IdentidadUowSql
 from src.modules.reservas.application import (
     ConfirmarReserva,
     ConsultarFranjasLibres,
+    ConsultarSobrecupo,
     PrepararReserva,
     ReservasApi,
 )
@@ -122,6 +124,7 @@ def componer_configuracion(
         actualizar_datos=ActualizarDatosLavadero(uow, autz),
         configurar_horario=ConfigurarHorario(uow, autz),
         configurar_reglas=ConfigurarReglas(uow, autz),
+        configurar_puestos=ConfigurarPuestos(uow, autz),
     )
 
 
@@ -161,6 +164,7 @@ def componer_reservas(
         consultar_franjas_libres=ConsultarFranjasLibres(*args),
         preparar_reserva=PrepararReserva(*args),
         confirmar_reserva=ConfirmarReserva(*args),
+        consultar_sobrecupo=ConsultarSobrecupo(uow, configuracion.lectura, identidad.autorizacion, reloj),
     )
 
 

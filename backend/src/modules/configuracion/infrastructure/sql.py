@@ -83,6 +83,12 @@ class ConfiguracionSql:
         )
 
     @_traducir_fallo
+    def guardar_puestos(self, lavadero_id: UUID, puestos: int) -> None:
+        self._s.execute(
+            text("UPDATE lavadero SET puestos = :p WHERE id = :l"), {"p": puestos, "l": lavadero_id}
+        )
+
+    @_traducir_fallo
     def reemplazar_horario(self, lavadero_id: UUID, tramos: list[Tramo]) -> None:
         self._s.execute(text("DELETE FROM horario_atencion WHERE lavadero_id = :l"), {"l": lavadero_id})
         for t in tramos:

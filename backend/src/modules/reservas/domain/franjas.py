@@ -3,6 +3,7 @@ la hora actual entra como argumento (el caso de uso la obtiene del puerto Clock)
 from __future__ import annotations
 
 import math
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
@@ -30,6 +31,30 @@ class Ocupacion:
 
     inicio: datetime
     fin: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class FranjaSobrecupo:
+    """Franja de 30 min (inicio en UTC) con mas reservas activas que los puestos evaluados."""
+
+    inicio: datetime
+    activas: int
+
+
+def franjas_en_sobrecupo(
+    ocupaciones: Sequence[Ocupacion], puestos: int, ahora: datetime
+) -> list[FranjaSobrecupo]:
+    """BR-23, AC-012-06: franjas FUTURAS (inicio >= ahora) con activas > puestos; igual NO es sobrecupo.
+    `ocupaciones` son solo reservas activas; cada una aporta una unidad a cada franja de 30 min que cubre
+    (las reservas nacen alineadas a la rejilla de 30 min, BR-16). Orden cronologico."""
+    conteo: Counter[datetime] = Counter()
+    for o in ocupaciones:
+        cursor, fin = o.inicio.astimezone(UTC), o.fin.astimezone(UTC)
+        while cursor < fin:
+            if cursor >= ahora:
+                conteo[cursor] += 1
+            cursor += FRANJA
+    return [FranjaSobrecupo(i, n) for i, n in sorted(conteo.items()) if n > puestos]
 
 
 def franjas_ocupadas(duracion_min: int) -> int:

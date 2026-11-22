@@ -28,6 +28,10 @@ class ReservaRepo(Protocol):
         """Inserta la reserva y su primer `historial_estado` (None -> estado) en la transaccion actual."""
         ...
 
+    def ocupaciones_futuras(self, lavadero_id: UUID, desde: datetime) -> list[Ocupacion]:
+        """Reservas activas (DEC-035) del lavadero cuyo `fin` es posterior a `desde` (SPEC-012, sobrecupo)."""
+        ...
+
 
 class ReservasUoW(Protocol):
     """Unidad de trabajo: una transaccion corta."""

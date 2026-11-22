@@ -24,6 +24,10 @@ class ConfiguracionRepo(Protocol):
 
     def reemplazar_horario(self, lavadero_id: UUID, tramos: list[Tramo]) -> None: ...
 
+    def guardar_puestos(self, lavadero_id: UUID, puestos: int) -> None:
+        """UPDATE de `lavadero.puestos` (SPEC-012). ErrorGuardado ante fallo tecnico."""
+        ...
+
 
 class ConfiguracionUoW(Protocol):
     """Unidad de trabajo: una transaccion corta."""

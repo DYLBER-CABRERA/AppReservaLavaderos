@@ -9,10 +9,12 @@ from src.modules.configuracion.application.dto import (
     ActualizarDatosCmd,
     ConfiguracionDto,
     ConfigurarHorarioCmd,
+    ConfigurarPuestosCmd,
     ConfigurarReglasCmd,
     DatosLavaderoDto,
     DiaHorarioDto,
     HorarioDto,
+    PuestosDto,
     ReglasDto,
     TramoDto,
 )
@@ -24,6 +26,7 @@ from src.modules.configuracion.domain.modelo import (
     construir_horario,
     construir_reglas,
     normalizar_nombre,
+    validar_puestos,
     validar_zona_horaria,
 )
 from src.modules.identidad_acceso.application import Autorizacion
@@ -110,7 +113,7 @@ class ConsultarConfiguracion:
         return self(lavadero_id).reglas
 
     def puestos(self, lavadero_id: UUID) -> int:
-        """Puestos del lavadero (DEC-039, solo lectura; SPEC-012 los cambiara)."""
+        """Puestos del lavadero (DEC-039). Se cambian con `ConfigurarPuestos` (SPEC-012)."""
         return self(lavadero_id).puestos
 
 
@@ -170,6 +173,31 @@ class ConfigurarHorario:
             uow.repo.reemplazar_horario(ctx.lavadero_id, tramos)
             uow.commit()
         return _horario_dto(ctx.lavadero_id, datos.zona_horaria, tramos)
+
+
+class ConfigurarPuestos:
+    """HU-A06 (SPEC-012): numero de puestos del lavadero, entero de 1 a 50 (DEC-043).
+
+    Solo administrador (BR-04, AC-012-07). Toma `FOR UPDATE` del lavadero (DEC-045) y es idempotente: el mismo
+    valor no escribe nada (`PuestosDto.cambio` False, AC-012-05). Reducir NO cancela ni modifica reservas
+    (BR-23, AC-012-10): la interfaz llama despues a `reservas.consultar_sobrecupo` para advertir. No lee
+    `reserva` (DEC-045). Errores: PuestosInvalidos (AC-012-04), ErrorGuardado (AC-012-09, valor anterior
+    intacto), NoAutorizado/SinPerfilEnLavadero/MembresiaDesactivada, NoEncontrado.
+    """
+
+    def __init__(self, uow: UowFactory, autz: Autorizacion) -> None:
+        self._uow, self._autz = uow, autz
+
+    def __call__(self, cmd: ConfigurarPuestosCmd, ctx: Contexto) -> PuestosDto:
+        self._autz.exigir(ctx, Rol.ADMINISTRADOR)
+        puestos = validar_puestos(cmd.puestos)
+        with self._uow() as uow:
+            datos, _ = _cargar(uow, ctx.lavadero_id, bloquear=True)
+            self._autz.exigir_recurso(ctx, datos.lavadero_id)
+            if puestos != datos.puestos:
+                uow.repo.guardar_puestos(ctx.lavadero_id, puestos)
+                uow.commit()
+        return PuestosDto(ctx.lavadero_id, puestos, datos.puestos)
 
 
 class ConfigurarReglas:

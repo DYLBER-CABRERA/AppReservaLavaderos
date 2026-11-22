@@ -72,6 +72,30 @@ class ConfigurarHorarioCmd:
 
 
 @dataclass(frozen=True, slots=True)
+class ConfigurarPuestosCmd:
+    """`puestos`: entero o texto de solo digitos; se valida con `validar_puestos` (1 a 50)."""
+
+    puestos: int | str | None
+
+
+@dataclass(frozen=True, slots=True)
+class PuestosDto:
+    lavadero_id: UUID
+    puestos: int  # valor vigente tras la operacion
+    anterior: int  # valor vigente antes de la operacion
+
+    @property
+    def cambio(self) -> bool:
+        """False: mismo valor, no se escribio nada ("sin cambios", AC-012-05)."""
+        return self.puestos != self.anterior
+
+    @property
+    def reducido(self) -> bool:
+        """True: la capacidad bajo; la interfaz debe consultar el sobrecupo (BR-23)."""
+        return self.puestos < self.anterior
+
+
+@dataclass(frozen=True, slots=True)
 class ConfigurarReglasCmd:
     min_anticipacion_horas: int | None
     max_anticipacion_dias: int | None

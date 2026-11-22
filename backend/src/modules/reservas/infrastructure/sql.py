@@ -74,6 +74,13 @@ class ReservaSql:
         ).all()
         return [Ocupacion(f.inicio, f.fin) for f in filas]
 
+    def ocupaciones_futuras(self, lavadero_id: UUID, desde: datetime) -> list[Ocupacion]:
+        filas: Any = self._s.execute(
+            text("SELECT inicio, fin FROM reserva WHERE lavadero_id = :l AND estado = ANY(:e) AND fin > :d"),
+            {"l": lavadero_id, "e": _ACTIVOS, "d": desde},
+        ).all()
+        return [Ocupacion(f.inicio, f.fin) for f in filas]
+
     @_traducir_fallo
     def insertar(self, nueva: NuevaReserva, responsable_membresia_id: UUID, ahora: datetime) -> Reserva:
         """Reserva + primer `historial_estado` en UN solo viaje (la fila del lavadero esta bloqueada)."""

@@ -9,9 +9,12 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from src.modules.configuracion.domain.errores import (
     DatosLavaderoInvalidos,
     HorarioInvalido,
+    PuestosInvalidos,
     ReglasInvalidas,
 )
 
+PUESTOS_MIN = 1
+PUESTOS_MAX = 50  # DEC-043 / P12-04: cota conservadora no fijada por la SPEC
 NOMBRE_MAX = 120
 ZONA_MAX = 64
 DIAS = range(7)  # 0 = lunes ... 6 = domingo (P0-05)
@@ -22,7 +25,7 @@ class DatosLavadero:
     lavadero_id: UUID
     nombre: str
     zona_horaria: str
-    puestos: int = 1  # solo lectura aqui (DEC-039); SPEC-012 lo cambia
+    puestos: int = 1  # DEC-039; lo cambia ConfigurarPuestos (SPEC-012)
 
 
 @dataclass(frozen=True, slots=True)
@@ -88,6 +91,24 @@ def construir_horario(dias: list[tuple[int | None, list[tuple[time | None, time 
         if previo.dia_semana == actual.dia_semana and actual.apertura < previo.cierre:
             raise HorarioInvalido("Los tramos de un mismo dia no pueden solaparse")
     return tramos
+
+
+def validar_puestos(puestos: int | str | None) -> int:
+    """Entero de 1 a 50 (BR-23, DEC-043). Rechaza vacio, bool, decimales y texto no numerico (AC-012-04)."""
+    if isinstance(puestos, bool) or puestos is None:
+        raise PuestosInvalidos("Indica el numero de puestos (un entero positivo)")
+    if isinstance(puestos, str):
+        t = puestos.strip()
+        if not t.isascii() or not t.isdigit():
+            raise PuestosInvalidos("Los puestos deben ser un numero entero positivo")
+        puestos = int(t)
+    if not isinstance(puestos, int):
+        raise PuestosInvalidos("Los puestos deben ser un numero entero positivo")
+    if puestos < PUESTOS_MIN:
+        raise PuestosInvalidos("Los puestos deben ser un entero mayor que cero")
+    if puestos > PUESTOS_MAX:
+        raise PuestosInvalidos(f"Los puestos admiten como maximo {PUESTOS_MAX}")
+    return puestos
 
 
 def _entero_positivo(valor: object, nombre: str) -> int:
