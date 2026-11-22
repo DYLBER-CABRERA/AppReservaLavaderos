@@ -152,3 +152,17 @@
 - **P01-01 (DEC-048..051) Resumen**: solo lectura sobre `ConsultarCatalogo`, rol cliente exigido en el handler, formatos de precio y duracion, tipos elegidos despues del servicio (como pide HU-C02). Pendientes de aprobacion del estudiante.
 - **P01-02 Atajo a reservar**: la SPEC no pide ir de la consulta a reservar; supuesto conservador: sin atajo. Si se quiere, un boton que abra `rv:menu` es una linea.
 - **P01-03 Tipo sin tarifa en la lista**: el tipo sin tarifa se muestra igual en los botones y al tocarlo se informa que no esta disponible (asi lo describe HU-C02); alternativa mas simple para el cliente seria ocultarlo, pero entonces AC-001-03 no seria observable.
+
+## SPEC-006 (alineacion a v0.2, solo documentacion; supuestos pendientes de aprobacion del estudiante)
+- **P06-01 (DEC-052..055) Resumen**: menu Proximas/Historial, 5 por pagina, filtro Solo realizadas, formato dd/mm/aaaa HH:MM, detalle sin historial de estados. Pendientes de aprobacion del estudiante.
+- **P06-02 Servicios realizados**: la SPEC no define "servicios realizados"; supuesto conservador: reservas en estado finalizada (BR-13).
+- **P06-03 Historial de cambios al cliente**: BR-07 pide trazabilidad pero no que el cliente la vea; supuesto conservador: no se muestra `historial_estado` al cliente.
+- **P06-04 Acceso de empleado/administrador**: la SPEC solo da el historial al cliente (BR-01); supuesto conservador: denegado a otros roles (tienen la agenda de SPEC-007 y la gestion de SPEC-008).
+
+## SPEC-004 (alineacion a v0.2, solo documentacion; supuestos pendientes de aprobacion del estudiante)
+- **P04-01 (DEC-056..065) Resumen**: limite = `limite_cambio_horas` inclusivo, solo fecha/hora, dos pasos con bloqueo lavadero->reserva, cupo sin contar la propia reserva, idempotencia, historial sin columnas nuevas, aviso por el handler. Pendientes de aprobacion del estudiante.
+- **P04-02 Historial sin fecha anterior**: `historial_estado` no guarda el `inicio` anterior de una modificacion (solo confirmada->confirmada con responsable y fecha). Supuesto conservador: aceptado para el prototipo; si se quiere conservar la fecha anterior hace falta columna nueva (migracion aditiva de backend-dev).
+- **P04-03 Mismo token/doble toque de modificar**: no hay token en modificar; la idempotencia se decide comparando el inicio vigente con el pedido (DEC-060). Riesgo: dos modificaciones legitimas a la misma fecha por dos pantallas distintas se ven igual; aceptado.
+- **P04-04 Modificar con servicio inactivo**: la SPEC no lo dice; DEC-016 dice que las reservas se atienden normalmente; supuesto conservador: permitido (DEC-065).
+- **P04-05 Cancelar vs. boton Cancelar**: el boton de navegacion "Cancelar" (P11-11) y la accion "Cancelar esta reserva" comparten palabra; la interfaz usa "Cancelar esta reserva" / "Sí, cancelar reserva" para la accion y deja `cancelar` solo para navegar.
+- **P04-06 Limite sobre la cita original**: el limite se evalua sobre la fecha ORIGINAL (HU-C05 alternativo) y la ventana min/max sobre la NUEVA (BR-14).
