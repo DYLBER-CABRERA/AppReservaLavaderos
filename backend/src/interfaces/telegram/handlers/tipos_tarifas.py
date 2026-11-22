@@ -593,7 +593,7 @@ def crear_handlers_tipos_tarifas(identidad: IdentidadApi, catalogo: CatalogoApi)
         return MENU
 
     def cb(fn: Any, patron: str) -> CallbackQueryHandler:
-        return CallbackQueryHandler(fn, pattern=patron)
+        return CallbackQueryHandler(navegacion.entrada("cat", fn), pattern=patron)  # descarta otros flujos
 
     texto = filters.TEXT & ~filters.COMMAND
     acciones = [
@@ -610,6 +610,7 @@ def crear_handlers_tipos_tarifas(identidad: IdentidadApi, catalogo: CatalogoApi)
         cb(tipos_pagina, f"^{teclados.CB_TAR_TPAG}\\d{{1,6}}:{_UUID_RE}$"),
     ]
     conv = ConversationHandler(
+        name="cat",
         entry_points=[cb(menu, f"^{teclados.CB_CAT_MENU}$"), *acciones],
         states={
             MENU: acciones,

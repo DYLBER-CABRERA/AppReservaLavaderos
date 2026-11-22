@@ -502,3 +502,11 @@ def test_cancelar_sin_estado_en_memoria_muestra_el_menu_principal_del_rol() -> N
     bot.data.pop("nav_cancelar")
     bot.toca(teclados.CB_CANCELAR)
     assert bot.texto == mensajes.MENU_PRINCIPAL
+
+
+def test_abrir_ver_servicios_descarta_los_flujos_de_texto_pendientes() -> None:
+    bot = Bot(Fake())
+    for clave in ("cfg_flujo", "emp_flujo", "srv_flujo", "cat_flujo", "hp_flujo", "rv_flujo"):
+        bot.data[clave] = {"paso": "texto"}
+    bot.abrir()
+    assert not any(k.endswith("_flujo") and k != "tf_flujo" for k in bot.data)

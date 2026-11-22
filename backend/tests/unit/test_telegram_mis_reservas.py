@@ -101,6 +101,7 @@ class Fake:
             raise NoEncontrado("Reserva no encontrada")
 
         def resolver(tid, lav):
+            self._falla("resolver")
             return Contexto(uuid4(), lav, self.rol)
 
         def iniciar(cmd):
@@ -108,7 +109,12 @@ class Fake:
                 raise self.err["iniciar"]
             return ResultadoInicio(EstadoInicio.RECONOCIDO, LAV, uuid4(), "Ana", self.rol)
 
-        ident = IdentidadApi(iniciar, None, resolver, lambda t: t, SimpleNamespace(exigir=None))  # type: ignore[arg-type]
+        def exigir(ctx, *roles):
+            self.llamadas.append(("exigir", ctx, roles))
+            if ctx.rol not in roles:
+                raise NoAutorizado("no")
+
+        ident = IdentidadApi(iniciar, None, resolver, lambda t: t, SimpleNamespace(exigir=exigir))  # type: ignore[arg-type]
         return ident, ReservasApi(None, None, None, None, listar, obtener)  # type: ignore[arg-type]
 
 
@@ -455,3 +461,35 @@ def test_volver_a_la_lista_desde_el_detalle_y_cancelar_sin_estado() -> None:
     bot.data["lavadero_activo"] = str(LAV)
     bot.toca(teclados.CB_CANCELAR)  # sin estado en memoria: menu principal del rol
     assert bot.texto == mensajes.MENU_PRINCIPAL
+
+
+# ---------------------------------------------------------------- menu: rol y descarte de flujos (BUG-006-01)
+@pytest.mark.ac("AC-006-09")
+@pytest.mark.parametrize("rol", [Rol.EMPLEADO, Rol.ADMINISTRADOR])
+def test_el_menu_mis_reservas_exige_rol_cliente(rol: Rol) -> None:
+    fake = Fake()
+    fake.rol = rol
+    bot = Bot(fake)
+    bot.toca(teclados.CB_MR_MENU)
+    assert bot.texto == errores.NO_AUTORIZADO  # el mismo mensaje que las listas y el detalle
+    assert bot.botones == [] and mensajes.MR_MENU not in bot.textos
+    bot.toca("mr:prox:0")
+    assert bot.texto == errores.NO_AUTORIZADO
+
+
+@pytest.mark.ac("AC-006-09")
+def test_el_menu_mis_reservas_sin_perfil_no_se_muestra() -> None:
+    fake = Fake()
+    bot = Bot(fake)
+    fake.err["resolver"] = SinPerfilEnLavadero("x")
+    bot.toca(teclados.CB_MR_MENU)
+    assert mensajes.MR_MENU not in bot.textos
+
+
+def test_abrir_mis_reservas_descarta_los_flujos_de_texto_pendientes() -> None:
+    bot = Bot(Fake())
+    for clave in ("cfg_flujo", "emp_flujo", "srv_flujo", "cat_flujo", "hp_flujo", "rv_flujo"):
+        bot.data[clave] = {"paso": "texto"}
+    bot.toca(teclados.CB_MR_MENU)
+    assert bot.texto == mensajes.MR_MENU
+    assert not any(k.endswith("_flujo") and k != "mr_flujo" for k in bot.data)

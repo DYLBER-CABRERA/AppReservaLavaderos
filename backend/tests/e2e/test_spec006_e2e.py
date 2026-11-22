@@ -446,11 +446,11 @@ def test_e2e_empleado_y_administrador_no_ven_reservas_ni_con_callbacks_conocidos
 @pytest.mark.ac("AC-006-09")
 @pytest.mark.parametrize("rol", ["empleado", "administrador"])
 def test_e2e_el_menu_mis_reservas_es_una_pantalla_estatica_que_no_revela_datos_a_otro_rol(esc, rol):
-    # BUG-006-01 (baja): `mr:menu` no consulta el backend y se dibuja aunque el rol no sea cliente; los datos
-    # (listas y detalle) si estan protegidos (prueba anterior). Se fija el comportamiento actual.
+    # BUG-006-01 (corregido): `mr:menu` exige rol cliente como las listas y el detalle (mismo mensaje).
     bot = bot_de(esc, esc.nuevo_usuario(rol))
     bot.toca(teclados.CB_MR_MENU)
-    assert bot.texto == mensajes.MR_MENU
+    assert bot.texto == errores.NO_AUTORIZADO
+    assert bot.botones == [] and mensajes.MR_MENU not in bot.textos
     bot.toca(f"{PROX}0")
     assert bot.texto == errores.NO_AUTORIZADO
     bot2 = bot_de(esc, esc.nuevo_usuario(rol), data={})

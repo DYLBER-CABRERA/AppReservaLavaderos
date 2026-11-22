@@ -415,7 +415,7 @@ def test_cancelar_el_horario_iniciado_desde_aqui_vuelve_a_horarios_y_puestos() -
     bot.toca(teclados.CB_HP_MENU)
     bot.toca(teclados.CB_CFG_HORARIO)
     bot.toca(teclados.CB_CANCELAR)
-    assert bot.textos[0] == mensajes.CFG_CANCELADO
+    assert bot.textos[0] == mensajes.HORARIO_CANCELADO == "Listo, no se hizo ningún cambio."  # literal de AC-012-11
     assert "Horarios y puestos" in bot.texto and bot.botones[0] == teclados.CB_HP_PUESTOS
     assert fake.veces("horario") == 0
 

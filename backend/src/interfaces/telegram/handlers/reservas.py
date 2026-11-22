@@ -579,7 +579,7 @@ def crear_handlers_reservas(
         return await paso_obs(update, context)
 
     def cb(fn: Any, patron: str) -> CallbackQueryHandler:
-        return CallbackQueryHandler(fn, pattern=patron)
+        return CallbackQueryHandler(navegacion.entrada("rv", fn), pattern=patron)  # descarta otros flujos
 
     acciones = [
         cb(iniciar, f"^{teclados.CB_RV_MENU}$"),
@@ -598,6 +598,7 @@ def crear_handlers_reservas(
         cb(terminar_y_menu, f"^{teclados.CB_RV_FIN}$"),
     ]
     conv = ConversationHandler(
+        name="rv",
         entry_points=acciones,
         states={
             PASO: acciones,

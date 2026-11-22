@@ -267,3 +267,12 @@ def test_error_no_previsto_en_mapa():
 def test_aplicacion_se_construye():
     app = app_tg.crear_aplicacion("123:ABC", Fake().api())
     assert app.handlers
+
+
+def test_start_descarta_los_flujos_de_texto_pendientes():
+    f = Fake()
+    h = handlers(f)
+    claves = ("cfg_flujo", "emp_flujo", "srv_flujo", "cat_flujo", "hp_flujo", "rv_flujo")
+    u, c, _, _ = mk(args=[str(LAV)], data={k: {"paso": "texto"} for k in claves})
+    run(h["start"](u, c))
+    assert not any(k in c.user_data for k in claves)

@@ -59,6 +59,8 @@ DIAS_SEMANA = ["Lunes", "Martes", "Miercoles", "Jueves", "Viernes", "Sabado", "D
 
 CFG_MENU = "Configuracion del lavadero. Que quieres hacer?"
 CFG_CANCELADO = "Listo, no se guardo ningun cambio."
+# Literal de AC-012-11 (SPEC-012) para Cancelar el horario abierto desde "Horarios y puestos".
+HORARIO_CANCELADO = "Listo, no se hizo ningún cambio."
 CFG_GUARDADO_DATOS = "Datos guardados."
 CFG_GUARDADO_HORARIO = "Horario guardado."
 CFG_GUARDADO_REGLAS = "Reglas guardadas."

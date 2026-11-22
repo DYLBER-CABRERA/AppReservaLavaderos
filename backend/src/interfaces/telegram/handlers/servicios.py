@@ -486,7 +486,7 @@ def crear_handlers_servicios(identidad: IdentidadApi, catalogo: CatalogoApi) -> 
         return await cambiar_estado(update, context, False)
 
     def cb(fn: Any, patron: str) -> CallbackQueryHandler:
-        return CallbackQueryHandler(fn, pattern=patron)
+        return CallbackQueryHandler(navegacion.entrada("srv", fn), pattern=patron)  # descarta otros flujos
 
     texto = filters.TEXT & ~filters.COMMAND
     # Acciones disponibles desde cualquier pantalla del flujo (y como entrada tras un reinicio del bot).
@@ -500,6 +500,7 @@ def crear_handlers_servicios(identidad: IdentidadApi, catalogo: CatalogoApi) -> 
         cb(desactivar_pedir, f"^{teclados.CB_SRV_DESACTIVAR}{_UUID_RE}$"),
     ]
     conv = ConversationHandler(
+        name="srv",
         entry_points=[cb(menu, f"^{teclados.CB_SRV_MENU}$"), *acciones],
         states={
             MENU: acciones,

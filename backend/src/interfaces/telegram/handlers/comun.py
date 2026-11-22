@@ -67,6 +67,9 @@ def crear_handlers(api: IdentidadApi) -> list[Any]:
         user = update.effective_user
         if user is None:
             return ConversationHandler.END
+        from src.interfaces.telegram.handlers import navegacion  # import local: navegacion usa este modulo
+
+        navegacion.abrir_pantalla(update, context)  # /start abre otro flujo: se descartan los flujos de texto
         context.user_data.pop(_PENDIENTE, None)  # type: ignore[union-attr]
         payload = " ".join(context.args).strip() if context.args else None
         try:

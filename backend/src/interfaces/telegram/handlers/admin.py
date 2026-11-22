@@ -273,7 +273,8 @@ def crear_handlers_admin(identidad: IdentidadApi, config: ConfiguracionApi) -> l
         context.user_data[FLUJO] = {}  # type: ignore[index]
         # Desde "Horarios y puestos" (SPEC-012) Cancelar vuelve a ese menu; desde Configuracion, a este.
         origen = navegacion.origen_o(context, ("hp:",), "cfg:menu")
-        navegacion.iniciar_flujo(context, mensajes.CFG_CANCELADO, origen)
+        aviso = mensajes.HORARIO_CANCELADO if origen.startswith("hp:") else mensajes.CFG_CANCELADO
+        navegacion.iniciar_flujo(context, aviso, origen)
         await responder(
             update,
             f"Horario actual:\n{mensajes.semana_texto(_semana(cfg))}\n\n{mensajes.CFG_ELEGIR_DIA}",
@@ -459,7 +460,7 @@ def crear_handlers_admin(identidad: IdentidadApi, config: ConfiguracionApi) -> l
         return MENU
 
     def cb(fn: Any, patron: str) -> CallbackQueryHandler:
-        return CallbackQueryHandler(fn, pattern=patron)
+        return CallbackQueryHandler(navegacion.entrada("cfg", fn), pattern=patron)  # descarta otros flujos
 
     acciones_menu = [
         cb(ver, f"^{teclados.CB_CFG_VER}$"),
@@ -469,6 +470,7 @@ def crear_handlers_admin(identidad: IdentidadApi, config: ConfiguracionApi) -> l
     ]
     texto = filters.TEXT & ~filters.COMMAND
     conv = ConversationHandler(
+        name="cfg",
         entry_points=[
             cb(menu, f"^{teclados.CB_CFG_MENU}$"),
             cb(horario_inicio, f"^{teclados.CB_CFG_HORARIO}$"),  # tambien desde Horarios y puestos (DEC-046)

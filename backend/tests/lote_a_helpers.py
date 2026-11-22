@@ -38,6 +38,27 @@ UUID_RE = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{
 MOJIBAKE = re.compile("[ÃâÂ€�]")
 
 
+class _Estados:
+    """Estado de cada conversacion, guardado en la propia `ConversationHandler` (como python-telegram-bot) para que
+    `navegacion.cerrar_conversaciones` pueda terminar las ajenas a traves de `context.application`."""
+
+    def __init__(self, convs: list[Any], clave: tuple[int, int]) -> None:
+        self._convs = {id(c): c for c in convs}
+        self._clave = clave
+
+    def get(self, cid: int) -> int | None:
+        return self._convs[cid]._conversations.get(self._clave)
+
+    def __setitem__(self, cid: int, estado: int | None) -> None:
+        if estado is None:
+            self._convs[cid]._conversations.pop(self._clave, None)
+        else:
+            self._convs[cid]._conversations[self._clave] = estado
+
+    def __repr__(self) -> str:
+        return repr({c.name: c._conversations.get(self._clave) for c in self._convs.values()})
+
+
 class Bot:
     """Un usuario de Telegram contra los handlers reales del lote A."""
 
@@ -55,7 +76,9 @@ class Bot:
         self.handlers: list[Any] = [self.admin, self.srv, self.hp, *self.tf, *self.mr, *self.globales]
         self.tid = tid
         self.data: dict = data if data is not None else {comun.LAVADERO_ACTIVO: str(lav or esc.lav)}
-        self.estados: dict[int, int | None] = {}
+        convs = [h for h in self.handlers if isinstance(h, ConversationHandler)]
+        self.estados = _Estados(convs, (tid, tid))
+        self.application = SimpleNamespace(handlers={0: self.handlers})
         self.msg: Any = None
         self.query: Any = None
         self.vistos: set[str] = set()
@@ -100,12 +123,13 @@ class Bot:
         msg = SimpleNamespace(text=texto, reply_text=AsyncMock())
         query = SimpleNamespace(answer=AsyncMock(), data=data)
         upd = SimpleNamespace(
-            effective_user=SimpleNamespace(id=self.tid), effective_message=msg,
+            effective_user=SimpleNamespace(id=self.tid), effective_chat=SimpleNamespace(id=self.tid),
+            effective_message=msg,
             callback_query=query if data else None,
         )
         self.msg, self.query = msg, query
         self.enviados += 1
-        res = asyncio.run(h.callback(upd, SimpleNamespace(args=[], user_data=self.data)))
+        res = asyncio.run(h.callback(upd, SimpleNamespace(args=[], user_data=self.data, application=self.application)))
         if conv is not None and res is not None:  # como PTB: None conserva el estado vigente
             self.estados[id(conv)] = None if res == END else res
         for c in msg.reply_text.call_args_list:  # transversales

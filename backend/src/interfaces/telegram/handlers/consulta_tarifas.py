@@ -104,7 +104,7 @@ def crear_handlers_consulta_tarifas(identidad: IdentidadApi, catalogo: CatalogoA
 
     async def abrir(update: Update, context: Ctx) -> None:
         await ack(update)
-        navegacion.descartar_flujos(context)  # un flujo viejo no debe interceptar Cancelar
+        navegacion.abrir_pantalla(update, context)  # un flujo viejo no debe interceptar Cancelar ni texto
         await mostrar_lista(update, context, 0, teclados.CB_TF_MENU)
 
     async def lista_pagina(update: Update, context: Ctx) -> None:

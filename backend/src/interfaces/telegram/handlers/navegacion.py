@@ -14,10 +14,11 @@ Aqui no hay logica de negocio: solo a donde lleva Cancelar.
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
+from functools import wraps
 from typing import Any
 
 from telegram import Update
-from telegram.ext import CallbackQueryHandler, CommandHandler, ContextTypes
+from telegram.ext import CallbackQueryHandler, CommandHandler, ContextTypes, ConversationHandler
 
 from src.interfaces.telegram import mensajes, teclados
 from src.interfaces.telegram.errores import mensaje_de_error
@@ -47,11 +48,62 @@ def pantalla(context: Any, actual: str) -> None:
     context.user_data[NAV] = {"actual": actual, "aborta": False}
 
 
-def descartar_flujos(context: Any) -> None:
-    """Olvida los flujos en curso (incluido el de reservar): al abrir otra funcionalidad del cliente un paso
-    viejo no debe interceptar Cancelar."""
-    for clave in (*FLUJOS, "rv_flujo"):
-        context.user_data.pop(clave, None)
+# Conversaciones con pasos de texto pendientes: nombre del `ConversationHandler` -> clave de `user_data`.
+# Es la unica lista de flujos con estado; cada `crear_handlers_*` pone ese `name` a su conversacion.
+CONVERSACIONES = {
+    "cfg": "cfg_flujo",
+    "emp": "emp_flujo",
+    "srv": "srv_flujo",
+    "cat": "cat_flujo",
+    "hp": "hp_flujo",
+    "rv": "rv_flujo",
+}
+
+
+def descartar_flujos(context: Any, propio: str | None = None) -> None:
+    """Olvida los datos de los flujos en curso (incluido el de reservar), salvo los de la conversacion
+    `propio`: un paso viejo no debe interceptar Cancelar ni un texto posterior."""
+    for nombre, clave in CONVERSACIONES.items():
+        if nombre != propio:
+            context.user_data.pop(clave, None)
+
+
+def cerrar_conversaciones(update: Update, context: Any, propio: str | None = None) -> None:
+    """Termina en python-telegram-bot las demas conversaciones del usuario. Sin esto el siguiente texto lo
+    recibiria el paso viejo de otra conversacion (que se registra antes) y no el flujo recien abierto."""
+    app = getattr(context, "application", None)
+    if app is None:  # pruebas sin aplicacion: solo hay datos en `user_data`
+        return
+    for grupo in app.handlers.values():
+        for h in grupo:
+            if isinstance(h, ConversationHandler) and h.name in CONVERSACIONES and h.name != propio:
+                try:
+                    clave = h._get_key(update)
+                except RuntimeError:  # update sin chat o usuario: no hay conversacion que cerrar
+                    continue
+                h._update_state(ConversationHandler.END, clave)
+
+
+def abrir_pantalla(update: Update, context: Any, propio: str | None = None) -> None:
+    """Punto unico al abrir una pantalla o flujo: descarta los flujos de texto de las demas conversaciones.
+    `propio` es la conversacion que atiende el boton: sus pasos intermedios conservan su estado."""
+    descartar_flujos(context, propio)
+    cerrar_conversaciones(update, context, propio)
+
+
+Callback = Callable[[Update, Any], Awaitable[Any]]
+
+
+def entrada(propio: str | None, fn: Callback) -> Callback:
+    """Envuelve el callback de un boton: antes de atenderlo, `abrir_pantalla`."""
+
+    @wraps(fn)
+    async def envuelto(update: Update, context: Any) -> Any:
+        abrir_pantalla(update, context, propio)
+        return await fn(update, context)
+
+    envuelto.propio = propio  # type: ignore[attr-defined]  # cableado verificable en pruebas
+    return envuelto
 
 
 def iniciar_flujo(context: Any, texto: str, origen: str) -> None:

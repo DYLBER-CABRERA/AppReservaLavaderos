@@ -190,10 +190,11 @@ def crear_handlers_horarios_puestos(
         return ConversationHandler.END
 
     def cb(fn: Any, patron: str) -> CallbackQueryHandler:
-        return CallbackQueryHandler(fn, pattern=patron)
+        return CallbackQueryHandler(navegacion.entrada("hp", fn), pattern=patron)  # descarta otros flujos
 
     acciones = [cb(menu, f"^{teclados.CB_HP_MENU}$"), cb(puestos_inicio, f"^{teclados.CB_HP_PUESTOS}$")]
     conv = ConversationHandler(
+        name="hp",
         entry_points=acciones,
         states={
             P_VALOR: [MessageHandler(filters.TEXT & ~filters.COMMAND, puestos_valor)],

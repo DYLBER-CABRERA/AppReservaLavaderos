@@ -698,7 +698,7 @@ def test_e2e_cancelar_el_horario_no_guarda_y_vuelve_a_horarios_y_puestos(esc, ad
     if paso == "confirmar":
         assert bot.escribe("09:00-12:00") == CONF_HORARIO
     bot.toca(teclados.CB_CANCELAR)
-    assert "ningun cambio" in bot.textos[0]  # BUG-012-01: el texto es CFG_CANCELADO (ver bugs.md)
+    assert bot.textos[0] == "Listo, no se hizo ningún cambio."  # literal exacto de AC-012-11 (BUG-012-01 corregido)
     assert bot.texto == mensajes.hp_menu(3)  # vuelve a la pantalla de origen
     assert horario_en_bd(esc) == antes
     assert not bot.data.get(CFG_FLUJO)
@@ -880,20 +880,22 @@ def test_e2e_tramos_invalidos_siguen_pidiendo_los_tramos_y_no_guardan(esc, admin
     assert tg_de(esc, esc.cliente) != tg_de(esc, admin)
 
 
-# ================================================================== BUG-012-02 (caracterizacion; ver docs/evidencia/bugs.md)
+# ================================================================== BUG-012-02 (corregido; ver docs/evidencia/bugs.md)
 @pytest.mark.ac("BUG-012-02")
 def test_e2e_bug_012_02_entrar_a_puestos_con_la_edicion_de_duracion_a_medias_desvia_el_texto(esc, admin):
-    """Caracteriza el defecto actual: la conversacion de Servicios sigue en E_VALOR (se registra antes que la de
-    Horarios y puestos), asi que el numero que el administrador escribe para los PUESTOS lo recibe la edicion de la
-    DURACION. Cuando se corrija, esta prueba debe invertirse (el texto debe llegar a Puestos)."""
+    """Al abrir "Puestos" se descarta la edicion de la duracion que quedo a medias (y se cierra su conversacion):
+    el numero escrito lo recibe Puestos y la duracion del servicio no cambia."""
     sid = servicio(esc, "Lavado", 45)
     bot = bot_de(esc, admin)
     assert editar_duracion_ui(bot, sid, "x") == E_VALOR  # edicion de duracion abandonada a medias
     bot.toca(teclados.CB_HP_MENU)
     assert bot.toca(teclados.CB_HP_PUESTOS) == P_VALOR  # el administrador ahora quiere cambiar los puestos
-    bot.escribe("5")
-    assert bot.texto.startswith("Vas a cambiar la duracion")  # esperado: "Vas a cambiar los puestos"
-    assert bot.estado_de(bot.srv) == E_CONF and bot.estado_de(bot.hp) == P_VALOR
+    assert bot.estado_de(bot.srv) is None  # la conversacion de Servicios ya no esta a la espera del texto
+    assert bot.escribe("5") == P_CONF
+    assert bot.texto.startswith("Vas a cambiar los puestos") and "Antes: 3" in bot.texto and "Ahora: 5" in bot.texto
+    assert bot.botones == [teclados.CB_HP_OK, teclados.CB_CANCELAR]
+    assert bot.estado_de(bot.srv) is None and bot.estado_de(bot.hp) == P_CONF
     assert puestos_en_bd(esc) == 3 and duracion_en_bd(esc, sid) == 45  # nada se guarda sin confirmar
-    bot.toca(teclados.CB_SRV_OK_EDITAR)  # si el administrador toca Guardar sin leer, el 5 es la DURACION
-    assert duracion_en_bd(esc, sid) == 5 and puestos_en_bd(esc) == 3
+    assert not bot.hay_handler(data=teclados.CB_SRV_OK_EDITAR)  # el Guardar de la duracion ya no tiene paso
+    bot.toca(teclados.CB_HP_OK)
+    assert puestos_en_bd(esc) == 5 and duracion_en_bd(esc, sid) == 45

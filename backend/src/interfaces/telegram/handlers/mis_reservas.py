@@ -23,6 +23,7 @@ from src.interfaces.telegram.handlers import navegacion
 from src.interfaces.telegram.handlers.comun import ejecutar, resolver_contexto
 from src.modules.identidad_acceso.application import IdentidadApi
 from src.modules.reservas.application import ReservasApi, VistaReservas
+from src.shared.contexto import Rol
 from src.shared.errores import ErrorDominio, NoEncontrado
 
 log = logging.getLogger(__name__)
@@ -71,7 +72,13 @@ def crear_handlers_mis_reservas(identidad: IdentidadApi, reservas: ReservasApi) 
 
     async def menu(update: Update, context: Ctx) -> None:
         await ack(update)
-        navegacion.descartar_flujos(context)  # un flujo viejo no debe interceptar Cancelar
+        navegacion.abrir_pantalla(update, context)  # un flujo viejo no debe interceptar Cancelar ni texto
+        try:  # AC-006-09: el menu tambien exige rol cliente (mismo mensaje que las listas)
+            ctx = await resolver_contexto(identidad, update, context)
+            await ejecutar(identidad.autorizacion.exigir, ctx, Rol.CLIENTE)
+        except Exception as exc:
+            await error(update, exc, teclados.CB_MR_MENU)
+            return
         await mostrar_menu(update, context)
 
     # ------------------------------------------------------------------ lista
