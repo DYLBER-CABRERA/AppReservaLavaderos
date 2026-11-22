@@ -13,8 +13,8 @@ Prioridad por valor y dependencias (el estudiante puede reordenar). Marcar `[x]`
 - [x] SPEC-013 gestión de empleados (backend + interfaz Telegram; falta cierre QA)
 
 ## Fase 2 — Catálogo
-- [x] SPEC-010 servicios (backend + interfaz Telegram + QA) · [x] SPEC-011 tipos de vehículo y tarifas (backend + interfaz Telegram + QA) · [~] SPEC-012 duración y puestos (backend listo en feat/lote-a; falta interfaz Telegram y QA e2e)
-- [ ] SPEC-001 consulta de servicios y tarifas
+- [x] SPEC-010 servicios (backend + interfaz Telegram + QA) · [x] SPEC-011 tipos de vehículo y tarifas (backend + interfaz Telegram + QA) · [x] SPEC-012 duración y puestos (backend + interfaz Telegram + QA e2e; rama feat/lote-a, 12/12 AC, BUG-012-01 y BUG-012-02 abiertos)
+- [x] SPEC-001 consulta de servicios y tarifas (interfaz Telegram + QA e2e; rama feat/lote-a, 14/14 AC)
 
 ## Fase 3 — Núcleo de reservas (el centro de la demo)
 - [ ] SPEC-002 disponibilidad
@@ -25,7 +25,7 @@ Prioridad por valor y dependencias (el estudiante puede reordenar). Marcar `[x]`
 - [ ] SPEC-007 agenda y atención · SPEC-008 gestión por el negocio · SPEC-005 notificaciones
 
 ## Fase 5 — Consultas y cierre
-- [~] SPEC-006 historial (backend listo en feat/lote-a; falta interfaz Telegram y QA e2e) · [ ] SPEC-014 reportes
+- [x] SPEC-006 historial (backend + interfaz Telegram + QA e2e; rama feat/lote-a, 14/14 AC, BUG-006-01 abierto) · [ ] SPEC-014 reportes
 - [ ] Manual corto de usuario, plan de pruebas, guion de demo, `docs/evidencia/uso-agentes.md` completo.
 
 ## Demo mínima si el tiempo aprieta
