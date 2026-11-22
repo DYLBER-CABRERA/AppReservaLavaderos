@@ -114,15 +114,19 @@ def crear_handlers_consulta_tarifas(identidad: IdentidadApi, catalogo: CatalogoA
 
     # ------------------------------------------------------------------ servicio y sus tipos
     def _servicio_y_tipos(lavadero_id: UUID, sid: UUID):  # type: ignore[no-untyped-def]
-        """Un solo salto a hilo para las dos lecturas de la pantalla."""
-        return catalogo.lectura.servicio(lavadero_id, sid), catalogo.lectura.tipos_activos(lavadero_id)
+        """Un solo salto a hilo para las lecturas de la pantalla: servicio, tipos activos y el precio de cada
+        par (`tarifa`, solo lectura; None = sin tarifa)."""
+        s = catalogo.lectura.servicio(lavadero_id, sid)
+        tipos = catalogo.lectura.tipos_activos(lavadero_id)
+        precios = {t.id: catalogo.lectura.tarifa(lavadero_id, sid, t.id).precio for t in tipos}
+        return s, tipos, precios
 
     async def mostrar_servicio(
         update: Update, context: Ctx, sid: UUID, pag_lista: int, pag_tipos: int, reintento: str
     ) -> None:
         try:
             ctx = await contexto_cliente(update, context)
-            s, tipos = await ejecutar(_servicio_y_tipos, ctx.lavadero_id, sid)
+            s, tipos, precios = await ejecutar(_servicio_y_tipos, ctx.lavadero_id, sid)
         except NoEncontrado:  # ajeno o inexistente: no se revela cual (AC-001-11)
             await responder(update, errores.NO_ENCONTRADO)
             await mostrar_lista(update, context, pag_lista, teclados.CB_TF_MENU)
@@ -142,7 +146,14 @@ def crear_handlers_consulta_tarifas(identidad: IdentidadApi, catalogo: CatalogoA
         pg = paginar(tipos, pag_tipos, TAM_TIPOS)
         await responder(
             update,
-            mensajes.tf_servicio(s.nombre, s.descripcion, s.duracion_min, pg.pagina, pg.total_paginas),
+            mensajes.tf_servicio(
+                s.nombre,
+                s.descripcion,
+                s.duracion_min,
+                [(t.nombre, precios.get(t.id)) for t in pg.items],
+                pg.pagina,
+                pg.total_paginas,
+            ),
             teclados.tf_tipos(
                 [(str(t.id), t.nombre) for t in pg.items], pg.pagina, pg.hay_anterior, pg.hay_siguiente
             ),

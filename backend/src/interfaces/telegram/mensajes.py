@@ -552,12 +552,22 @@ def tf_lista(lineas: list[str], pagina: int, total_paginas: int) -> str:
     return rv_pagina("\n".join([cabecera, *lineas]), pagina, total_paginas)
 
 
-def tf_servicio(nombre: str, descripcion: str | None, duracion_min: int, pagina: int, total: int) -> str:
+def tf_servicio(
+    nombre: str,
+    descripcion: str | None,
+    duracion_min: int,
+    precios: list[tuple[str, object | None]],
+    pagina: int,
+    total: int,
+) -> str:
+    """`precios`: (tipo, precio) de los tipos de ESTA pagina; precio None = sin tarifa (BR-24)."""
+    lineas = [f"{tipo}: {formato_precio(p) if p is not None else 'sin precio'}" for tipo, p in precios]
     texto = (
         f"Servicio: {nombre}\n"
         f"Descripción: {descripcion or 'sin descripción'}\n"
         f"Duración: {formato_duracion(duracion_min)}\n"
-        "¿Para qué tipo de vehículo quieres ver el precio?"
+        "Precios por tipo de vehículo:\n" + "\n".join(lineas) + "\n"
+        "Toca un tipo de vehículo para ver el detalle."
     )
     return rv_pagina(texto, pagina, total)
 

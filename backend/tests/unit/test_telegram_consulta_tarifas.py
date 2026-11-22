@@ -91,9 +91,18 @@ class Fake:
                 raise NoEncontrado("no encontrado")
             return ParCatalogoDto(s, t, TarifaParDto(sid, tid, self.precios.get((sid, tid))))
 
+        def tarifa(lav, sid, tid):
+            self.llamadas.append(("tarifa", lav, sid, tid))
+            self._falla("tarifa")
+            return TarifaParDto(sid, tid, self.precios.get((sid, tid)))
+
         cat = SimpleNamespace(
             lectura=SimpleNamespace(
-                servicios_activos=servicios_activos, tipos_activos=tipos_activos, servicio=servicio, par=par
+                servicios_activos=servicios_activos,
+                tipos_activos=tipos_activos,
+                servicio=servicio,
+                par=par,
+                tarifa=tarifa,
             )
         )
         return ident, cat
@@ -182,6 +191,71 @@ def test_servicios_y_tipos_inactivos_no_se_ofrecen() -> None:
 
 
 # ---------------------------------------------------------------- servicio y tipo
+@pytest.mark.ac("AC-001-02")
+def test_detalle_del_servicio_muestra_el_precio_de_cada_tipo_con_tarifa() -> None:
+    fake = Fake(tipos=2)
+    fake.tipos[0] = TipoVehiculoDto(fake.tipos[0].id, LAV, "Auto", True)
+    fake.tipos[1] = TipoVehiculoDto(fake.tipos[1].id, LAV, "Camión", True)
+    sid = fake.servicios[0].id
+    fake.precios[(sid, fake.tipos[0].id)] = Decimal("20000")
+    fake.precios[(sid, fake.tipos[1].id)] = Decimal("35000")
+    bot = Bot(fake)
+    bot.abrir()
+    bot.servicio(0)
+    assert "Auto: $20.000" in bot.texto.splitlines() and "Camión: $35.000" in bot.texto.splitlines()
+    assert "sin precio" not in bot.texto
+    assert bot.etiquetas == ["Auto", "Camión", "Ver otros servicios", "Cancelar"]  # siguen los botones
+    assert all(ll[1] == LAV for ll in fake.llamadas if ll[0] == "tarifa")  # solo el lavadero del cliente
+    bot.verificar_pantallas()
+
+
+@pytest.mark.ac("AC-001-03")
+def test_detalle_del_servicio_marca_sin_precio_los_tipos_sin_tarifa() -> None:
+    fake = Fake(tipos=2)
+    del fake.precios[(fake.servicios[0].id, fake.tipos[1].id)]
+    bot = Bot(fake)
+    bot.abrir()
+    bot.servicio(0)
+    lineas = bot.texto.splitlines()
+    assert "Tipo 0: $15.000" in lineas and "Tipo 1: sin precio" in lineas
+    assert bot.etiquetas[:2] == ["Tipo 0", "Tipo 1"]  # el detalle del tipo explica que no se reserva
+    bot.tipo(1)
+    assert "No es posible reservarlo" in bot.texto
+
+
+@pytest.mark.ac("AC-001-03")
+def test_detalle_del_servicio_sin_ninguna_tarifa_sigue_informando_precios() -> None:
+    fake = Fake(tipos=2)
+    fake.precios.clear()
+    bot = Bot(fake)
+    bot.abrir()
+    bot.servicio(0)
+    assert "Tipo 0: sin precio" in bot.texto and "Tipo 1: sin precio" in bot.texto
+    assert "$" not in bot.texto
+
+
+@pytest.mark.ac("AC-001-05")
+def test_precios_por_tipo_se_paginan_y_cada_pagina_cabe_en_4096() -> None:
+    fake = Fake(tipos=20)
+    fake.tipos = [TipoVehiculoDto(t.id, LAV, f"T{i:02d} " + "x" * 115, True) for i, t in enumerate(fake.tipos)]
+    fake.servicios[0] = ServicioDto(fake.servicios[0].id, LAV, "S" * 120, "d" * 500, 45, True)
+    sid = fake.servicios[0].id
+    fake.precios = {(sid, t.id): Decimal(1000 * (i + 1)) for i, t in enumerate(fake.tipos)}
+    del fake.precios[(sid, fake.tipos[19].id)]  # el ultimo sin tarifa
+    bot = Bot(fake)
+    bot.abrir()
+    bot.servicio(0)
+    vistos = []
+    for pagina in range(3):
+        if pagina:
+            bot.toca(f"{teclados.CB_TF_TPAG}{pagina}")
+        assert f"Página {pagina + 1} de 3" in bot.texto and len(bot.texto) <= 4096
+        vistos += [ln for ln in bot.texto.splitlines() if ln.startswith("T") and ": " in ln]
+    assert len(vistos) == 20  # ningun tipo se pierde entre paginas
+    assert vistos[0].endswith(": $1.000") and vistos[19].endswith(": sin precio")
+    bot.verificar_pantallas()
+
+
 @pytest.mark.ac("AC-001-02")
 @pytest.mark.parametrize(
     ("minutos", "texto"), [(45, "45 min"), (60, "1 h"), (90, "1 h 30 min"), (30, "30 min"), (150, "2 h 30 min")]
