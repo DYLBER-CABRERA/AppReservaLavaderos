@@ -288,14 +288,21 @@ def crear_handlers_admin(identidad: IdentidadApi, config: ConfiguracionApi) -> l
             cfg = await leer(update, context)
         except Exception as exc:
             return await falla(update, context, exc)
-        flujo(context)["dia"] = dia
-        actual = mensajes.semana_texto({dia: _semana(cfg).get(dia, [])}).split(": ", 1)[1]
+        f = flujo(context)
+        f["dia"] = dia
+        f.pop("tramos", None)  # cambiar de dia descarta lo escrito para el dia anterior
+        actual = mensajes.tramos_texto(_semana(cfg).get(dia, []))
         await responder(
             update,
             f"{mensajes.DIAS_SEMANA[dia]}: ahora {actual}.\n{mensajes.CFG_PEDIR_TRAMOS}",
             teclados.dia_cerrado(),
         )
         return TRAMOS
+
+    async def boton_obsoleto(update: Update, context: Ctx) -> None:
+        """Boton de una pantalla anterior que no aplica en este paso: nunca queda sin respuesta."""
+        if update.callback_query is not None:
+            await update.callback_query.answer(mensajes.CFG_BOTON_OBSOLETO, show_alert=True)
 
     async def previsualizar(update: Update, context: Ctx, tramos: list[tuple[time, time]]) -> int:
         f = flujo(context)
@@ -472,8 +479,15 @@ def crear_handlers_admin(identidad: IdentidadApi, config: ConfiguracionApi) -> l
             ZONA: [cb(zona_igual, f"^{teclados.CB_CFG_IGUAL}$"), MessageHandler(texto, zona_texto)],
             CONF_DATOS: [cb(guardar_datos, f"^{teclados.CB_CFG_GUARDAR}$")],
             DIA: [cb(elegir_dia, f"^{teclados.CB_CFG_DIA}[0-6]$")],
-            TRAMOS: [cb(tramos_cerrado, f"^{teclados.CB_CFG_CERRADO}$"), MessageHandler(texto, tramos_texto)],
-            CONF_HORARIO: [cb(guardar_horario, f"^{teclados.CB_CFG_GUARDAR}$")],
+            TRAMOS: [
+                cb(tramos_cerrado, f"^{teclados.CB_CFG_CERRADO}$"),
+                cb(elegir_dia, f"^{teclados.CB_CFG_DIA}[0-6]$"),  # otro dia del menu anterior
+                MessageHandler(texto, tramos_texto),
+            ],
+            CONF_HORARIO: [
+                cb(guardar_horario, f"^{teclados.CB_CFG_GUARDAR}$"),
+                cb(elegir_dia, f"^{teclados.CB_CFG_DIA}[0-6]$"),
+            ],
             REGLA: [cb(elegir_regla, f"^{teclados.CB_CFG_REGLA}")],
             VALOR: [MessageHandler(texto, valor_texto)],
             CONF_REGLAS: [cb(guardar_reglas, f"^{teclados.CB_CFG_GUARDAR}$")],
@@ -482,6 +496,7 @@ def crear_handlers_admin(identidad: IdentidadApi, config: ConfiguracionApi) -> l
             cb(cancelar, f"^{teclados.CB_CANCELAR}$"),
             CommandHandler("cancelar", cancelar),
             cb(menu, f"^{teclados.CB_CFG_MENU}$"),
+            cb(boton_obsoleto, "^cfg:"),  # cualquier otro boton de configuracion fuera de su paso
         ],
     )
     return [conv]

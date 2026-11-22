@@ -144,9 +144,10 @@ class Bot:
             callback_query=query if data else None,
         )
         ctx = SimpleNamespace(args=[], user_data=self.data)
-        self.msg = msg
+        self.msg, self.query = msg, query
         res = asyncio.run(h.callback(upd, ctx))
-        self.estado = None if res == ConversationHandler.END else res
+        if res is not None:  # None = el handler no cambia de estado (p. ej. aviso de boton obsoleto)
+            self.estado = None if res == ConversationHandler.END else res
         return res
 
     def toca(self, data: str) -> int:
@@ -363,6 +364,63 @@ def test_horario_usa_la_semana_vigente_al_guardar():
     b.toca(teclados.CB_CFG_GUARDAR)
     cmd = de(f, "horario")[0][1]
     assert sorted(d.dia_semana for d in cmd.dias) == [3, 6]
+
+
+@pytest.mark.ac("AC-009-01")
+def test_tocar_otro_dia_mientras_se_esperan_tramos_cambia_de_dia():
+    f = Fake()
+    b = abrir(f)
+    b.toca(teclados.CB_CFG_HORARIO)
+    assert b.toca(f"{teclados.CB_CFG_DIA}2") == TRAMOS
+    assert b.toca(f"{teclados.CB_CFG_DIA}0") == TRAMOS  # antes: sin respuesta
+    b.query.answer.assert_awaited()
+    assert b.texto.startswith("Lunes: ahora 08:00-12:00, 14:00-18:00.")
+    assert mensajes.CFG_PEDIR_TRAMOS in b.texto
+    assert b.escribe("10:00-11:00") == CONF_HORARIO
+    assert "> Lunes: 10:00-11:00" in b.texto
+    assert "Miercoles: Cerrado" in b.texto  # el dia abandonado no cambia
+
+
+def test_cambiar_de_dia_desde_la_confirmacion_descarta_lo_escrito():
+    f = Fake()
+    b = abrir(f)
+    b.toca(teclados.CB_CFG_HORARIO)
+    b.toca(f"{teclados.CB_CFG_DIA}2")
+    b.escribe("07:00-11:00")
+    assert b.toca(f"{teclados.CB_CFG_DIA}3") == TRAMOS
+    assert b.texto.startswith("Jueves: ahora Cerrado.")
+    assert not de(f, "horario")
+
+
+@pytest.mark.ac("AC-009-01")
+def test_resumen_de_un_dia_cerrado_tiene_una_sola_linea_y_siete_dias_en_orden():
+    f = Fake()
+    b = abrir(f)
+    b.toca(teclados.CB_CFG_HORARIO)
+    b.toca(f"{teclados.CB_CFG_DIA}2")
+    assert b.texto.startswith("Miercoles: ahora Cerrado.\n" + mensajes.CFG_PEDIR_TRAMOS)
+    assert b.texto.count("Miercoles") == 1  # sin copiar la lista de la semana
+    b.toca(f"{teclados.CB_CFG_DIA}1")
+    assert b.texto.startswith("Martes: ahora 08:00-18:00.\n")
+    assert b.texto.count("Martes") == 1
+    b.escribe("08:00-17:00")
+    b.toca(teclados.CB_CFG_GUARDAR)
+    lineas = b.texto.splitlines()
+    assert lineas[0] == mensajes.CFG_GUARDADO_HORARIO
+    assert [ln.split(":")[0] for ln in lineas[1:]] == mensajes.DIAS_SEMANA
+    assert "Martes: 08:00-17:00" in lineas
+
+
+@pytest.mark.parametrize("estado_previo", ["dia", "tramos"])
+def test_boton_de_otro_paso_responde_con_aviso(estado_previo):
+    f = Fake()
+    b = abrir(f)
+    b.toca(teclados.CB_CFG_HORARIO)
+    if estado_previo == "tramos":
+        b.toca(f"{teclados.CB_CFG_DIA}1")
+    assert b.toca(teclados.CB_CFG_IGUAL) is None  # no aplica en este paso
+    b.query.answer.assert_awaited_once_with(mensajes.CFG_BOTON_OBSOLETO, show_alert=True)
+    assert b.estado == (DIA if estado_previo == "dia" else TRAMOS)  # el paso sigue vigente
 
 
 def test_tramos_formato_invalido_no_llama_al_backend_y_reintenta():

@@ -73,6 +73,9 @@ CFG_PEDIR_TRAMOS = (
     "O toca Dia cerrado."
 )
 CFG_TRAMOS_FORMATO = "No entendi los tramos. Usa HH:MM-HH:MM, por ejemplo 08:00-12:00, 14:00-18:00."
+CFG_BOTON_OBSOLETO = (
+    "Ese boton es de una pantalla anterior. Usa los botones del ultimo mensaje o toca Cancelar."
+)
 CFG_ELEGIR_REGLA = "Que regla quieres cambiar?"
 CFG_NUMERO_INVALIDO = "Escribe solo un numero entero, por ejemplo 2."
 CFG_NO_TEXTO = "Escribe el valor con texto, por favor."
@@ -88,6 +91,11 @@ REGLAS: dict[str, tuple[str, str]] = {
 
 def _tramos_texto(tramos: list[tuple[str, str]]) -> str:
     return ", ".join(f"{a}-{c}" for a, c in tramos) if tramos else "Cerrado"
+
+
+def tramos_texto(tramos: list[tuple[str, str]]) -> str:
+    """Tramos de UN dia en una sola linea (o "Cerrado")."""
+    return _tramos_texto(tramos)
 
 
 def semana_texto(semana: dict[int, list[tuple[str, str]]], marcar: int | None = None) -> str:
