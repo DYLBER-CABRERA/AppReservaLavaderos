@@ -197,3 +197,9 @@
 - **P14-03 Reportes por servicio y tipo**: la SPEC pide "servicios mas solicitados"; no se pide desglose por tipo de vehiculo; supuesto conservador: solo por servicio.
 - **P14-04 Disponibilidad 99 %**: RNF-014-02 (99 %) se cumple igual que RNF-06 (el bot y la base de datos); no hay mecanismo especifico.
 - **P14-05 Periodos futuros**: se permiten (reservas ya programadas); supuesto conservador.
+
+## SPEC-002 (alineacion a v0.2, solo documentacion; supuestos pendientes de aprobacion del estudiante)
+- **P02-01 (DEC-093..098) Resumen**: consulta independiente `dp:*` ademas de los pasos de SPEC-003, disponibilidad por servicio (sin tipo), ventana de reservar, sugerencias de 5 fechas, texto informativo, reutiliza el dominio de SPEC-003. Pendientes de aprobacion del estudiante.
+- **P02-02 Duplicidad con SPEC-003**: el flujo de reservar ya muestra fechas y horas; SPEC-002 solo aporta la consulta sin reservar y las fechas sugeridas. Supuesto conservador: ambas conviven y comparten el calculo; si se quiere reducir alcance, SPEC-002 se puede dar por cubierta por SPEC-003 salvo AC-002-02/03.
+- **P02-03 Fechas sin cupo en la lista de fechas**: el selector no marca que dias tienen cupo (solo los dias con atencion); el cupo se ve al elegir la fecha. Supuesto conservador por costo (una consulta por dia); las sugerencias usan una sola lectura para toda la ventana.
+- **P02-04 Costo de sugerir fechas**: `SugerirFechasConCupo` calcula hasta 30 dias en memoria con una lectura de ocupaciones de toda la ventana; con 1 000 reservas es aceptable (RNF-002-01 1,5 s); si no, limitar a 14 dias.
