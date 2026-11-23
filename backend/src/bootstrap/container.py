@@ -7,6 +7,7 @@ from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from src.bootstrap.config import Config, cargar_config
+from src.modules.atencion.application import AtencionApi, FinalizarAtencion, IniciarAtencion
 from src.modules.catalogo.application import (
     ActivarServicio,
     ActivarTipoVehiculo,
@@ -54,14 +55,17 @@ from src.modules.identidad_acceso.application.demo import CambiarRolDemo
 from src.modules.identidad_acceso.infrastructure.demo_sql import MembresiaDemoSql
 from src.modules.identidad_acceso.infrastructure.sql import IdentidadUowSql
 from src.modules.reservas.application import (
+    CambiarEstadoReserva,
     ConfirmarCancelacion,
     ConfirmarModificacion,
     ConfirmarReserva,
+    ConsultarAgenda,
     ConsultarFranjasLibres,
     ConsultarFranjasParaModificar,
     ConsultarSobrecupo,
     ListarMisReservas,
     ObtenerMiReserva,
+    ObtenerReservaDeAgenda,
     PrepararCancelacion,
     PrepararModificacion,
     PrepararReserva,
@@ -87,6 +91,7 @@ class Aplicacion:
     catalogo: CatalogoApi
     reservas: ReservasApi
     cambiar_rol_demo: CambiarRolDemo | None = None  # solo si DEMO_MODE=true
+    atencion: AtencionApi | None = None  # SPEC-007
     # Specs posteriores: casos de uso por modulo (identidad, catalogo, reservas, ...).
 
 
@@ -181,6 +186,18 @@ def componer_reservas(
         confirmar_modificacion=ConfirmarModificacion(*args),
         preparar_cancelacion=PrepararCancelacion(*args),
         confirmar_cancelacion=ConfirmarCancelacion(*args),
+        consultar_agenda=ConsultarAgenda(*args, identidad.lectura),
+        obtener_reserva_de_agenda=ObtenerReservaDeAgenda(*args, identidad.lectura),
+        cambiar_estado_reserva=CambiarEstadoReserva(*args, identidad.lectura),
+    )
+
+
+def componer_atencion(reservas: ReservasApi) -> AtencionApi:
+    return AtencionApi(
+        consultar_agenda=reservas.consultar_agenda,
+        ver_reserva=reservas.obtener_reserva_de_agenda,
+        iniciar_atencion=IniciarAtencion(reservas.cambiar_estado_reserva),
+        finalizar_atencion=FinalizarAtencion(reservas.cambiar_estado_reserva),
     )
 
 
@@ -198,6 +215,7 @@ def componer(config: Config | None = None, reloj: Clock | None = None) -> Aplica
     reloj = reloj or RelojSistema()
     configuracion = componer_configuracion(sf, identidad, lectura)
     catalogo = componer_catalogo(sf, identidad)
+    reservas = componer_reservas(sf, identidad, catalogo, configuracion, reloj)
     return Aplicacion(
         config=config,
         engine=engine,
@@ -205,7 +223,8 @@ def componer(config: Config | None = None, reloj: Clock | None = None) -> Aplica
         identidad=identidad,
         configuracion=configuracion,
         catalogo=catalogo,
-        reservas=componer_reservas(sf, identidad, catalogo, configuracion, reloj),
+        reservas=reservas,
+        atencion=componer_atencion(reservas),
         cambiar_rol_demo=cambiar_rol_demo,
         reloj=reloj,
     )

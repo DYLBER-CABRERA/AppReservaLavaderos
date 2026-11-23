@@ -6,6 +6,12 @@ from src.modules.reservas.application.casos_uso import (
     ConsultarFranjasLibres,
     PrepararReserva,
 )
+from src.modules.reservas.application.casos_uso_agenda import (
+    TAMANO_AGENDA,
+    CambiarEstadoReserva,
+    ConsultarAgenda,
+    ObtenerReservaDeAgenda,
+)
 from src.modules.reservas.application.casos_uso_cambios import (
     POLITICA_CLIENTE,
     ConfirmarCancelacion,
@@ -18,14 +24,18 @@ from src.modules.reservas.application.casos_uso_cambios import (
 from src.modules.reservas.application.casos_uso_historial import ListarMisReservas, ObtenerMiReserva
 from src.modules.reservas.application.casos_uso_sobrecupo import ConsultarSobrecupo
 from src.modules.reservas.application.dto import (
+    AgendaDto,
     ConfirmarReservaCmd,
     ConsultarFranjasCmd,
     ConsultarFranjasModificarCmd,
+    DetalleAgendaDto,
     FranjasLibresDto,
     FranjaSobrecupoDto,
+    ItemAgendaDto,
     ModificarReservaCmd,
     PrepararReservaCmd,
     ReservaDto,
+    ResultadoCambioEstadoDto,
     ResultadoCancelacionDto,
     ResultadoConfirmacionDto,
     ResultadoModificacionDto,
@@ -42,6 +52,7 @@ from src.modules.reservas.domain.errores import (
     InicioEnElPasado,
     InicioNoAlineado,
     ObservacionesInvalidas,
+    ReservaNoActiva,
     ReservaNoModificable,
     ServicioInactivo,
     SinCambios,
@@ -49,6 +60,7 @@ from src.modules.reservas.domain.errores import (
     SinTarifa,
     SolicitudInvalida,
     TipoVehiculoInactivo,
+    TransicionInvalida,
 )
 from src.modules.reservas.domain.estado import ESTADOS_ACTIVOS, EstadoReserva
 from src.modules.reservas.domain.modelo import OBSERVACIONES_MAX
@@ -70,18 +82,24 @@ class ReservasApi:
     confirmar_modificacion: ConfirmarModificacion = field(default=None)  # type: ignore[assignment]
     preparar_cancelacion: PrepararCancelacion = field(default=None)  # type: ignore[assignment]
     confirmar_cancelacion: ConfirmarCancelacion = field(default=None)  # type: ignore[assignment]
+    # SPEC-007
+    consultar_agenda: ConsultarAgenda = field(default=None)  # type: ignore[assignment]
+    obtener_reserva_de_agenda: ObtenerReservaDeAgenda = field(default=None)  # type: ignore[assignment]
+    cambiar_estado_reserva: CambiarEstadoReserva = field(default=None)  # type: ignore[assignment]
 
 
 __all__ = [
-    "ESTADOS_ACTIVOS", "OBSERVACIONES_MAX", "POLITICA_CLIENTE", "ConfirmarCancelacion",
-    "ConfirmarModificacion",
-    "ConfirmarReserva", "ConfirmarReservaCmd", "ConsultarFranjasCmd", "ConsultarFranjasLibres",
-    "ConsultarFranjasModificarCmd", "ConsultarFranjasParaModificar", "ConsultarSobrecupo", "ErrorGuardado",
-    "EstadoReserva", "FranjaSobrecupoDto", "FranjasLibresDto", "FueraDeHorario", "FueraDeLimiteCambio",
-    "FueraDeVentana", "InicioEnElPasado", "InicioNoAlineado", "ListarMisReservas", "ModificarReservaCmd",
-    "ObservacionesInvalidas", "ObtenerMiReserva", "PoliticaCambio", "PrepararCancelacion",
-    "PrepararModificacion", "PrepararReserva", "PrepararReservaCmd", "ReservaDto", "ReservaNoModificable",
-    "ReservasApi", "ResultadoCancelacionDto", "ResultadoConfirmacionDto", "ResultadoModificacionDto",
-    "ResumenModificacionDto", "ResumenReservaDto", "ServicioInactivo", "SinCambios", "SinCupo", "SinTarifa",
-    "SobrecupoDto", "SolicitudInvalida", "TipoVehiculoInactivo", "VistaReservas",
+    "ESTADOS_ACTIVOS", "OBSERVACIONES_MAX", "POLITICA_CLIENTE", "TAMANO_AGENDA", "AgendaDto",
+    "CambiarEstadoReserva", "ConfirmarCancelacion", "ConfirmarModificacion", "ConfirmarReserva",
+    "ConfirmarReservaCmd", "ConsultarAgenda", "ConsultarFranjasCmd", "ConsultarFranjasLibres",
+    "ConsultarFranjasModificarCmd", "ConsultarFranjasParaModificar", "ConsultarSobrecupo", "DetalleAgendaDto",
+    "ErrorGuardado", "EstadoReserva", "FranjaSobrecupoDto", "FranjasLibresDto", "FueraDeHorario",
+    "FueraDeLimiteCambio", "FueraDeVentana", "InicioEnElPasado", "InicioNoAlineado", "ItemAgendaDto",
+    "ListarMisReservas", "ModificarReservaCmd", "ObservacionesInvalidas", "ObtenerMiReserva",
+    "ObtenerReservaDeAgenda", "PoliticaCambio", "PrepararCancelacion", "PrepararModificacion",
+    "PrepararReserva", "PrepararReservaCmd", "ReservaDto", "ReservaNoActiva", "ReservaNoModificable",
+    "ReservasApi", "ResultadoCambioEstadoDto", "ResultadoCancelacionDto", "ResultadoConfirmacionDto",
+    "ResultadoModificacionDto", "ResumenModificacionDto", "ResumenReservaDto", "ServicioInactivo",
+    "SinCambios", "SinCupo", "SinTarifa", "SobrecupoDto", "SolicitudInvalida", "TipoVehiculoInactivo",
+    "TransicionInvalida", "VistaReservas",
 ]

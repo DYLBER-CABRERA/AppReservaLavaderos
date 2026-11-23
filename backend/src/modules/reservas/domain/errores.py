@@ -93,9 +93,13 @@ class SinCambios(ValidacionError):
 
 
 class TransicionInvalida(Conflicto):
-    """Transicion de estado fuera de BR-13 (AC-007-05)."""
+    """Transicion de estado fuera de BR-13 (AC-007-05). `actual` y `nuevo` son los estados implicados."""
 
     codigo = "transicion_invalida"
+
+    def __init__(self, mensaje: str = "", actual: str = "", nuevo: str = "") -> None:
+        super().__init__(mensaje or "Transicion de estado no permitida")
+        self.actual, self.nuevo = actual, nuevo
 
 
 class ReservaNoActiva(Conflicto):
