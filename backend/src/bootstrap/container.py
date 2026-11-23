@@ -43,6 +43,7 @@ from src.modules.identidad_acceso.application import (
     DesactivarEmpleado,
     IdentidadApi,
     IniciarBot,
+    LecturaIdentidad,
     ListarEmpleados,
     ObtenerMiId,
     RegistrarCliente,
@@ -53,11 +54,16 @@ from src.modules.identidad_acceso.application.demo import CambiarRolDemo
 from src.modules.identidad_acceso.infrastructure.demo_sql import MembresiaDemoSql
 from src.modules.identidad_acceso.infrastructure.sql import IdentidadUowSql
 from src.modules.reservas.application import (
+    ConfirmarCancelacion,
+    ConfirmarModificacion,
     ConfirmarReserva,
     ConsultarFranjasLibres,
+    ConsultarFranjasParaModificar,
     ConsultarSobrecupo,
     ListarMisReservas,
     ObtenerMiReserva,
+    PrepararCancelacion,
+    PrepararModificacion,
     PrepararReserva,
     ReservasApi,
 )
@@ -110,6 +116,7 @@ def componer_identidad(
         vincular_empleado=VincularEmpleado(uow, autz),
         desactivar_empleado=DesactivarEmpleado(uow, autz),
         listar_empleados=ListarEmpleados(uow, autz),
+        lectura=LecturaIdentidad(uow),
     )
 
 
@@ -169,6 +176,11 @@ def componer_reservas(
         consultar_sobrecupo=ConsultarSobrecupo(uow, configuracion.lectura, identidad.autorizacion, reloj),
         listar_mis_reservas=ListarMisReservas(*args),
         obtener_mi_reserva=ObtenerMiReserva(*args),
+        consultar_franjas_para_modificar=ConsultarFranjasParaModificar(*args),
+        preparar_modificacion=PrepararModificacion(*args),
+        confirmar_modificacion=ConfirmarModificacion(*args),
+        preparar_cancelacion=PrepararCancelacion(*args),
+        confirmar_cancelacion=ConfirmarCancelacion(*args),
     )
 
 

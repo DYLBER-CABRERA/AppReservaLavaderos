@@ -110,6 +110,18 @@ class MembresiaSql:
         ).all()
         return [(self._map(r), Usuario(r.usuario_id, r.telegram_id, r.nombre)) for r in filas]
 
+    def nombres_por_ids(self, lavadero_id: UUID, membresia_ids: set[UUID]) -> dict[UUID, str]:
+        if not membresia_ids:
+            return {}
+        filas = self._s.execute(
+            text(
+                "SELECT m.id, u.nombre FROM membresia m JOIN usuario u ON u.id = m.usuario_id "
+                "WHERE m.lavadero_id = :l AND m.id = ANY(:ids)"
+            ),
+            {"l": lavadero_id, "ids": list(membresia_ids)},
+        ).all()
+        return {r.id: r.nombre for r in filas}
+
 
 class LavaderoPorApi:
     """Valida el lavadero por la API de `configuracion` (P15-01 resuelta); no lee la tabla `lavadero`."""

@@ -154,6 +154,19 @@ class Autorizacion:
             raise NoEncontrado("Recurso no encontrado")
 
 
+class LecturaIdentidad:
+    """Lecturas internas para otros modulos (como `ConsultarCatalogo`); sin autorizacion propia: quien la usa
+    ya autorizo al actor y pasa SU lavadero."""
+
+    def __init__(self, uow: UowFactory) -> None:
+        self._uow = uow
+
+    def nombres_por_membresias(self, lavadero_id: UUID, membresia_ids: set[UUID]) -> dict[UUID, str]:
+        """Nombre (de Telegram) de cada membresia del lavadero, por lote. Las de otro lavadero no salen."""
+        with self._uow() as uow:
+            return uow.membresias.nombres_por_ids(lavadero_id, membresia_ids)
+
+
 def _dto(u: Usuario, lavadero_id: UUID, activo: bool) -> EmpleadoDto:
     return EmpleadoDto(u.id, lavadero_id, u.telegram_id, u.nombre, activo)
 

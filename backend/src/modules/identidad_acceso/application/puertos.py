@@ -39,6 +39,11 @@ class MembresiaRepo(Protocol):
         """Membresias (activas e inactivas) del lavadero con ese rol, ordenadas por nombre."""
         ...
 
+    def nombres_por_ids(self, lavadero_id: UUID, membresia_ids: set[UUID]) -> dict[UUID, str]:
+        """`usuario.nombre` de cada membresia DE ESE lavadero, en una sola consulta (SPEC-007, DEC-067).
+        Los ids ajenos o inexistentes simplemente no aparecen."""
+        ...
+
 
 class LavaderoLectura(Protocol):
     def existe(self, lavadero_id: UUID) -> bool: ...

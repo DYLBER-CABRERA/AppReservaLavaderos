@@ -108,6 +108,11 @@ def ventana_valida(inicio: datetime, ahora: datetime, zona: ZoneInfo, min_horas:
     return minimo <= inicio <= maximo
 
 
+def cambio_en_plazo(inicio: datetime, ahora: datetime, limite_horas: int) -> bool:
+    """BR-14, DEC-056: modificar o cancelar se permite si `inicio - ahora >= limite` (inclusivo)."""
+    return inicio - ahora >= timedelta(hours=limite_horas)
+
+
 def validar_inicio(
     inicio: datetime,
     franjas: int,

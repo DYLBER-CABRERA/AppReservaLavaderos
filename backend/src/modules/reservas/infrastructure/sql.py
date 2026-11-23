@@ -64,13 +64,18 @@ class ReservaSql:
         ).first()
         return None if r is None else _reserva(r)
 
-    def ocupaciones(self, lavadero_id: UUID, desde: datetime, hasta: datetime) -> list[Ocupacion]:
+    def ocupaciones(
+        self, lavadero_id: UUID, desde: datetime, hasta: datetime, excluir_reserva_id: UUID | None = None
+    ) -> list[Ocupacion]:
+        params: dict[str, Any] = {"l": lavadero_id, "e": _ACTIVOS, "d": desde, "h": hasta}
+        if excluir_reserva_id is not None:
+            params["x"] = excluir_reserva_id
         filas: Any = self._s.execute(
             text(
                 "SELECT inicio, fin FROM reserva WHERE lavadero_id = :l AND estado = ANY(:e) "
-                "AND inicio < :h AND fin > :d"
+                "AND inicio < :h AND fin > :d" + ("" if excluir_reserva_id is None else " AND id <> :x")
             ),
-            {"l": lavadero_id, "e": _ACTIVOS, "d": desde, "h": hasta},
+            params,
         ).all()
         return [Ocupacion(f.inicio, f.fin) for f in filas]
 
@@ -159,6 +164,70 @@ class ReservaSql:
             },
         ).one()
         return _reserva(r)
+
+    @_traducir_fallo
+    def actualizar_inicio(
+        self, lavadero_id: UUID, reserva_id: UUID, inicio: datetime, fin: datetime
+    ) -> Reserva:
+        r = self._s.execute(
+            text(
+                "UPDATE reserva SET inicio = :i, fin = :f WHERE lavadero_id = :l AND id = :r "
+                f"RETURNING {_COLS}"
+            ),
+            {"i": inicio, "f": fin, "l": lavadero_id, "r": reserva_id},
+        ).first()
+        if r is None:
+            raise NoEncontrado("Reserva no encontrada")
+        return _reserva(r)
+
+    @_traducir_fallo
+    def actualizar_estado(self, lavadero_id: UUID, reserva_id: UUID, nuevo: EstadoReserva) -> Reserva:
+        r = self._s.execute(
+            text(f"UPDATE reserva SET estado = :e WHERE lavadero_id = :l AND id = :r RETURNING {_COLS}"),
+            {"e": nuevo.value, "l": lavadero_id, "r": reserva_id},
+        ).first()
+        if r is None:
+            raise NoEncontrado("Reserva no encontrada")
+        return _reserva(r)
+
+    @_traducir_fallo
+    def registrar_historial(
+        self, lavadero_id: UUID, reserva_id: UUID, anterior: EstadoReserva | None, nuevo: EstadoReserva,
+        responsable_membresia_id: UUID, fecha: datetime,
+    ) -> None:
+        self._s.execute(
+            text(
+                "INSERT INTO historial_estado (reserva_id, lavadero_id, estado_anterior, estado_nuevo, "
+                "responsable_membresia_id, fecha) VALUES (:r, :l, :a, :n, :m, :f)"
+            ),
+            {
+                "r": reserva_id, "l": lavadero_id, "a": None if anterior is None else anterior.value,
+                "n": nuevo.value, "m": responsable_membresia_id, "f": fecha,
+            },
+        )
+
+    def listar_agenda(
+        self, lavadero_id: UUID, desde: datetime, hasta: datetime, *, offset: int = 0, limite: int = 8
+    ) -> list[Reserva]:
+        filas: Any = self._s.execute(
+            text(
+                f"SELECT {_COLS} FROM reserva WHERE lavadero_id = :l AND estado = ANY(:e) "
+                "AND inicio >= :d AND inicio < :h ORDER BY inicio, id LIMIT :n OFFSET :o"
+            ),
+            {"l": lavadero_id, "e": _ACTIVOS, "d": desde, "h": hasta, "n": limite, "o": offset},
+        ).all()
+        return [_reserva(f) for f in filas]
+
+    def contar_agenda(self, lavadero_id: UUID, desde: datetime, hasta: datetime) -> int:
+        return int(
+            self._s.execute(
+                text(
+                    "SELECT count(*) FROM reserva WHERE lavadero_id = :l AND estado = ANY(:e) "
+                    "AND inicio >= :d AND inicio < :h"
+                ),
+                {"l": lavadero_id, "e": _ACTIVOS, "d": desde, "h": hasta},
+            ).scalar_one()
+        )
 
 
 class ReservasUowSql:

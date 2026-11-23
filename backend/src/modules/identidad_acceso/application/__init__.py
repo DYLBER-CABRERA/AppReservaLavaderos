@@ -5,6 +5,7 @@ from src.modules.identidad_acceso.application.casos_uso import (
     Autorizacion,
     DesactivarEmpleado,
     IniciarBot,
+    LecturaIdentidad,
     ListarEmpleados,
     ObtenerMiId,
     RegistrarCliente,
@@ -35,11 +36,14 @@ class IdentidadApi:
     vincular_empleado: VincularEmpleado = None  # type: ignore[assignment]
     desactivar_empleado: DesactivarEmpleado = None  # type: ignore[assignment]
     listar_empleados: ListarEmpleados = None  # type: ignore[assignment]
+    # SPEC-007: lectura por lote de nombres de clientes para la agenda
+    lectura: LecturaIdentidad = None  # type: ignore[assignment]
 
 
 __all__ = [
     "Autorizacion", "DesactivarEmpleado", "DesactivarEmpleadoCmd", "EmpleadoDto", "EstadoInicio",
-    "IdentidadApi", "IniciarBot", "IniciarBotCmd", "ListarEmpleados", "ObtenerMiId", "PerfilDto",
+    "IdentidadApi", "IniciarBot", "IniciarBotCmd", "LecturaIdentidad", "ListarEmpleados", "ObtenerMiId",
+    "PerfilDto",
     "RegistrarCliente", "RegistrarClienteCmd", "ResolverContexto", "ResultadoInicio",
     "ResultadoVinculacion", "VincularEmpleado", "VincularEmpleadoCmd",
 ]

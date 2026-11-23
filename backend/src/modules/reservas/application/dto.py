@@ -8,6 +8,8 @@ from decimal import Decimal
 from enum import StrEnum
 from uuid import UUID
 
+from src.shared.paginacion import Pagina
+
 
 @dataclass(frozen=True, slots=True)
 class ConsultarFranjasCmd:
@@ -113,3 +115,83 @@ class SobrecupoDto:
 class ResultadoConfirmacionDto:
     reserva: ReservaDto
     ya_registrada: bool  # True: doble envio del mismo token; es la misma reserva (AC-003-02)
+
+
+# ---- SPEC-004: modificacion y cancelacion por el cliente
+
+
+@dataclass(frozen=True, slots=True)
+class ConsultarFranjasModificarCmd:
+    reserva_id: UUID
+    fecha: date  # fecha local del lavadero
+
+
+@dataclass(frozen=True, slots=True)
+class ModificarReservaCmd:
+    """Entrada de `preparar_modificacion` y `confirmar_modificacion` (solo cambia fecha y hora, DEC-057)."""
+
+    reserva_id: UUID
+    nuevo_inicio: datetime  # con zona horaria
+
+
+@dataclass(frozen=True, slots=True)
+class ResumenModificacionDto:
+    """Pantalla "antes -> despues" (AC-004-15). `preparar_modificacion` no persiste nada."""
+
+    reserva: ReservaDto  # la reserva vigente (inicio y fin "antes")
+    inicio_nuevo: datetime
+    fin_nuevo: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class ResultadoModificacionDto:
+    reserva: ReservaDto
+    ya_modificada: bool  # True: doble toque, la reserva ya estaba en esa fecha (DEC-060); no avisar (DEC-063)
+
+
+@dataclass(frozen=True, slots=True)
+class ResultadoCancelacionDto:
+    reserva: ReservaDto
+    ya_cancelada: bool  # True: doble toque, ya estaba cancelada (DEC-060); no avisar (DEC-063)
+
+
+# ---- SPEC-007: agenda y atencion del servicio
+
+
+@dataclass(frozen=True, slots=True)
+class ItemAgendaDto:
+    reserva_id: UUID
+    inicio: datetime  # zona del lavadero
+    fin: datetime
+    servicio_nombre: str
+    tipo_vehiculo_nombre: str
+    cliente_nombre: str
+    estado: str
+
+
+@dataclass(frozen=True, slots=True)
+class AgendaDto:
+    fecha: date
+    zona_horaria: str
+    pagina: Pagina[ItemAgendaDto]
+
+    @property
+    def vacia(self) -> bool:
+        return self.pagina.total_items == 0
+
+
+@dataclass(frozen=True, slots=True)
+class DetalleAgendaDto:
+    """Detalle para el empleado (DEC-068). `puede_iniciar`/`puede_finalizar` ya consideran el rol del actor
+    (el administrador solo lee) y el estado; el backend decide igualmente al ejecutar (BR-11)."""
+
+    reserva: ReservaDto
+    cliente_nombre: str
+    puede_iniciar: bool
+    puede_finalizar: bool
+
+
+@dataclass(frozen=True, slots=True)
+class ResultadoCambioEstadoDto:
+    reserva: ReservaDto
+    ya_estaba: bool  # True: doble toque, la reserva ya estaba en el estado pedido (DEC-069)

@@ -22,8 +22,11 @@ class ReservaRepo(Protocol):
         """Reserva con esa clave de idempotencia en ESE lavadero (ADR-007)."""
         ...
 
-    def ocupaciones(self, lavadero_id: UUID, desde: datetime, hasta: datetime) -> list[Ocupacion]:
-        """Reservas activas (DEC-035) cuyo intervalo se solapa con [desde, hasta)."""
+    def ocupaciones(
+        self, lavadero_id: UUID, desde: datetime, hasta: datetime, excluir_reserva_id: UUID | None = None
+    ) -> list[Ocupacion]:
+        """Reservas activas (DEC-035) cuyo intervalo se solapa con [desde, hasta). `excluir_reserva_id`: la
+        reserva que se esta modificando no cuenta como ocupacion (DEC-059)."""
         ...
 
     def insertar(self, nueva: NuevaReserva, responsable_membresia_id: UUID, ahora: datetime) -> Reserva:
@@ -52,6 +55,35 @@ class ReservaRepo(Protocol):
         fin_despues_de: datetime | None = None,
     ) -> int:
         """Total con los mismos filtros que `listar_por_cliente` (para paginar y acotar la pagina)."""
+        ...
+
+    def actualizar_inicio(
+        self, lavadero_id: UUID, reserva_id: UUID, inicio: datetime, fin: datetime
+    ) -> Reserva:
+        """Cambia `inicio` y `fin` (SPEC-004). ErrorGuardado ante fallo tecnico; NoEncontrado si no existe en
+        ESE lavadero. Se espera haber bloqueado el lavadero y la reserva antes (ADR-002)."""
+        ...
+
+    def actualizar_estado(self, lavadero_id: UUID, reserva_id: UUID, nuevo: EstadoReserva) -> Reserva:
+        """Cambia el estado (SPEC-004, SPEC-007). Mismos errores que `actualizar_inicio`."""
+        ...
+
+    def registrar_historial(
+        self, lavadero_id: UUID, reserva_id: UUID, anterior: EstadoReserva | None, nuevo: EstadoReserva,
+        responsable_membresia_id: UUID, fecha: datetime,
+    ) -> None:
+        """Inserta una fila de `historial_estado` en la transaccion actual (BR-07, DEC-061)."""
+        ...
+
+    def listar_agenda(
+        self, lavadero_id: UUID, desde: datetime, hasta: datetime, *, offset: int = 0, limite: int = 8
+    ) -> list[Reserva]:
+        """Reservas ACTIVAS (confirmada o en atencion, BR-20) con `inicio` en [desde, hasta), por inicio
+        ascendente (empate por id), paginadas en SQL (SPEC-007)."""
+        ...
+
+    def contar_agenda(self, lavadero_id: UUID, desde: datetime, hasta: datetime) -> int:
+        """Total con el mismo filtro que `listar_agenda`."""
         ...
 
 
