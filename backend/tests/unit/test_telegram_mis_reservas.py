@@ -291,7 +291,8 @@ def test_detalle_muestra_los_datos_sin_historial_ni_uuid() -> None:
         "Duración: 1 h 30 min\nPrecio: $15.000\nEstado: Confirmada\nObservaciones: Lavar tapicería"
     )
     assert "historial" not in bot.texto.lower()
-    assert bot.etiquetas == ["Volver a la lista", "Cancelar"]
+    # SPEC-004 (DEC-062): una reserva confirmada ofrece Modificar y Cancelar esta reserva antes de Volver
+    assert bot.etiquetas == ["Modificar fecha", "Cancelar esta reserva", "Volver a la lista", "Cancelar"]
     bot.verificar_pantallas()
 
 

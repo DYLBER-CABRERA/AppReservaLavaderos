@@ -65,6 +65,12 @@ def mensaje_de_error(exc: Exception) -> str:
             return exc.mensaje
         if codigo in _RESERVAS:  # SPEC-003
             return _RESERVAS[codigo]
+        if codigo == "fuera_de_limite_cambio":  # SPEC-004
+            return mensajes.fuera_de_limite(getattr(exc, "limite_horas", 2))
+        if codigo == "reserva_no_modificable":
+            return mensajes.RESERVA_NO_MODIFICABLE
+        if codigo == "sin_cambios":
+            return mensajes.SIN_CAMBIOS
         if codigo == "no_autorizado":
             return NO_AUTORIZADO
         if codigo == "no_encontrado":

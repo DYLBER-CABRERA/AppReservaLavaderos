@@ -81,7 +81,7 @@ def crear_aplicacion(
         for h in crear_handlers_consulta_tarifas(identidad, catalogo):
             app.add_handler(h)
     if reservas is not None:  # SPEC-006 (cliente)
-        for h in crear_handlers_mis_reservas(identidad, reservas):
+        for h in crear_handlers_mis_reservas(identidad, reservas, configuracion, reloj):  # + SPEC-004
             app.add_handler(h)
     for h in crear_handlers_navegacion(identidad):  # Cancelar sin estado en memoria (P11-11)
         app.add_handler(h)

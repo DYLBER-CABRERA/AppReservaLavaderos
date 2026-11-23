@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 from typing import Any
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from telegram.ext import CallbackQueryHandler, CommandHandler, ConversationHandler
@@ -13,6 +13,7 @@ from src.interfaces.telegram.handlers import navegacion
 from src.interfaces.telegram.handlers.admin import crear_handlers_admin
 from src.interfaces.telegram.handlers.empleados import crear_handlers_empleados
 from src.interfaces.telegram.handlers.horarios_puestos import crear_handlers_horarios_puestos
+from src.interfaces.telegram.handlers.mis_reservas import crear_handlers_mis_reservas
 from src.interfaces.telegram.handlers.reservas import crear_handlers_reservas
 from src.interfaces.telegram.handlers.servicios import crear_handlers_servicios
 from src.interfaces.telegram.handlers.tipos_tarifas import crear_handlers_tipos_tarifas
@@ -133,3 +134,38 @@ def test_cada_conversacion_esta_cableada_al_descarte_central(nombre: str) -> Non
         for h in grupo:
             if isinstance(h, CallbackQueryHandler):
                 assert getattr(h.callback, "propio", None) == nombre, h.pattern
+
+
+# SPEC-004 (modificar y cancelar) no tiene paso de texto, pero todos sus botones tambien pasan por el descarte
+# central: abrir "Modificar fecha" o "Cancelar esta reserva" no deja vivo un paso de texto de otra conversacion.
+@pytest.mark.ac("AC-012-11")
+def test_todos_los_botones_de_mis_reservas_pasan_por_el_descarte_central() -> None:
+    m = MagicMock()
+    handlers = crear_handlers_mis_reservas(m, m, m, None)
+    assert len(handlers) >= 12
+    for h in handlers:
+        assert isinstance(h, CallbackQueryHandler)
+        assert hasattr(h.callback, "propio"), h.pattern  # envuelto por navegacion.entrada
+
+
+@pytest.mark.ac("AC-012-11")
+@pytest.mark.parametrize("boton", ["mr:mod:", "mr:cx:", "mr:cok:", "mr:mok:", "mr:menu"])
+@pytest.mark.parametrize("pendiente", list(FLUJOS))
+def test_abrir_modificar_o_cancelar_descarta_cada_flujo_de_texto_pendiente(boton: str, pendiente: str) -> None:
+    import asyncio
+    import re
+    from uuid import uuid4
+
+    m = MagicMock()
+    update, context, convs = _escenario()
+    handlers = crear_handlers_mis_reservas(m, m, m, None)
+    dato = f"{boton}{uuid4()}" if boton != "mr:menu" else boton
+    h = next(x for x in handlers if re.match(x.pattern, dato))
+    update.callback_query = SimpleNamespace(data=dato, answer=AsyncMock())
+    update.effective_message = SimpleNamespace(reply_text=AsyncMock())
+    try:
+        asyncio.run(h.callback(update, context))
+    except Exception:  # los casos de uso son MagicMock: solo interesa el descarte, que ocurre antes
+        pass
+    assert FLUJOS[pendiente] not in context.user_data
+    assert CLAVE not in convs[pendiente]._conversations

@@ -32,7 +32,7 @@ NAV = "nav_cancelar"
 PRINCIPAL = "principal"
 # Datos en memoria de cada flujo del administrador; Cancelar los descarta todos (un texto posterior
 # a un flujo cancelado cae en "pantalla no vigente" en vez de seguir un paso viejo).
-FLUJOS = ("cfg_flujo", "emp_flujo", "srv_flujo", "cat_flujo", "hp_flujo")
+FLUJOS = ("cfg_flujo", "emp_flujo", "srv_flujo", "cat_flujo", "hp_flujo", "mr_mod")
 
 _RENDER: dict[str, Renderizador] = {}
 

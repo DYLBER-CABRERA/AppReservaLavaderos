@@ -84,6 +84,15 @@ CB_MR_MENU = "mr:menu"  # SPEC-006: Mis reservas (cliente)
 CB_MR_PROX = "mr:prox:"  # + pagina
 CB_MR_HIST = "mr:hist:"  # + a|r + ":" + pagina (a = todas, r = solo realizadas)
 CB_MR_DET = "mr:d:"  # + reserva_id (UUID, 36): 41 bytes
+CB_MR_MOD = "mr:mod:"  # SPEC-004: + reserva_id (UUID, 36): 43 bytes
+CB_MR_MFECHA = "mr:md:"  # + AAAA-MM-DD
+CB_MR_MFECHA_PAG = "mr:mdp:"  # + pagina de fechas
+CB_MR_HORA = "mr:h:"  # + HHMM (la fecha viaja en el estado)
+CB_MR_HORA_PAG = "mr:hp:"  # + pagina de horas
+CB_MR_ALT = "mr:a:"  # + indice de la alternativa (hasta 5)
+CB_MR_MOK = "mr:mok:"  # + reserva_id: confirma la modificacion (43 bytes)
+CB_MR_CX = "mr:cx:"  # + reserva_id: pide confirmar la cancelacion (42 bytes)
+CB_MR_COK = "mr:cok:"  # + reserva_id: "Si, cancelar reserva" (43 bytes)
 
 
 _ENTRADAS = {  # clave del menu -> callback de la funcionalidad ya construida
@@ -450,5 +459,34 @@ def mr_vacia(filtro: str | None) -> InlineKeyboardMarkup:
     return volver()
 
 
-def mr_detalle(lista_cb: str) -> InlineKeyboardMarkup:
-    return _con_cancelar([_b("Volver a la lista", lista_cb)])
+def mr_detalle(
+    lista_cb: str, reserva_id: str | None = None, accionable: bool = False
+) -> InlineKeyboardMarkup:
+    """Modificar y cancelar solo se ofrecen en una reserva `confirmada` (DEC-062); el backend decide igual."""
+    acciones = (
+        [
+            [_b("Modificar fecha", f"{CB_MR_MOD}{reserva_id}")],
+            [_b("Cancelar esta reserva", f"{CB_MR_CX}{reserva_id}")],
+        ]
+        if accionable and reserva_id
+        else []
+    )
+    return _con_cancelar(*acciones, [_b("Volver a la lista", lista_cb)])
+
+
+def mr_mod_confirmar(reserva_id: str) -> InlineKeyboardMarkup:
+    return _con_cancelar([_b("Sí, mover reserva", f"{CB_MR_MOK}{reserva_id}")])
+
+
+def mr_mod_alternativas(horas: list[str]) -> InlineKeyboardMarkup:
+    """`horas`: HH:MM de cada alternativa; el callback lleva su indice. Siempre se puede elegir otra hora."""
+    botones = [_b(h, f"{CB_MR_ALT}{i}") for i, h in enumerate(horas)]
+    return _con_cancelar(*_rejilla(botones, 3), [_b("Elegir otra hora", f"{CB_MR_HORA_PAG}0")])
+
+
+def mr_cx_confirmar(reserva_id: str) -> InlineKeyboardMarkup:
+    return _con_cancelar([_b("Sí, cancelar reserva", f"{CB_MR_COK}{reserva_id}")])
+
+
+def mr_fin() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup([[_b("Ver mis reservas", f"{CB_MR_PROX}0")]])

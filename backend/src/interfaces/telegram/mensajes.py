@@ -624,3 +624,53 @@ def mr_detalle(
         f"Duración: {formato_duracion(duracion_min)}\nPrecio: {formato_precio(precio)}\n"
         f"Estado: {mr_estado(estado)}\nObservaciones: {observaciones or 'ninguna'}"
     )
+
+
+# ---------------------------------------------------------------- Modificar y cancelar (SPEC-004, cliente)
+MR_NO_VIGENTE = "Esta pantalla ya no está vigente. Abre Mis reservas de nuevo."
+MR_MOD_SIN_FECHAS = "Por ahora no hay días con atención dentro del plazo para mover tu reserva."
+MR_MOD_ERROR_GUARDADO = "No pudimos guardar el cambio. Tu reserva sigue igual. Toca Reintentar o Cancelar."
+MR_CX_ERROR_GUARDADO = "No pudimos cancelar la reserva. Sigue igual. Toca Reintentar o Cancelar."
+MR_MOD_YA = "Tu reserva ya estaba modificada."
+MR_CX_YA = "Tu reserva ya estaba cancelada."
+MR_CX_HECHA = "Reserva cancelada. El horario quedó libre."
+MR_MOD_HECHA = "Reserva modificada."
+MR_SIN_CAMBIOS = "La nueva fecha es igual a la actual. Elige otra hora."
+
+
+def mr_mod_elegir_fecha(servicio: str, inicio: object) -> str:
+    return f"{servicio}\nReserva actual: {fecha_hora(inicio)}\n¿Para qué día quieres moverla?"
+
+
+def mr_mod_resumen(servicio: str, tipo: str, antes: object, despues: object, precio: object) -> str:
+    return (
+        f"Vas a mover tu reserva:\nServicio: {servicio}\nVehículo: {tipo}\n"
+        f"Antes: {fecha_hora(antes)}\nDespués: {fecha_hora(despues)}\n"
+        f"Precio: {formato_precio(precio)}\n¿Confirmas?"
+    )
+
+
+def mr_mod_hecha(servicio: str, inicio: object, fin: object, ya: bool) -> str:
+    titulo = MR_MOD_YA if ya else MR_MOD_HECHA
+    return f"{titulo}\nServicio: {servicio}\nInicio: {fecha_hora(inicio)}\nFin: {fecha_hora(fin)}"
+
+
+def mr_cx_resumen(servicio: str, tipo: str, inicio: object, precio: object) -> str:
+    return (
+        f"Vas a cancelar esta reserva:\nServicio: {servicio}\nVehículo: {tipo}\n"
+        f"Fecha: {fecha_hora(inicio)}\nPrecio: {formato_precio(precio)}\n¿Confirmas?"
+    )
+
+
+def mr_cx_hecha(servicio: str, inicio: object, ya: bool) -> str:
+    titulo = MR_CX_YA if ya else MR_CX_HECHA
+    return f"{titulo}\nServicio: {servicio}\nFecha: {fecha_hora(inicio)}"
+
+
+def fuera_de_limite(horas: int) -> str:
+    unidad = "hora" if horas == 1 else "horas"
+    return f"Solo puedes modificar o cancelar una reserva con al menos {horas} {unidad} de anticipación."
+
+
+RESERVA_NO_MODIFICABLE = "Solo se puede modificar o cancelar una reserva confirmada."
+SIN_CAMBIOS = "La nueva fecha es igual a la actual."
