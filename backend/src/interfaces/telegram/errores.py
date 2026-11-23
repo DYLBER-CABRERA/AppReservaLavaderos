@@ -71,6 +71,10 @@ def mensaje_de_error(exc: Exception) -> str:
             return mensajes.RESERVA_NO_MODIFICABLE
         if codigo == "sin_cambios":
             return mensajes.SIN_CAMBIOS
+        if codigo == "transicion_invalida":  # SPEC-007
+            return mensajes.TRANSICION_INVALIDA
+        if codigo == "reserva_no_activa":
+            return mensajes.RESERVA_NO_ACTIVA
         if codigo == "no_autorizado":
             return NO_AUTORIZADO
         if codigo == "no_encontrado":

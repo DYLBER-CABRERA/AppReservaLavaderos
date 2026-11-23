@@ -1,6 +1,8 @@
 """Teclados inline."""
 from __future__ import annotations
 
+from datetime import date, timedelta
+
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 
 from src.interfaces.telegram.mensajes import DIAS_SEMANA, MENU, REGLAS
@@ -93,6 +95,12 @@ CB_MR_ALT = "mr:a:"  # + indice de la alternativa (hasta 5)
 CB_MR_MOK = "mr:mok:"  # + reserva_id: confirma la modificacion (43 bytes)
 CB_MR_CX = "mr:cx:"  # + reserva_id: pide confirmar la cancelacion (42 bytes)
 CB_MR_COK = "mr:cok:"  # + reserva_id: "Si, cancelar reserva" (43 bytes)
+CB_AG_HOY = "ag:hoy"  # SPEC-007: agenda de hoy (empleado y administrador)
+CB_AG_DIA = "ag:d:"  # + AAAA-MM-DD + ":" + pagina (como maximo 5 + 10 + 1 + 6 = 22 bytes)
+CB_AG_OTRA = "ag:otra"
+CB_AG_VER = "ag:ver:"  # + reserva_id (UUID, 36): 43 bytes
+CB_AG_INI = "ag:ini:"  # + reserva_id: iniciar atencion (43 bytes)
+CB_AG_FIN = "ag:fin:"  # + reserva_id: finalizar (43 bytes)
 
 
 _ENTRADAS = {  # clave del menu -> callback de la funcionalidad ya construida
@@ -103,6 +111,8 @@ _ENTRADAS = {  # clave del menu -> callback de la funcionalidad ya construida
     "horarios": CB_HP_MENU,
     "tarifas": CB_TF_MENU,
     "mis_reservas": CB_MR_MENU,
+    "agenda": CB_AG_HOY,  # SPEC-007: empleado y administrador
+    "atencion": CB_AG_HOY,  # P07-06: "Atender reservas" abre la misma agenda
 }
 
 
@@ -490,3 +500,37 @@ def mr_cx_confirmar(reserva_id: str) -> InlineKeyboardMarkup:
 
 def mr_fin() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([[_b("Ver mis reservas", f"{CB_MR_PROX}0")]])
+
+
+# ---------------------------------------------------------------- Agenda y atencion (SPEC-007)
+def _dia(fecha: date, delta: int) -> str:
+    return (fecha + timedelta(days=delta)).isoformat()
+
+
+def _ag_fechas(fecha: date, pagina: int) -> list[list[InlineKeyboardButton]]:
+    return [
+        [_b("◀ Ayer", f"{CB_AG_DIA}{_dia(fecha, -1)}:0"), _b("Mañana ▶", f"{CB_AG_DIA}{_dia(fecha, 1)}:0")],
+        [_b("Otra fecha", CB_AG_OTRA), _b("Actualizar", f"{CB_AG_DIA}{fecha.isoformat()}:{pagina}")],
+    ]
+
+
+def ag_lista(
+    reservas: list[tuple[str, str]], fecha: date, pagina: int, hay_anterior: bool, hay_siguiente: bool
+) -> InlineKeyboardMarkup:
+    """`reservas`: (reserva_id, etiqueta) de la pagina; navegacion de paginas y de fecha."""
+    filas = [[_b(et[:40], f"{CB_AG_VER}{rid}")] for rid, et in reservas]
+    nav = _nav(f"{CB_AG_DIA}{fecha.isoformat()}:", pagina, hay_anterior, hay_siguiente)
+    if nav:
+        filas.append(nav)
+    return _con_cancelar(*filas, *_ag_fechas(fecha, pagina))
+
+
+def ag_detalle(
+    lista_cb: str, reserva_id: str, puede_iniciar: bool, puede_finalizar: bool
+) -> InlineKeyboardMarkup:
+    acciones = []
+    if puede_iniciar:
+        acciones.append([_b("Iniciar atención", f"{CB_AG_INI}{reserva_id}")])
+    if puede_finalizar:
+        acciones.append([_b("Finalizar", f"{CB_AG_FIN}{reserva_id}")])
+    return _con_cancelar(*acciones, [_b("Volver a la agenda", lista_cb)])

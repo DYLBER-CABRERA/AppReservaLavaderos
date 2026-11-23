@@ -11,6 +11,7 @@ from telegram.ext import CallbackQueryHandler, CommandHandler, ConversationHandl
 
 from src.interfaces.telegram.handlers import navegacion
 from src.interfaces.telegram.handlers.admin import crear_handlers_admin
+from src.interfaces.telegram.handlers.agenda import crear_handlers_agenda
 from src.interfaces.telegram.handlers.empleados import crear_handlers_empleados
 from src.interfaces.telegram.handlers.horarios_puestos import crear_handlers_horarios_puestos
 from src.interfaces.telegram.handlers.mis_reservas import crear_handlers_mis_reservas
@@ -46,10 +47,10 @@ def _escenario() -> tuple[Any, Any, dict[str, ConversationHandler]]:
     return update, context, convs
 
 
-def test_los_seis_flujos_con_estado_estan_registrados() -> None:
+def test_los_siete_flujos_con_estado_estan_registrados() -> None:
     assert FLUJOS == {
         "cfg": "cfg_flujo", "emp": "emp_flujo", "srv": "srv_flujo", "cat": "cat_flujo", "hp": "hp_flujo",
-        "rv": "rv_flujo",
+        "rv": "rv_flujo", "ag": "ag_flujo",
     }
 
 
@@ -121,6 +122,7 @@ def _crear() -> dict[str, ConversationHandler]:
         "cat": crear_handlers_tipos_tarifas(m, m)[0],
         "hp": crear_handlers_horarios_puestos(m, m, m)[0],
         "rv": crear_handlers_reservas(m, m, m, m, None)[0],
+        "ag": crear_handlers_agenda(m, m)[0],  # SPEC-007
     }
 
 
@@ -169,3 +171,52 @@ def test_abrir_modificar_o_cancelar_descarta_cada_flujo_de_texto_pendiente(boton
         pass
     assert FLUJOS[pendiente] not in context.user_data
     assert CLAVE not in convs[pendiente]._conversations
+
+
+@pytest.mark.ac("AC-007-17")
+@pytest.mark.parametrize("boton", ["ag:hoy", "ag:d:2026-11-24:0", "ag:ver:", "ag:ini:", "ag:fin:"])
+@pytest.mark.parametrize("pendiente", [n for n in FLUJOS if n != "ag"])
+def test_abrir_la_agenda_descarta_los_flujos_de_texto_de_otras_conversaciones(
+    boton: str, pendiente: str
+) -> None:
+    import asyncio
+    import re
+    from uuid import uuid4
+
+    m = MagicMock()
+    update, context, convs = _escenario()
+    conv = crear_handlers_agenda(m, m)[0]
+    dato = f"{boton}{uuid4()}" if boton.endswith(":") and boton != "ag:d:" else boton
+    h = next(x for x in conv.entry_points if re.match(x.pattern, dato))
+    update.callback_query = SimpleNamespace(data=dato, answer=AsyncMock())
+    update.effective_message = SimpleNamespace(reply_text=AsyncMock())
+    try:
+        asyncio.run(h.callback(update, context))
+    except Exception:  # casos de uso MagicMock
+        pass
+    assert FLUJOS[pendiente] not in context.user_data
+    assert CLAVE not in convs[pendiente]._conversations
+
+
+@pytest.mark.ac("AC-007-17")
+def test_abrir_otra_fecha_conserva_su_propio_flujo_y_descarta_los_demas() -> None:
+    import asyncio
+    from unittest.mock import AsyncMock as AM
+
+    from src.shared.contexto import Contexto, Rol
+
+    update, context, convs = _escenario()
+    m = MagicMock()
+    m.resolver_contexto = lambda tid, lav: Contexto(7, lav, Rol.EMPLEADO)  # type: ignore[assignment]
+    update.callback_query = SimpleNamespace(data="ag:otra", answer=AM())
+    update.effective_message = SimpleNamespace(reply_text=AM())
+    update.effective_user = SimpleNamespace(id=7)
+    context.user_data["lavadero_activo"] = "00000000-0000-0000-0000-000000000001"
+    conv = crear_handlers_agenda(m, m)[0]
+    h = next(x for x in conv.entry_points if x.pattern.match("ag:otra"))
+    asyncio.run(h.callback(update, context))
+    assert context.user_data["ag_flujo"] == {"paso": "fecha"}  # el flujo recien abierto conserva su estado
+    for nombre, clave in FLUJOS.items():
+        if nombre != "ag":
+            assert clave not in context.user_data, nombre
+            assert CLAVE not in convs[nombre]._conversations

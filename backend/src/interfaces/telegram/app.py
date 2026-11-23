@@ -8,6 +8,7 @@ from telegram.ext import Application, ApplicationBuilder, ContextTypes
 
 from src.interfaces.telegram import mensajes
 from src.interfaces.telegram.handlers.admin import crear_handlers_admin
+from src.interfaces.telegram.handlers.agenda import crear_handlers_agenda
 from src.interfaces.telegram.handlers.comun import crear_handlers
 from src.interfaces.telegram.handlers.consulta_tarifas import crear_handlers_consulta_tarifas
 from src.interfaces.telegram.handlers.demo import CambiarRolDemoFn, comandos_demo, registrar_demo
@@ -82,6 +83,8 @@ def crear_aplicacion(
             app.add_handler(h)
     if reservas is not None:  # SPEC-006 (cliente)
         for h in crear_handlers_mis_reservas(identidad, reservas, configuracion, reloj):  # + SPEC-004
+            app.add_handler(h)
+        for h in crear_handlers_agenda(identidad, reservas):  # SPEC-007 (empleado y administrador)
             app.add_handler(h)
     for h in crear_handlers_navegacion(identidad):  # Cancelar sin estado en memoria (P11-11)
         app.add_handler(h)

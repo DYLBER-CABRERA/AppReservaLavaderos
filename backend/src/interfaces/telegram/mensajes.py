@@ -674,3 +674,45 @@ def fuera_de_limite(horas: int) -> str:
 
 RESERVA_NO_MODIFICABLE = "Solo se puede modificar o cancelar una reserva confirmada."
 SIN_CAMBIOS = "La nueva fecha es igual a la actual."
+TRANSICION_INVALIDA = "Ese cambio de estado no está permitido. Actualiza la agenda para ver el estado actual."
+RESERVA_NO_ACTIVA = "La reserva ya no está activa."
+
+
+# ---------------------------------------------------------------- Agenda y atencion (SPEC-007)
+AG_VACIA = "No hay actividad para ese día."
+AG_PEDIR_FECHA = "Escribe la fecha como dd/mm/aaaa. Ejemplo: 25/11/2026."
+AG_FECHA_INVALIDA = "No entendí esa fecha. Escríbela como dd/mm/aaaa. Ejemplo: 25/11/2026."
+AG_INICIADA = "Listo, la reserva quedó en atención."
+AG_FINALIZADA = "Listo, el servicio quedó finalizado."
+AG_YA_INICIADA = "La reserva ya estaba en atención."
+AG_YA_FINALIZADA = "La reserva ya estaba finalizada."
+AG_NO_VIGENTE = "Esta pantalla ya no está vigente. Abre la agenda de nuevo desde el menú."
+
+
+def ag_linea(inicio: object, fin: object, servicio: str, tipo: str, cliente: str, estado: str) -> str:
+    """HH:MM-HH:MM · servicio · tipo · cliente · estado (DEC-067)."""
+    return (
+        f"{inicio:%H:%M}-{fin:%H:%M} · {servicio[:40]} · {tipo[:30]} · {cliente[:40]} · {mr_estado(estado)}"
+    )
+
+
+def ag_lista(fecha: object, lineas: list[str], pagina: int, total_paginas: int, total: int) -> str:
+    cabecera = f"Agenda del {rv_fecha_larga(fecha)} ({total} en total):"
+    if not lineas:
+        return f"Agenda del {rv_fecha_larga(fecha)}\n{AG_VACIA}"
+    cuerpo = "\n".join([cabecera, *lineas, "Toca una reserva para ver el detalle."])
+    texto = rv_pagina(cuerpo, pagina, total_paginas)
+    return texto if len(texto) <= 4096 else texto[:4095] + "…"
+
+
+def ag_detalle(
+    cliente: str, tipo: str, servicio: str, inicio: object, fin: object, duracion_min: int, precio: object,
+    estado: str, observaciones: str | None,
+) -> str:
+    texto = (
+        f"Cliente: {cliente}\nVehículo: {tipo}\nServicio: {servicio}\n"
+        f"Inicio: {fecha_hora(inicio)}\nFin: {fecha_hora(fin)}\n"
+        f"Duración: {formato_duracion(duracion_min)}\nPrecio: {formato_precio(precio)}\n"
+        f"Estado: {mr_estado(estado)}\nObservaciones: {observaciones or 'ninguna'}"
+    )
+    return texto if len(texto) <= 4096 else texto[:4095] + "…"
