@@ -367,7 +367,21 @@ def test_e2e_detalle_muestra_servicio_tipo_inicio_fin_duracion_precio_estado_y_o
         "Servicio: Lavado completo\nVehículo: Auto\nInicio: 06/03/2030 10:00\nFin: 06/03/2030 11:00\n"
         "Duración: 45 min\nPrecio: $15.000\nEstado: Confirmada\nObservaciones: Llevo el carro sucio")
     assert "istorial" not in cliente.texto and str(rid) not in cliente.texto  # sin historial_estado ni UUID
-    assert cliente.botones == [TODAS, teclados.CB_CANCELAR] and cliente.etiquetas[0] == "Volver a la lista"
+    # DEC-062 (SPEC-004): una confirmada ofrece primero Modificar/Cancelar esta reserva; se busca cada boton por callback
+    assert cliente.botones == [f"{teclados.CB_MR_MOD}{rid}", f"{teclados.CB_MR_CX}{rid}", TODAS, teclados.CB_CANCELAR]
+    assert cliente.etiquetas == ["Modificar fecha", "Cancelar esta reserva", "Volver a la lista", "Cancelar"]
+    assert cliente.etiquetas[cliente.botones.index(TODAS)] == "Volver a la lista"
+
+
+@pytest.mark.ac("AC-004-18")
+def test_e2e_detalle_de_reserva_no_confirmada_no_ofrece_modificar_ni_cancelar_esta_reserva(esc, cliente):
+    for est in ("en atencion", "finalizada", "cancelada"):
+        rid = reserva(esc, esc.cliente, local(2, 10), estado=est)
+        cliente.toca(f"{DET}{rid}")
+        assert "Servicio: Lavado completo" in cliente.texto
+        assert not [b for b in cliente.botones if b.startswith((teclados.CB_MR_MOD, teclados.CB_MR_CX))], est
+        assert "Modificar fecha" not in cliente.etiquetas and "Cancelar esta reserva" not in cliente.etiquetas, est
+        assert cliente.botones[-1] == teclados.CB_CANCELAR
 
 
 @pytest.mark.ac("AC-006-07")
@@ -644,7 +658,9 @@ def test_e2e_estado_perdido_en_el_detalle_vuelve_al_historial_por_omision_y_canc
     cliente.data.pop("mr_flujo")  # el bot reinicio y perdio la lista de origen
     cliente.toca(f"{DET}{rid}")
     assert "Servicio: Lavado completo" in cliente.texto
-    assert cliente.botones[0] == TODAS  # sin la lista de origen, "Volver a la lista" va al historial
+    assert TODAS in cliente.botones  # sin la lista de origen, "Volver a la lista" va al historial
+    assert cliente.etiquetas[cliente.botones.index(TODAS)] == "Volver a la lista"
+    assert teclados.CB_CANCELAR in cliente.botones
     cliente.toca(teclados.CB_CANCELAR)
     assert cliente.texto.startswith("Historial de reservas")
 
