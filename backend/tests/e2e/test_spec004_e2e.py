@@ -34,6 +34,7 @@ from tests.lote_b_helpers import (
     estado_de,
     fila,
     historial,
+    mok,
     n_historial,
     reserva_uc,
     total_historial,
@@ -114,7 +115,7 @@ def hasta_resumen(bot: BotB, rid, inicio: datetime) -> None:
 
 def modificar(bot: BotB, rid, inicio: datetime) -> None:
     hasta_resumen(bot, rid, inicio)
-    bot.toca(f"{MOK}{rid}")
+    bot.toca(mok(bot, rid))
 
 
 def horas_ofrecidas(bot: BotB) -> list[str]:
@@ -146,9 +147,9 @@ def test_e2e_modificar_fecha_actualiza_inicio_y_fin_conserva_datos_libera_el_cup
     assert cliente.texto == (
         "Vas a mover tu reserva:\nServicio: Lavado\nVehículo: Auto\nAntes: 07/03/2030 10:00\n"
         "Después: 08/03/2030 14:00\nPrecio: $50.000\n¿Confirmas?")
-    assert f"{MOK}{rid}" in cliente.botones and CANCELAR in cliente.botones
+    assert mok(cliente, rid) in cliente.botones and CANCELAR in cliente.botones
     assert fila(esc, rid) == original and n_historial(esc, rid) == 1  # el resumen no persiste (BR-08)
-    cliente.toca(f"{MOK}{rid}")
+    cliente.toca(mok(cliente, rid))
     assert cliente.texto.startswith(mensajes.MR_MOD_HECHA)
     assert "Inicio: 08/03/2030 14:00" in cliente.texto and "Fin: 08/03/2030 15:00" in cliente.texto
     despues = fila(esc, rid)
@@ -180,7 +181,7 @@ def test_e2e_modificar_usa_la_zona_horaria_del_lavadero(esc, cliente):
     assert f"{MH}0800" in cliente.botones  # 08:00 locales: la apertura en la zona del lavadero
     elegir_hora(cliente, "1400")
     assert "Después: 08/03/2030 14:00" in cliente.texto
-    cliente.toca(f"{MOK}{rid}")
+    cliente.toca(mok(cliente, rid))
     f = fila(esc, rid)
     assert f[1] == nuevo and f[1].astimezone(ZoneInfo("UTC")).hour == 20  # 14:00 en Mexico = 20:00 UTC
     assert f[2] == nuevo + timedelta(hours=1)
@@ -199,7 +200,7 @@ def test_e2e_las_horas_se_paginan_de_a_12_y_se_puede_elegir_una_de_la_segunda_pa
     assert segunda == ["1400", "1430", "1500", "1530", "1600", "1630", "1700"]  # 08:00..17:00 son 19 inicios
     assert "Página 2 de 2" in cliente.texto
     cliente.toca(f"{MH}1630")
-    cliente.toca(f"{MOK}{rid}")
+    cliente.toca(mok(cliente, rid))
     assert fila(esc, rid)[1] == local(4, 16, 30)
 
 
@@ -234,7 +235,7 @@ def test_e2e_forzar_modificar_una_reserva_no_confirmada_se_rechaza_y_no_cambia_n
     assert not horas_ofrecidas(cliente)
     sin_cambios(esc, antes)
     assert estado_de(esc, rid) == estado
-    cliente.toca(f"{MOK}{rid}")  # el estado de la modificacion se descarto
+    cliente.toca(mok(cliente, rid))  # el estado de la modificacion se descarto
     assert cliente.aviso.args[0] == mensajes.MR_NO_VIGENTE
     sin_cambios(esc, antes)
 
@@ -245,7 +246,7 @@ def test_e2e_si_la_reserva_pasa_a_en_atencion_tras_el_resumen_confirmar_se_recha
     hasta_resumen(cliente, rid, local(4, 14))
     esc.sql("UPDATE reserva SET estado = 'en atencion' WHERE id = :r", r=rid)  # el empleado la inicio
     antes = snap(esc)
-    cliente.toca(f"{MOK}{rid}")
+    cliente.toca(mok(cliente, rid))
     assert cliente.texto == mensajes.RESERVA_NO_MODIFICABLE
     sin_cambios(esc, antes)
     assert fila(esc, rid)[1] == local(3, 10)
@@ -286,7 +287,7 @@ def test_e2e_nueva_fecha_sin_cupo_ofrece_hasta_5_alternativas_del_mismo_dia_y_co
     elegida = alts[0]
     cliente.toca(f"{ALT}0")
     assert f"Después: 08/03/2030 {elegida}" in cliente.texto
-    cliente.toca(f"{MOK}{rid}")
+    cliente.toca(mok(cliente, rid))
     assert fila(esc, rid)[1].astimezone(local(4, 0).tzinfo).strftime("%H:%M") == elegida
     assert n_historial(esc, rid) == 2
 
@@ -297,7 +298,7 @@ def test_e2e_si_el_cupo_se_agota_entre_el_resumen_y_confirmar_se_rechaza_con_alt
     hasta_resumen(cliente, rid, local(4, 14))
     reserva(esc, esc.nuevo_usuario(), local(4, 14))
     antes = snap(esc)
-    cliente.toca(f"{MOK}{rid}")
+    cliente.toca(mok(cliente, rid))
     assert cliente.texto == mensajes.RV_SIN_CUPO_ALTERNATIVAS and alternativas(cliente)
     sin_cambios(esc, antes)
 
@@ -381,7 +382,7 @@ def test_e2e_el_limite_se_revalida_al_confirmar_y_se_mide_sobre_la_cita_original
     hasta_resumen(cliente, rid, local(1, 10))  # a las 08:00 todavia se permite
     esc.reloj.fijar(AHORA + timedelta(seconds=1))
     antes = snap(esc)
-    cliente.toca(f"{MOK}{rid}")
+    cliente.toca(mok(cliente, rid))
     assert cliente.texto == mensajes.fuera_de_limite(2)
     sin_cambios(esc, antes)
 
@@ -397,7 +398,7 @@ def test_e2e_el_limite_es_el_configurado_limite_cambio_horas(esc, cliente, limit
     if permitido:
         assert f"{MH}1000" in cliente.botones
         cliente.toca(f"{MH}1000")
-        cliente.toca(f"{MOK}{rid}")
+        cliente.toca(mok(cliente, rid))
         assert fila(esc, rid)[1] == local(2, 10)
     else:
         assert cliente.texto == mensajes.fuera_de_limite(limite)
@@ -412,7 +413,7 @@ def test_e2e_exactamente_el_minimo_de_anticipacion_se_acepta(esc, cliente):
     cliente.toca(f"{MD}{dia(0)}")
     assert horas_ofrecidas(cliente)[0] == "1000"  # ahora + 2 h = 10:00: la primera hora ofrecida
     cliente.toca(f"{MH}1000")
-    cliente.toca(f"{MOK}{rid}")
+    cliente.toca(mok(cliente, rid))
     assert cliente.texto.startswith(mensajes.MR_MOD_HECHA)
     assert fila(esc, rid)[1] == local(0, 10)
 
@@ -425,7 +426,7 @@ def test_e2e_exactamente_el_maximo_de_30_dias_se_acepta_y_es_la_unica_hora_del_u
     cliente.toca(f"{MD}{dia(30)}")  # 2030-04-03: ahora + 30 d = 08:00
     assert horas_ofrecidas(cliente) == ["0800"]
     cliente.toca(f"{MH}0800")
-    cliente.toca(f"{MOK}{rid}")
+    cliente.toca(mok(cliente, rid))
     assert fila(esc, rid)[1] == local(30, 8) == AHORA + timedelta(days=30)
 
 
@@ -587,7 +588,7 @@ def test_e2e_terminar_exactamente_al_cierre_se_acepta_y_es_la_ultima_hora_ofreci
     cliente.toca(f"{MHP}1")
     assert horas_ofrecidas(cliente)[-1] == "1700"  # 17:00 + 60 min = 18:00 (cierre)
     cliente.toca(f"{MH}1700")
-    cliente.toca(f"{MOK}{rid}")
+    cliente.toca(mok(cliente, rid))
     f = fila(esc, rid)
     assert f[1] == local(4, 17) and f[2] == local(4, 18)
 
@@ -604,7 +605,7 @@ def test_e2e_la_duracion_guardada_de_3_franjas_fija_el_ultimo_inicio_a_las_16_30
     assert cliente.textos[0] == mensajes.RV_FUERA_DE_HORARIO
     sin_cambios(esc, antes)
     cliente.toca(f"{MH}1630")
-    cliente.toca(f"{MOK}{rid}")
+    cliente.toca(mok(cliente, rid))
     f = fila(esc, rid)
     assert f[1] == local(4, 16, 30) and f[2] == local(4, 18) and f[3] == 3 and f[4] == 90
 
@@ -618,7 +619,7 @@ def test_e2e_mover_la_reserva_sobre_su_propia_franja_se_acepta_con_1_puesto(esc,
     ofrecidas = horas_ofrecidas(cliente)
     assert "1030" in ofrecidas and "1000" in ofrecidas  # 10:30 solapa la propia; 10:00 es la actual (P04-07)
     cliente.toca(f"{MH}1030")
-    cliente.toca(f"{MOK}{rid}")
+    cliente.toca(mok(cliente, rid))
     assert cliente.texto.startswith(mensajes.MR_MOD_HECHA)
     f = fila(esc, rid)
     assert f[1] == local(3, 10, 30) and f[2] == local(3, 11, 30)
@@ -677,7 +678,7 @@ def test_e2e_6_clientes_confirman_a_la_vez_la_modificacion_al_ultimo_cupo_exacta
     for b, r in zip(bots, rids, strict=True):
         hasta_resumen(b, r, destino)  # los 6 ven el resumen con la franja libre
     historial_antes = total_historial(esc)
-    res = _en_paralelo([lambda b=b, r=r: b.toca(f"{MOK}{r}") for b, r in zip(bots, rids, strict=True)])
+    res = _en_paralelo([lambda b=b, r=r: b.toca(mok(b, r)) for b, r in zip(bots, rids, strict=True)])
     assert not [x for x in res if isinstance(x, Exception)], res
     ganadoras = [r for b, r in zip(bots, rids, strict=True) if b.texto.startswith(mensajes.MR_MOD_HECHA)]
     perdedoras = [b for b in bots if b.texto in (mensajes.RV_SIN_CUPO_ALTERNATIVAS, mensajes.RV_SIN_CUPO_SIN_ALTERNATIVAS)]
@@ -706,7 +707,7 @@ def test_e2e_modificar_y_cancelar_la_misma_reserva_a_la_vez_queda_consistente_si
         pares.append((b_mod, b_cx, r))
     tareas = []
     for b_mod, b_cx, r in pares:
-        tareas += [lambda b=b_mod, r=r: b.toca(f"{MOK}{r}"), lambda b=b_cx, r=r: b.toca(f"{COK}{r}")]
+        tareas += [lambda b=b_mod, r=r: b.toca(mok(b, r)), lambda b=b_cx, r=r: b.toca(f"{COK}{r}")]
     res = _en_paralelo(tareas)
     assert not [x for x in res if isinstance(x, Exception)], res
     for b_mod, b_cx, r in pares:
@@ -740,10 +741,10 @@ def test_e2e_cancelar_dos_veces_responde_ya_estaba_cancelada_y_deja_una_sola_fil
 def test_e2e_confirmar_dos_veces_la_misma_modificacion_responde_ya_estaba_modificada_y_una_sola_fila(esc, cliente):
     rid = reserva_uc(esc, esc.cliente, local(3, 10))
     hasta_resumen(cliente, rid, local(4, 14))
-    cliente.toca(f"{MOK}{rid}")
+    cliente.toca(mok(cliente, rid))
     assert cliente.texto.startswith(mensajes.MR_MOD_HECHA) and n_historial(esc, rid) == 2
     foto = fila(esc, rid)
-    cliente.toca(f"{MOK}{rid}")  # doble toque: P04-14 conserva el estado para llegar al backend
+    cliente.toca(mok(cliente, rid))  # doble toque: P04-14 conserva el estado para llegar al backend
     assert cliente.texto.startswith(mensajes.MR_MOD_YA) and "ya estaba modificada" in cliente.texto
     assert n_historial(esc, rid) == 2 and fila(esc, rid) == foto
 
@@ -790,7 +791,7 @@ def test_e2e_confirmar_con_el_id_de_una_reserva_ajena_en_el_estado_forjado_no_ca
         hasta_resumen(cliente, propia, local(6, 10))
         cliente.data[MOD_KEY]["rid"] = str(ajena)  # estado manipulado
         foto_a, foto_b = snap(esc), (foto_reservas(esc, lav_b), total_historial(esc, lav_b))
-        cliente.toca(f"{MOK}{ajena}")
+        cliente.toca(f"{MOK}{ajena}:{local(6, 10):%Y%m%d%H%M}")  # hora vigente del resumen, id forjado
         assert cliente.textos[0] == errores.NO_ENCONTRADO
         assert snap(esc) == foto_a and (foto_reservas(esc, lav_b), total_historial(esc, lav_b)) == foto_b
     assert fila(esc, propia)[1] == local(5, 10)
@@ -820,7 +821,7 @@ def test_e2e_empleado_y_administrador_no_pueden_modificar_ni_cancelar_aunque_con
     # incluso con un estado de modificacion forjado el backend deniega confirmar
     bot.data[MOD_KEY] = {"rid": str(r_cli), "lista": "mr:hist:a:0", "zona": "America/Bogota",
                          "servicio": "Lavado", "actual": local(3, 10).isoformat(), "inicio": local(4, 10).isoformat()}
-    bot.toca(f"{MOK}{r_cli}")
+    bot.toca(f"{MOK}{r_cli}:{local(4, 10):%Y%m%d%H%M}")  # hora del estado forjado
     assert bot.texto == errores.NO_AUTORIZADO
     sin_cambios(esc, antes)
     assert estado_de(esc, r_cli) == "confirmada" and fila(esc, r_cli)[1] == local(3, 10)
@@ -865,7 +866,7 @@ def test_e2e_cancelar_en_cada_paso_de_modificar_aborta_y_vuelve_al_detalle_sin_c
     assert (cliente.texto, cliente.botones) == detalle  # vuelve al detalle de la reserva
     sin_cambios(esc, antes)
     assert MOD_KEY not in cliente.data
-    cliente.toca(f"{MOK}{rid}")  # el boton del resumen viejo ya no actua
+    cliente.toca(mok(cliente, rid))  # el boton del resumen viejo ya no actua
     assert cliente.aviso.args[0] == mensajes.MR_NO_VIGENTE and cliente.aviso.kwargs["show_alert"]
     sin_cambios(esc, antes)
 
@@ -909,10 +910,10 @@ def test_e2e_botones_de_pasos_no_vigentes_avisan_y_no_actuan(esc, cliente, cb):
 def test_e2e_mok_forjado_sin_pasar_por_el_resumen_avisa_y_no_modifica(esc, cliente):
     rid = reserva_uc(esc, esc.cliente, local(3, 10))
     antes = snap(esc)
-    cliente.toca(f"{MOK}{rid}")
+    cliente.toca(f"{MOK}{rid}:203003071000")
     assert cliente.aviso.args[0] == mensajes.MR_NO_VIGENTE
     cliente.toca(f"{MOD}{rid}")
-    cliente.toca(f"{MOK}{rid}")  # estado sin fecha elegida
+    cliente.toca(f"{MOK}{rid}:203003071000")  # estado sin fecha elegida
     assert cliente.aviso.args[0] == mensajes.MR_NO_VIGENTE
     sin_cambios(esc, antes)
 
@@ -921,8 +922,9 @@ def test_e2e_mok_forjado_sin_pasar_por_el_resumen_avisa_y_no_modifica(esc, clien
 def test_e2e_bug_004_01_el_boton_de_un_resumen_viejo_confirma_el_ultimo_resumen(esc, cliente):
     """BUG-004-01 (docs/evidencia/bugs.md, severidad baja): los resumenes de modificar comparten el mismo callback
     `mr:mok:<id>` y la fecha elegida vive en `user_data`; si el cliente elige otra hora y despues toca el boton del
-    primer resumen, se ejecuta la ULTIMA fecha, no la que mostraba el mensaje tocado (BR-08). Esta prueba afirma el
-    comportamiento ACTUAL; al corregirlo (p. ej. con la hora en el callback o un token) debe invertirse."""
+    primer resumen, se ejecutaba la ULTIMA fecha, no la que mostraba el mensaje tocado (BR-08). Corregido: el callback
+    lleva la hora del resumen; un boton viejo responde "pantalla no vigente" sin llamar al backend y el vigente
+    confirma exactamente su hora."""
     rid = reserva_uc(esc, esc.cliente, local(3, 10))
     hasta_horas(cliente, rid, local(4, 14))
     cliente.toca(f"{MHP}1")
@@ -931,9 +933,15 @@ def test_e2e_bug_004_01_el_boton_de_un_resumen_viejo_confirma_el_ultimo_resumen(
     assert "Después: 08/03/2030 14:00" in resumen_1
     cliente.toca(f"{MH}1500")  # sigue en la misma lista de horas y elige otra
     assert "Después: 08/03/2030 15:00" in cliente.texto
-    cliente.toca(f"{MOK}{rid}")  # el cliente toca el boton del PRIMER resumen (14:00)
-    assert fila(esc, rid)[1] == local(4, 15)  # comportamiento actual: se movio a las 15:00
+    boton_2 = mok(cliente, rid)  # boton del resumen vigente (15:00)
+    cliente.toca(f"{MOK}{rid}:203003081400")  # el cliente toca el boton del PRIMER resumen (14:00)
+    assert cliente.aviso.args[0] == mensajes.MR_NO_VIGENTE and cliente.aviso.kwargs["show_alert"]
+    assert fila(esc, rid)[1] == local(3, 10)  # el boton viejo no ejecuto nada
+    cliente.toca(boton_2)
+    assert fila(esc, rid)[1] == local(4, 15)  # el vigente confirma exactamente la hora que mostraba
     assert "Inicio: 08/03/2030 15:00" in cliente.texto
+    cliente.toca(boton_2)  # P04-14: el doble toque del MISMO resumen llega al backend ("ya estaba modificada")
+    assert cliente.texto.startswith(mensajes.MR_MOD_YA) and fila(esc, rid)[1] == local(4, 15)
 
 
 # ================================================================== AC-004-16 snapshot de precio y duracion
@@ -950,7 +958,7 @@ def test_e2e_modificar_conserva_precio_y_duracion_guardados_aunque_cambien_o_se_
     assert horas_ofrecidas(cliente)[-1] == "1700"  # usa las 2 franjas guardadas, no las 4 del servicio actual
     cliente.toca(f"{MH}1400")
     assert "Precio: $50.000" in cliente.texto  # el precio guardado, no la tarifa vigente
-    cliente.toca(f"{MOK}{rid}")
+    cliente.toca(mok(cliente, rid))
     assert cliente.texto.startswith(mensajes.MR_MOD_HECHA)
     f = fila(esc, rid)
     assert f[1] == local(4, 14) and f[2] == local(4, 15)
@@ -982,12 +990,12 @@ def test_e2e_error_al_guardar_la_modificacion_deja_la_reserva_intacta_sin_histor
         raise ErrorGuardado("fallo simulado")
 
     monkeypatch.setattr(ReservaSql, "registrar_historial", roto)
-    cliente.toca(f"{MOK}{rid}")
+    cliente.toca(mok(cliente, rid))
     assert cliente.texto == mensajes.MR_MOD_ERROR_GUARDADO
-    assert "Reintentar" in cliente.etiquetas and f"{MOK}{rid}" in cliente.botones
+    assert "Reintentar" in cliente.etiquetas and mok(cliente, rid) in cliente.botones
     sin_cambios(esc, antes)  # rollback completo: ni el UPDATE ni la fila de historial
     monkeypatch.undo()
-    cliente.toca(f"{MOK}{rid}")  # Reintentar
+    cliente.toca(mok(cliente, rid))  # Reintentar
     assert cliente.texto.startswith(mensajes.MR_MOD_HECHA)
     assert fila(esc, rid)[1] == local(4, 14) and n_historial(esc, rid) == 2
 
@@ -1030,7 +1038,7 @@ def test_e2e_error_en_el_commit_revierte_todo(esc, cliente, monkeypatch, que):
         raise ErrorGuardado("commit simulado")
 
     monkeypatch.setattr(ReservasUowSql, "commit", commit_roto)
-    cliente.toca(f"{MOK}{rid}" if que == "modificar" else f"{COK}{rid}")
+    cliente.toca(mok(cliente, rid) if que == "modificar" else f"{COK}{rid}")
     assert cliente.texto in (mensajes.MR_MOD_ERROR_GUARDADO, mensajes.MR_CX_ERROR_GUARDADO)
     sin_cambios(esc, antes)
 
@@ -1055,11 +1063,11 @@ def test_e2e_un_fallo_inesperado_del_backend_no_muestra_trazas_y_ofrece_reintent
     elif que == "confirmar":
         hasta_resumen(bot, rid, local(4, 14))
         conf.roto = True
-        bot.toca(f"{MOK}{rid}")
+        bot.toca(mok(bot, rid))
         assert bot.texto == mensajes.MR_MOD_ERROR_GUARDADO and "Reintentar" in bot.etiquetas
         sin_cambios(esc, antes)
         conf.roto = False
-        bot.toca(f"{MOK}{rid}")
+        bot.toca(mok(bot, rid))
         assert bot.texto.startswith(mensajes.MR_MOD_HECHA)
     else:
         bot.toca(f"{CX}{rid}")
@@ -1082,12 +1090,12 @@ def test_e2e_callbacks_de_modificar_y_cancelar_miden_lo_que_dice_la_spec_y_ningu
     cliente.toca(f"{MOD}{rid}")
     cliente.toca(f"{MD}{dia(4)}")
     cliente.toca(f"{MH}1400")
-    cliente.toca(f"{MOK}{rid}")
+    cliente.toca(mok(cliente, rid))
     cliente.toca(f"{DET}{rid}")
     cliente.toca(f"{CX}{rid}")
     cliente.toca(f"{COK}{rid}")
     por_prefijo = {p: {len(b) for b in cliente.vistos if b.startswith(p)} for p in (MOD, MOK, CX, COK, MH)}
-    assert por_prefijo == {MOD: {43}, MOK: {43}, CX: {42}, COK: {43}, MH: {9}}  # mr:h:HHMM
+    assert por_prefijo == {MOD: {43}, MOK: {56}, CX: {42}, COK: {43}, MH: {9}}  # mr:h:HHMM
     assert max(len(b.encode()) for b in cliente.vistos) <= 64
     assert not UUID_RE.search(cliente.texto)
 
@@ -1102,7 +1110,7 @@ def test_e2e_ni_el_error_ni_las_alternativas_ni_el_resumen_contienen_uuid(esc, c
     pantallas += cliente.textos
     cliente.toca(f"{ALT}0")
     pantallas += cliente.textos
-    cliente.toca(f"{MOK}{rid}")
+    cliente.toca(mok(cliente, rid))
     pantallas += cliente.textos
     assert len(pantallas) >= 4 and not [t for t in pantallas if UUID_RE.search(t)]
 

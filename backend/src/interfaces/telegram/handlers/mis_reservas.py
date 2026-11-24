@@ -8,7 +8,8 @@ reserva solo viaja en `callback_data`, nunca en el texto. Un fallo del backend o
 mismo callback.
 
 SPEC-004: el detalle de una reserva `confirmada` ofrece "Modificar fecha" (`mr:mod:<id>` -> fecha `mr:md:` ->
-hora `mr:h:HHMM` -> resumen "antes -> despues" -> `mr:mok:<id>`) y "Cancelar esta reserva" (`mr:cx:<id>` ->
+hora `mr:h:HHMM` -> resumen "antes -> despues" -> `mr:mok:<id>:<AAAAMMDDHHMM>`)
+y "Cancelar esta reserva" (`mr:cx:<id>` ->
 `mr:cok:<id>`). El estado de la modificacion vive en `user_data["mr_mod"]` y se conserva tras confirmar
 para que un segundo toque llegue al backend (que responde "ya estaba ..."). Las reglas (plazo, estado, cupo,
 ventana) las decide el backend; aqui solo se traducen sus errores. Los avisos a SPEC-005 no se piden (P04-10).
@@ -394,7 +395,7 @@ def crear_handlers_mis_reservas(
                 r.servicio_nombre, r.tipo_vehiculo_nombre, local(r.inicio, r.zona_horaria),
                 local(res.inicio_nuevo, r.zona_horaria), r.precio,
             ),
-            teclados.mr_mod_confirmar(st["rid"]),
+            teclados.mr_mod_confirmar(st["rid"], inicio),
         )
 
     async def mod_alternativa(update: Update, context: Ctx) -> None:
@@ -412,8 +413,17 @@ def crear_handlers_mis_reservas(
     # ------------------------------------------------------------------ modificar: confirmar
     async def mod_confirmar(update: Update, context: Ctx) -> None:
         st = estado_mod(context)
-        rid = id_de(update, teclados.CB_MR_MOK)
-        if st is None or rid is None or st.get("rid") != str(rid) or "inicio" not in st:
+        texto_id, _, token = dato(update, teclados.CB_MR_MOK).partition(":")
+        try:
+            rid: UUID | None = UUID(texto_id)
+        except ValueError:
+            rid = None
+        # el boton solo actua si lleva la hora vigente; uno viejo no llama al backend
+        vigente = (
+            st is not None and rid is not None and st.get("rid") == str(rid) and "inicio" in st
+            and token == f"{datetime.fromisoformat(st['inicio']):%Y%m%d%H%M}"
+        )
+        if not vigente or st is None or rid is None:
             await aviso(update, mensajes.MR_NO_VIGENTE)
             return
         await ack(update)
@@ -424,7 +434,8 @@ def crear_handlers_mis_reservas(
                 ModificarReservaCmd(rid, datetime.fromisoformat(st["inicio"])), ctx,
             )
         except Exception as exc:
-            await error_mod(update, context, exc, f"{teclados.CB_MR_MOK}{rid}")
+            reintento = teclados.mr_mok_callback(str(rid), datetime.fromisoformat(st["inicio"]))
+            await error_mod(update, context, exc, reintento)
             return
         r = res.reserva
         # El estado se conserva: un segundo toque llega al backend y responde "ya estaba modificada".
@@ -569,7 +580,7 @@ def crear_handlers_mis_reservas(
         cb(mod_horas_pagina, f"^{teclados.CB_MR_HORA_PAG}\\d{{1,6}}$"),
         cb(mod_hora_elegida, f"^{teclados.CB_MR_HORA}\\d{{4}}$"),
         cb(mod_alternativa, f"^{teclados.CB_MR_ALT}\\d{{1,2}}$"),
-        cb(mod_confirmar, f"^{teclados.CB_MR_MOK}{_UUID_RE}$"),
+        cb(mod_confirmar, f"^{teclados.CB_MR_MOK}{_UUID_RE}:\d{{12}}$"),
         cb(cx_pedir, f"^{teclados.CB_MR_CX}{_UUID_RE}$"),
         cb(cx_confirmar, f"^{teclados.CB_MR_COK}{_UUID_RE}$"),
     ]

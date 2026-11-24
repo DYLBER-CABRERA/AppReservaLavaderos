@@ -55,6 +55,12 @@ LISTA = "ag_lista"  # callback de la ultima agenda mostrada (a donde vuelve el d
 FECHA = 0
 _UUID_RE = "[0-9a-fA-F-]{36}"
 _FECHA_TEXTO = re.compile(r"^(\d{2})/(\d{2})/(\d{4})$")
+FECHA_MIN = date(1900, 1, 1)  # fuera de [FECHA_MIN, FECHA_MAX] la fecha es invalida (BUG-007-01)
+FECHA_MAX = date(2200, 12, 31)
+
+
+def fecha_en_rango(fecha: date) -> bool:
+    return FECHA_MIN <= fecha <= FECHA_MAX
 
 
 def parsear_fecha(texto: str) -> date | None:
@@ -63,9 +69,10 @@ def parsear_fecha(texto: str) -> date | None:
     if m is None:
         return None
     try:
-        return date(int(m.group(3)), int(m.group(2)), int(m.group(1)))
+        fecha = date(int(m.group(3)), int(m.group(2)), int(m.group(1)))
     except ValueError:
         return None
+    return fecha if fecha_en_rango(fecha) else None
 
 
 def crear_handlers_agenda(identidad: IdentidadApi, reservas: ReservasApi) -> list[Any]:
@@ -90,9 +97,12 @@ def crear_handlers_agenda(identidad: IdentidadApi, reservas: ReservasApi) -> lis
 
     async def error(update: Update, exc: Exception, reintento: str) -> None:
         """Mensaje claro sin trazas; un fallo del backend ofrece Reintentar (AC-007-16)."""
-        texto = mensaje_de_error(exc)
-        teclado = None if isinstance(exc, ErrorDominio) else teclados.reintentar(reintento)
-        await responder(update, texto, teclado)
+        if isinstance(exc, ErrorDominio) and exc.codigo != "error_guardado":
+            await responder(update, mensaje_de_error(exc))
+            return
+        # fallo tecnico (ErrorGuardado u otro): el estado no cambia y se ofrece Reintentar (AC-007-16)
+        texto = mensajes.AG_ERROR_GUARDADO if isinstance(exc, ErrorDominio) else mensaje_de_error(exc)
+        await responder(update, texto, teclados.reintentar(reintento))
 
     def lista_actual(context: Ctx) -> str:
         return str(context.user_data.get(LISTA, teclados.CB_AG_HOY))  # type: ignore[union-attr]
@@ -105,6 +115,11 @@ def crear_handlers_agenda(identidad: IdentidadApi, reservas: ReservasApi) -> lis
         )
         try:
             ctx = await resolver_contexto(identidad, update, context)
+            if fecha is not None and not fecha_en_rango(fecha):
+                # fecha extrema (p. ej. un callback forjado): invalida, sin consultar ni dibujar botones;
+                # el rol se exige igualmente en el caso de uso
+                await ejecutar(identidad.autorizacion.exigir, ctx, Rol.EMPLEADO, Rol.ADMINISTRADOR)
+                return "invalida"
             res = await ejecutar(reservas.consultar_agenda, ctx, fecha, pagina, TAMANO_AGENDA)
         except SolicitudInvalida:
             return "invalida"

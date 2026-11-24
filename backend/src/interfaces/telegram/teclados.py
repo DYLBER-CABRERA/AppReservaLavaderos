@@ -1,7 +1,7 @@
 """Teclados inline."""
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 
@@ -92,7 +92,7 @@ CB_MR_MFECHA_PAG = "mr:mdp:"  # + pagina de fechas
 CB_MR_HORA = "mr:h:"  # + HHMM (la fecha viaja en el estado)
 CB_MR_HORA_PAG = "mr:hp:"  # + pagina de horas
 CB_MR_ALT = "mr:a:"  # + indice de la alternativa (hasta 5)
-CB_MR_MOK = "mr:mok:"  # + reserva_id: confirma la modificacion (43 bytes)
+CB_MR_MOK = "mr:mok:"  # + reserva_id + ":" + AAAAMMDDHHMM (inicio mostrado en el resumen): 56 bytes
 CB_MR_CX = "mr:cx:"  # + reserva_id: pide confirmar la cancelacion (42 bytes)
 CB_MR_COK = "mr:cok:"  # + reserva_id: "Si, cancelar reserva" (43 bytes)
 CB_AG_HOY = "ag:hoy"  # SPEC-007: agenda de hoy (empleado y administrador)
@@ -484,8 +484,13 @@ def mr_detalle(
     return _con_cancelar(*acciones, [_b("Volver a la lista", lista_cb)])
 
 
-def mr_mod_confirmar(reserva_id: str) -> InlineKeyboardMarkup:
-    return _con_cancelar([_b("Sí, mover reserva", f"{CB_MR_MOK}{reserva_id}")])
+def mr_mok_callback(reserva_id: str, inicio: datetime) -> str:
+    """Callback de confirmar: lleva la hora que muestra el resumen (BUG-004-01); 56 bytes."""
+    return f"{CB_MR_MOK}{reserva_id}:{inicio:%Y%m%d%H%M}"
+
+
+def mr_mod_confirmar(reserva_id: str, inicio: datetime) -> InlineKeyboardMarkup:
+    return _con_cancelar([_b("Sí, mover reserva", mr_mok_callback(reserva_id, inicio))])
 
 
 def mr_mod_alternativas(horas: list[str]) -> InlineKeyboardMarkup:
@@ -503,15 +508,16 @@ def mr_fin() -> InlineKeyboardMarkup:
 
 
 # ---------------------------------------------------------------- Agenda y atencion (SPEC-007)
-def _dia(fecha: date, delta: int) -> str:
-    return (fecha + timedelta(days=delta)).isoformat()
-
-
 def _ag_fechas(fecha: date, pagina: int) -> list[list[InlineKeyboardButton]]:
-    return [
-        [_b("◀ Ayer", f"{CB_AG_DIA}{_dia(fecha, -1)}:0"), _b("Mañana ▶", f"{CB_AG_DIA}{_dia(fecha, 1)}:0")],
-        [_b("Otra fecha", CB_AG_OTRA), _b("Actualizar", f"{CB_AG_DIA}{fecha.isoformat()}:{pagina}")],
-    ]
+    """Ayer y Mañana solo se dibujan si existen (en date.min / date.max no hay dia anterior / siguiente)."""
+    navegar = []
+    if fecha > date.min:
+        navegar.append(_b("◀ Ayer", f"{CB_AG_DIA}{(fecha - timedelta(days=1)).isoformat()}:0"))
+    if fecha < date.max:
+        navegar.append(_b("Mañana ▶", f"{CB_AG_DIA}{(fecha + timedelta(days=1)).isoformat()}:0"))
+    filas = [navegar] if navegar else []
+    filas.append([_b("Otra fecha", CB_AG_OTRA), _b("Actualizar", f"{CB_AG_DIA}{fecha.isoformat()}:{pagina}")])
+    return filas
 
 
 def ag_lista(

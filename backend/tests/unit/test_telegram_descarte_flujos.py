@@ -162,6 +162,8 @@ def test_abrir_modificar_o_cancelar_descarta_cada_flujo_de_texto_pendiente(boton
     update, context, convs = _escenario()
     handlers = crear_handlers_mis_reservas(m, m, m, None)
     dato = f"{boton}{uuid4()}" if boton != "mr:menu" else boton
+    if boton == "mr:mok:":
+        dato += ":202611241100"
     h = next(x for x in handlers if re.match(x.pattern, dato))
     update.callback_query = SimpleNamespace(data=dato, answer=AsyncMock())
     update.effective_message = SimpleNamespace(reply_text=AsyncMock())

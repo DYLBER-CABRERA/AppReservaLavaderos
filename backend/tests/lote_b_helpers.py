@@ -21,6 +21,7 @@ from uuid import UUID
 from sqlalchemy import text
 from telegram.ext import ConversationHandler
 
+from src.interfaces.telegram import teclados
 from src.interfaces.telegram.handlers.admin import crear_handlers_admin
 from src.interfaces.telegram.handlers.agenda import crear_handlers_agenda
 from src.interfaces.telegram.handlers.consulta_tarifas import crear_handlers_consulta_tarifas
@@ -127,3 +128,14 @@ def reserva_uc(esc: Escenario, cli: Contexto, inicio: datetime, obs: str | None 
 
 def membresia(esc: Escenario, ctx: Contexto) -> UUID:
     return membresia_de(esc, ctx)
+
+
+def mok(bot: Bot, rid: UUID | str) -> str:
+    """Callback real de "Si, mover reserva": el del resumen en pantalla (lleva la hora, BUG-004-01); si ya no esta en
+    pantalla (doble toque tras confirmar) usa el ultimo visto; sin ninguno, uno forjado."""
+    base = f"{teclados.CB_MR_MOK}{rid}:"
+    memoria: dict[str, str] = bot.__dict__.setdefault("_mok", {})
+    en_pantalla = [b for b in bot.botones if b.startswith(base)]
+    if en_pantalla:
+        memoria[str(rid)] = en_pantalla[0]
+    return memoria.get(str(rid), f"{base}000000000000")

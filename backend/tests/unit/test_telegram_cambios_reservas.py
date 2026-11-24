@@ -222,7 +222,7 @@ def test_callbacks_de_la_spec_miden_64_bytes_o_menos() -> None:
     assert len(f"{teclados.CB_MR_MOD}{rid}".encode()) == 43
     assert len(f"{teclados.CB_MR_CX}{rid}".encode()) == 42
     assert len(f"{teclados.CB_MR_COK}{rid}".encode()) == 43
-    assert len(f"{teclados.CB_MR_MOK}{rid}".encode()) == 43
+    assert len(teclados.mr_mok_callback(str(rid), AHORA).encode()) == 56
     assert teclados.CB_MR_HORA + "1030" == "mr:h:1030"
 
 
@@ -245,8 +245,8 @@ def test_modificar_flujo_feliz_con_resumen_antes_despues_y_confirmacion() -> Non
     bot.toca("mr:h:1100")
     assert f.veces("confirmar_mod") == 0 and f.inicio == local(10)  # el resumen no cambia nada
     assert "Antes: 24/11/2026 10:00" in bot.texto and "Después: 24/11/2026 11:00" in bot.texto
-    assert "$15.000" in bot.texto and bot.botones == [f"mr:mok:{f.rid}", "cancelar"]
-    bot.toca(f"mr:mok:{f.rid}")
+    assert "$15.000" in bot.texto and bot.botones == [f"mr:mok:{f.rid}:202611241100", "cancelar"]
+    bot.toca(f"mr:mok:{f.rid}:202611241100")
     assert f.inicio == local(11)
     assert bot.texto.startswith("Reserva modificada.") and "Inicio: 24/11/2026 11:00" in bot.texto
     assert bot.botones == ["mr:prox:0"]
@@ -262,7 +262,7 @@ def test_cancelar_en_el_resumen_aborta_sin_cambios_y_vuelve_al_detalle() -> None
     assert bot.textos[0] == mensajes.CANCELADO_SIN_CAMBIOS
     assert "Servicio: Lavado completo" in bot.texto and f"mr:mod:{f.rid}" in bot.botones  # detalle de nuevo
     assert f.veces("confirmar_mod") == 0 and f.inicio == local(10)
-    bot.toca(f"mr:mok:{f.rid}")  # el boton viejo ya no esta vigente: aviso, sin llamar al backend
+    bot.toca(f"mr:mok:{f.rid}:202611241100")  # el boton viejo ya no esta vigente: aviso, sin llamar al backend
     assert bot.alerta() == mensajes.MR_NO_VIGENTE and f.veces("confirmar_mod") == 0
 
 
@@ -371,9 +371,9 @@ def test_doble_toque_de_confirmar_modificacion_dice_ya_estaba_modificada() -> No
     f = Fake()
     bot = Bot(f)
     bot.hasta_resumen()
-    bot.toca(f"mr:mok:{f.rid}")
+    bot.toca(f"mr:mok:{f.rid}:202611241100")
     assert bot.texto.startswith("Reserva modificada.")
-    bot.toca(f"mr:mok:{f.rid}")  # el estado se conserva: llega al backend, que responde "ya estaba"
+    bot.toca(f"mr:mok:{f.rid}:202611241100")  # el estado se conserva: llega al backend, que responde "ya estaba"
     assert bot.texto.startswith(mensajes.MR_MOD_YA) and f.veces("confirmar_mod") == 2
 
 
@@ -383,10 +383,10 @@ def test_error_tecnico_al_confirmar_modificacion_ofrece_reintentar_y_la_reserva_
     bot = Bot(f)
     bot.hasta_resumen()
     f.err_una_vez["confirmar_mod"] = ErrorGuardado("bd")
-    bot.toca(f"mr:mok:{f.rid}")
+    bot.toca(f"mr:mok:{f.rid}:202611241100")
     assert bot.texto == mensajes.MR_MOD_ERROR_GUARDADO and f.inicio == local(10)
-    assert bot.botones == [f"mr:mok:{f.rid}", "cancelar"] and "Reintentar" in bot.etiquetas
-    bot.toca(f"mr:mok:{f.rid}")  # Reintentar
+    assert bot.botones == [f"mr:mok:{f.rid}:202611241100", "cancelar"] and "Reintentar" in bot.etiquetas
+    bot.toca(f"mr:mok:{f.rid}:202611241100")  # Reintentar
     assert bot.texto.startswith("Reserva modificada.") and f.inicio == local(11)
 
 
@@ -434,7 +434,7 @@ def test_empleado_y_administrador_son_denegados_en_cada_entrada(rol: Rol, cb: st
 def test_pasos_de_modificar_sin_estado_responden_con_aviso_y_no_llaman_al_backend() -> None:
     f = Fake()
     bot = Bot(f)
-    for cb in ("mr:md:2026-11-24", "mr:mdp:1", "mr:h:1100", "mr:hp:0", "mr:a:0", f"mr:mok:{f.rid}"):
+    for cb in ("mr:md:2026-11-24", "mr:mdp:1", "mr:h:1100", "mr:hp:0", "mr:a:0", f"mr:mok:{f.rid}:202611241100"):
         bot.toca(cb)
         assert bot.alerta() == mensajes.MR_NO_VIGENTE, cb
     assert f.llamadas == []
@@ -536,7 +536,7 @@ def test_ninguna_pantalla_del_flujo_muestra_uuid_ni_pasa_de_64_bytes() -> None:
     bot.verificar_pantallas()
     bot.toca("mr:h:0830")
     bot.verificar_pantallas()
-    bot.toca(f"mr:mok:{f.rid}")
+    bot.toca(f"mr:mok:{f.rid}:202611241100")
     bot.verificar_pantallas()
 
 
@@ -547,9 +547,40 @@ def test_cada_boton_del_flujo_responde_exactamente_una_vez() -> None:
     bot = Bot(f)
     recorrido = [
         teclados.CB_MR_MENU, "mr:prox:0", f"mr:d:{f.rid}", f"mr:mod:{f.rid}", "mr:mdp:0", "mr:md:2026-11-24",
-        "mr:hp:0", "mr:h:1100", f"mr:mok:{f.rid}", f"mr:cx:{f.rid}", f"mr:cok:{f.rid}", "mr:h:0900",
-        "mr:a:0", "mr:md:2026-11-24", "mr:mdp:0", "mr:hp:0", f"mr:mok:{f.rid}",
+        "mr:hp:0", "mr:h:1100", f"mr:mok:{f.rid}:202611241100", f"mr:cx:{f.rid}", f"mr:cok:{f.rid}", "mr:h:0900",
+        "mr:a:0", "mr:md:2026-11-24", "mr:mdp:0", "mr:hp:0", f"mr:mok:{f.rid}:202611241100",
     ]
     for cb in recorrido:  # los ultimos ya no estan vigentes: deben avisar, no callar
         bot.toca(cb)
         assert bot.query.answer.await_count == 1, cb
+
+
+@pytest.mark.ac("AC-004-15")
+def test_el_boton_de_un_resumen_viejo_no_llama_al_backend_y_el_vigente_confirma_su_hora() -> None:
+    """BUG-004-01: el callback lleva la hora del resumen; uno viejo responde "pantalla no vigente"."""
+    f = Fake()
+    bot = Bot(f)
+    bot.hasta_resumen("1100")
+    viejo = [c for c in bot.botones if c.startswith("mr:mok:")][0]
+    assert viejo == f"mr:mok:{f.rid}:202611241100"
+    bot.toca("mr:h:0900")  # el cliente elige otra hora: nuevo resumen
+    vigente = [c for c in bot.botones if c.startswith("mr:mok:")][0]
+    assert vigente == f"mr:mok:{f.rid}:202611240900"
+    bot.toca(viejo)
+    assert bot.alerta() == mensajes.MR_NO_VIGENTE and f.veces("confirmar_mod") == 0 and f.inicio == local(10)
+    bot.toca(vigente)
+    assert f.veces("confirmar_mod") == 1 and f.inicio == local(9)
+    bot.toca(vigente)  # P04-14 / DEC-060: el segundo toque del MISMO resumen llega al backend
+    assert f.veces("confirmar_mod") == 2 and "ya estaba modificada" in bot.texto
+    bot.toca(viejo)  # y el viejo sigue sin actuar
+    assert bot.alerta() == mensajes.MR_NO_VIGENTE and f.veces("confirmar_mod") == 2
+
+
+@pytest.mark.ac("AC-004-15")
+@pytest.mark.parametrize("token", ["000000000000", "202611241101", "202711241100"])
+def test_un_boton_de_confirmar_con_otra_hora_o_mal_formado_no_actua(token: str) -> None:
+    f = Fake()
+    bot = Bot(f)
+    bot.hasta_resumen("1100")
+    bot.toca(f"mr:mok:{f.rid}:{token}")
+    assert f.veces("confirmar_mod") == 0 and f.inicio == local(10)

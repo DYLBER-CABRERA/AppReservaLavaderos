@@ -34,6 +34,7 @@ from tests.lote_b_helpers import (
     estado_de,
     fila,
     historial,
+    mok,
     n_historial,
     nombrar,
     reserva_uc,
@@ -533,12 +534,12 @@ def test_e2e_otra_fecha_valida_pero_fuera_de_rango_se_trata_como_invalida_p07_13
 @pytest.mark.ac("BUG-007-01")
 def test_e2e_bug_007_01_la_fecha_01_01_0001_revienta_al_dibujar_el_boton_ayer(esc, empleado):
     """BUG-007-01 (docs/evidencia/bugs.md): P07-13 supone que el backend rechaza el anio 0001, pero en una zona al oeste
-    de UTC (Bogota) lo acepta y `teclados._ag_fechas` falla con OverflowError al calcular "Ayer". Esta prueba afirma el
-    comportamiento ACTUAL (excepcion no controlada); cuando se corrija debe invertirse a AG_FECHA_INVALIDA."""
+    de UTC (Bogota) lo acepta y `teclados._ag_fechas` fallaba con OverflowError al calcular "Ayer". Corregido: una
+    fecha fuera de rango se trata como invalida (AC-007-09): se repregunta, sin excepcion."""
     empleado.toca(HOY)
     empleado.toca(OTRA)
-    with pytest.raises(OverflowError):
-        empleado.escribe("01/01/0001")
+    empleado.escribe("01/01/0001")
+    assert empleado.textos == [mensajes.AG_FECHA_INVALIDA]
     assert empleado.estado_de(conv_de(empleado, "ag")) is not None  # el paso de texto sigue abierto
     empleado.escribe("05/03/2030")  # el usuario puede continuar
     assert "05/03/2030" in empleado.texto
@@ -554,9 +555,9 @@ def test_e2e_un_boton_de_fecha_forjado_fuera_de_rango_o_mal_formado_no_rompe_la_
 
 @pytest.mark.ac("BUG-007-01")
 def test_e2e_bug_007_01_el_boton_forjado_con_el_anio_0001_tambien_revienta(esc, empleado):
-    """BUG-007-01: mismo defecto por el callback `ag:d:0001-01-01:0` (comportamiento actual: OverflowError)."""
-    with pytest.raises(OverflowError):
-        empleado.toca("ag:d:0001-01-01:0")
+    """BUG-007-01: mismo defecto por el callback `ag:d:0001-01-01:0`; corregido: fecha invalida, sin excepcion."""
+    empleado.toca("ag:d:0001-01-01:0")
+    assert empleado.textos == [mensajes.AG_FECHA_INVALIDA]
 
 
 @pytest.mark.ac("AC-007-09")
@@ -816,7 +817,7 @@ def test_e2e_tormenta_de_iniciar_finalizar_cancelar_y_modificar_a_la_vez_termina
     for rid, b_ini, b_fin, b_mod, b_cx in grupos:
         tareas += [
             lambda b=b_ini, r=rid: b.toca(f"{INI}{r}"), lambda b=b_fin, r=rid: b.toca(f"{FIN}{r}"),
-            lambda b=b_mod, r=rid: b.toca(f"{MOK}{r}"), lambda b=b_cx, r=rid: b.toca(f"{COK}{r}"),
+            lambda b=b_mod, r=rid: b.toca(mok(b, r)), lambda b=b_cx, r=rid: b.toca(f"{COK}{r}"),
         ]
     res = _en_paralelo(tareas)
     assert not [x for x in res if isinstance(x, Exception)], res
@@ -939,17 +940,18 @@ def test_e2e_error_al_guardar_el_cambio_de_estado_revierte_todo_y_reintentar_fun
 
         monkeypatch.setattr(ReservasUowSql, "commit", commit_roto)
     empleado.toca(f"{INI}{rid}")
-    assert empleado.texto == mensajes.CFG_ERROR_GUARDADO  # mensaje claro, sin trazas
-    # BUG-007-02 (docs/evidencia/bugs.md): AC-007-16 pide "Reintentar", pero el handler solo lo ofrece para fallos
-    # que no son ErrorDominio; ErrorGuardado sale SIN botones y el texto habla de un boton "Guardar" inexistente.
-    # Comportamiento ACTUAL: sin teclado. Al corregirlo debe invertirse a: "Reintentar" en etiquetas.
-    assert empleado.etiquetas == [] and "Reintentar" not in empleado.etiquetas
+    assert empleado.texto == mensajes.AG_ERROR_GUARDADO  # mensaje claro, sin trazas y sin boton "Guardar"
+    # BUG-007-02 corregido: AC-007-16 pide "Reintentar" tambien ante un ErrorGuardado, con el mismo callback.
+    assert "Reintentar" in empleado.etiquetas and f"{INI}{rid}" in empleado.botones
+    assert "Guardar" not in empleado.texto
     sin_cambios(esc, antes)  # estado y historial intactos: rollback completo
     assert estado_de(esc, rid) == "confirmada"
     monkeypatch.undo()
-    empleado.toca(f"{INI}{rid}")  # el boton del detalle anterior sigue en el chat
+    empleado.toca(f"{INI}{rid}")  # Reintentar
     assert empleado.textos[0] == mensajes.AG_INICIADA and estado_de(esc, rid) == "en atencion"
     assert n_historial(esc, rid) == 2
+    empleado.toca(f"{INI}{rid}")  # un segundo Reintentar es idempotente: "ya estaba", sin error
+    assert empleado.textos[0] == mensajes.AG_YA_INICIADA and n_historial(esc, rid) == 2
 
 
 # ================================================================== AC-007-17 callbacks, UUID y Cancelar por niveles

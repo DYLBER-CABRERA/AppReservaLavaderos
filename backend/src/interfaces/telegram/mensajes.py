@@ -686,6 +686,7 @@ AG_INICIADA = "Listo, la reserva quedó en atención."
 AG_FINALIZADA = "Listo, el servicio quedó finalizado."
 AG_YA_INICIADA = "La reserva ya estaba en atención."
 AG_YA_FINALIZADA = "La reserva ya estaba finalizada."
+AG_ERROR_GUARDADO = "No pudimos completar la operación. El estado no cambia. Toca Reintentar o Cancelar."
 AG_NO_VIGENTE = "Esta pantalla ya no está vigente. Abre la agenda de nuevo desde el menú."
 
 

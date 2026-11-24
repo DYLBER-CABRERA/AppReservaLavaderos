@@ -466,7 +466,8 @@ def test_error_tecnico_al_cambiar_el_estado_ofrece_reintentar_y_no_cambia() -> N
     bot = Bot(f)
     f.err["cambiar"] = ErrorGuardado("bd")
     bot.toca(f"ag:ini:{rid}")
-    assert bot.texto == errores.mensaje_de_error(ErrorGuardado("bd")) and f.filas[0].estado == CONF
+    assert bot.texto == mensajes.AG_ERROR_GUARDADO and f.filas[0].estado == CONF
+    assert "Reintentar" in bot.etiquetas and f"ag:ini:{rid}" in bot.botones and "Guardar" not in bot.texto
     f.err["cambiar"] = RuntimeError("traza")
     bot.toca(f"ag:ini:{rid}")
     assert bot.texto == mensajes.SERVICIO_NO_DISPONIBLE and f"ag:ini:{rid}" in bot.botones
@@ -531,3 +532,71 @@ def test_ningun_boton_del_flujo_queda_mudo() -> None:
         bot.toca(cb)
         assert bot.query.answer.await_count == 1, cb
         assert bot.msg.reply_text.await_count >= 1, cb
+
+
+@pytest.mark.ac("AC-007-16")
+@pytest.mark.parametrize(("cb", "inicial", "final"), [("ini", CONF, ATEN), ("fin", ATEN, FIN)])
+def test_error_de_guardado_ofrece_reintentar_idempotente_con_callback_corto(cb: str, inicial: str, final: str) -> None:
+    """BUG-007-02: ErrorGuardado ofrece Reintentar (mismo callback, <= 64 bytes); repetirlo tras el exito es idempotente."""
+    f = Fake()
+    f.agregar(1, estado=inicial)
+    rid = f.filas[0].id
+    bot = Bot(f)
+    f.err["cambiar"] = ErrorGuardado("bd")
+    bot.toca(f"ag:{cb}:{rid}")
+    assert bot.texto == mensajes.AG_ERROR_GUARDADO and f.filas[0].estado == inicial
+    assert "Reintentar" in bot.etiquetas and f"ag:{cb}:{rid}" in bot.botones
+    assert all(len(b.encode()) <= 64 for b in bot.botones)
+    del f.err["cambiar"]
+    bot.toca(f"ag:{cb}:{rid}")  # Reintentar
+    assert f.filas[0].estado == final
+    bot.toca(f"ag:{cb}:{rid}")  # segundo Reintentar: "ya estaba ...", sin error
+    assert bot.textos[0] in (mensajes.AG_YA_INICIADA, mensajes.AG_YA_FINALIZADA)
+
+
+@pytest.mark.ac("AC-007-16")
+def test_reintentar_comprueba_el_rol_en_el_caso_de_uso() -> None:
+    f = Fake()
+    f.agregar(1)
+    rid = f.filas[0].id
+    bot = Bot(f)
+    f.err["cambiar"] = ErrorGuardado("bd")
+    bot.toca(f"ag:ini:{rid}")
+    f.err.clear()
+    f.rol = Rol.CLIENTE  # el rol cambio entre el fallo y el reintento
+    bot.toca(f"ag:ini:{rid}")
+    assert f.filas[0].estado == CONF and "Reintentar" not in bot.etiquetas
+
+
+@pytest.mark.ac("AC-007-09")
+@pytest.mark.parametrize("texto", ["01/01/0001", "31/12/1899", "01/01/2201", "31/12/9999"])
+def test_fechas_fuera_de_rango_son_invalidas_y_repreguntan_sin_consultar(texto: str) -> None:
+    f = Fake()
+    bot = Bot(f)
+    bot.toca("ag:otra")
+    bot.escribe(texto)
+    assert bot.texto == mensajes.AG_FECHA_INVALIDA and bot.botones == ["cancelar"]
+    assert f.veces("agenda") == 0
+    assert parsear_fecha(texto) is None
+    assert parsear_fecha("01/01/1900") == date(1900, 1, 1) and parsear_fecha("31/12/2200") == date(2200, 12, 31)
+
+
+@pytest.mark.ac("AC-007-09")
+@pytest.mark.parametrize("cb", ["ag:d:0001-01-01:0", "ag:d:9999-12-31:0", "ag:d:1899-12-31:0", "ag:d:2201-01-01:0"])
+def test_un_callback_forjado_con_fecha_extrema_responde_fecha_invalida_sin_excepcion(cb: str) -> None:
+    f = Fake()
+    bot = Bot(f)
+    bot.toca(cb)
+    assert bot.texto == mensajes.AG_FECHA_INVALIDA and f.veces("agenda") == 0
+
+
+@pytest.mark.ac("AC-007-09")
+def test_ayer_y_manana_se_calculan_de_forma_segura_en_los_limites_de_date() -> None:
+    def datos(fecha: date) -> list[str]:
+        return [b.callback_data for fila in teclados._ag_fechas(fecha, 0) for b in fila]
+
+    assert datos(date.min) == ["ag:d:0001-01-02:0", "ag:otra", "ag:d:0001-01-01:0"]  # sin "Ayer"
+    assert datos(date.max) == ["ag:d:9999-12-30:0", "ag:otra", "ag:d:9999-12-31:0"]
+    assert datos(date(2026, 11, 24)) == ["ag:d:2026-11-23:0", "ag:d:2026-11-25:0", "ag:otra", "ag:d:2026-11-24:0"]
+    for extremo in (date.min, date.max, date.min + timedelta(days=1), date.max - timedelta(days=1)):
+        teclados.ag_lista([], extremo, 0, False, False)  # no puede lanzar OverflowError
