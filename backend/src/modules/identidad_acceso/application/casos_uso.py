@@ -166,6 +166,12 @@ class LecturaIdentidad:
         with self._uow() as uow:
             return uow.membresias.nombres_por_ids(lavadero_id, membresia_ids)
 
+    def telegram_id_de_membresia(self, lavadero_id: UUID, membresia_id: UUID) -> int | None:
+        """Destinatario de los avisos de SPEC-005 (el cliente dueno de la reserva, DEC-084). None si la
+        membresia no es de ese lavadero o no existe."""
+        with self._uow() as uow:
+            return uow.membresias.telegram_id_de(lavadero_id, membresia_id)
+
 
 def _dto(u: Usuario, lavadero_id: UUID, activo: bool) -> EmpleadoDto:
     return EmpleadoDto(u.id, lavadero_id, u.telegram_id, u.nombre, activo)

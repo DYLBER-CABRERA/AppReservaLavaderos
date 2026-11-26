@@ -22,7 +22,11 @@ from src.modules.reservas.application.casos_uso_cambios import (
     PrepararCancelacion,
     PrepararModificacion,
 )
-from src.modules.reservas.application.casos_uso_historial import ListarMisReservas, ObtenerMiReserva
+from src.modules.reservas.application.casos_uso_historial import (
+    ListarMisReservas,
+    ObtenerMiReserva,
+    ObtenerReservaParaAviso,
+)
 from src.modules.reservas.application.casos_uso_sobrecupo import ConsultarSobrecupo
 from src.modules.reservas.application.dto import (
     AgendaDto,
@@ -36,6 +40,7 @@ from src.modules.reservas.application.dto import (
     ModificarReservaCmd,
     PrepararReservaCmd,
     ReservaDto,
+    ReservaParaAvisoDto,
     ResultadoCambioEstadoDto,
     ResultadoCancelacionDto,
     ResultadoConfirmacionDto,
@@ -94,6 +99,8 @@ class ReservasApi:
     confirmar_modificacion_negocio: ConfirmarModificacion = field(default=None)  # type: ignore[assignment]
     preparar_cancelacion_negocio: PrepararCancelacion = field(default=None)  # type: ignore[assignment]
     confirmar_cancelacion_negocio: ConfirmarCancelacion = field(default=None)  # type: ignore[assignment]
+    # SPEC-005: lectura interna para notificaciones (sin autorizacion de rol)
+    obtener_para_aviso: ObtenerReservaParaAviso = field(default=None)  # type: ignore[assignment]
 
 
 __all__ = [
@@ -105,8 +112,9 @@ __all__ = [
     "ErrorGuardado", "EstadoReserva", "FranjaSobrecupoDto", "FranjasLibresDto", "FueraDeHorario",
     "FueraDeLimiteCambio", "FueraDeVentana", "InicioEnElPasado", "InicioNoAlineado", "ItemAgendaDto",
     "ListarMisReservas", "ModificarReservaCmd", "ObservacionesInvalidas", "ObtenerMiReserva",
-    "ObtenerReservaDeAgenda", "PoliticaCambio", "PrepararCancelacion", "PrepararModificacion",
-    "PrepararReserva", "PrepararReservaCmd", "ReservaDto", "ReservaNoActiva", "ReservaNoModificable",
+    "ObtenerReservaDeAgenda", "ObtenerReservaParaAviso", "PoliticaCambio", "PrepararCancelacion",
+    "PrepararModificacion", "PrepararReserva", "PrepararReservaCmd", "ReservaDto", "ReservaNoActiva",
+    "ReservaNoModificable", "ReservaParaAvisoDto",
     "ReservasApi", "ResultadoCambioEstadoDto", "ResultadoCancelacionDto", "ResultadoConfirmacionDto",
     "ResultadoModificacionDto", "ResumenModificacionDto", "ResumenReservaDto", "ServicioInactivo",
     "SinCambios", "SinCupo", "SinTarifa", "SobrecupoDto", "SolicitudInvalida", "TipoVehiculoInactivo",

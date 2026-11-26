@@ -112,6 +112,15 @@ class SobrecupoDto:
 
 
 @dataclass(frozen=True, slots=True)
+class ReservaParaAvisoDto:
+    """Lectura interna para `notificaciones` (SPEC-005, DEC-084/085): la reserva con nombres actuales y su
+    cliente dueno. Sin autorizacion de rol; quien la usa ya autorizo o es el job."""
+
+    reserva: ReservaDto
+    cliente_membresia_id: UUID
+
+
+@dataclass(frozen=True, slots=True)
 class ResultadoConfirmacionDto:
     reserva: ReservaDto
     ya_registrada: bool  # True: doble envio del mismo token; es la misma reserva (AC-003-02)

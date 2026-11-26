@@ -13,7 +13,7 @@ from src.modules.catalogo.application import ConsultarCatalogo
 from src.modules.configuracion.application import LecturaConfiguracionApi
 from src.modules.identidad_acceso.application import Autorizacion
 from src.modules.reservas.application.casos_uso import _dto
-from src.modules.reservas.application.dto import ReservaDto, VistaReservas
+from src.modules.reservas.application.dto import ReservaDto, ReservaParaAvisoDto, VistaReservas
 from src.modules.reservas.application.puertos import ReservasUoW
 from src.modules.reservas.domain.errores import SolicitudInvalida
 from src.modules.reservas.domain.estado import ESTADOS_ACTIVOS, EstadoReserva
@@ -107,3 +107,22 @@ class ObtenerMiReserva(_Lectura):
         servicio = self._catalogo.servicio(ctx.lavadero_id, r.servicio_id)
         tipo = self._catalogo.tipo_vehiculo(ctx.lavadero_id, r.tipo_vehiculo_id)
         return _dto(r, servicio.nombre, tipo.nombre, zona)
+
+
+class ObtenerReservaParaAviso(_Lectura):
+    """Lectura interna para `notificaciones` (SPEC-005): `(lavadero_id, reserva_id) -> dto | None`.
+
+    Sin autorizacion de rol (la usan casos de uso que ya autorizaron o el job de avisos, que no es usuario).
+    Filtra por `lavadero_id` en SQL: una reserva de otro lavadero o inexistente da None (DEC-085, P0-07).
+    Fechas en la zona del lavadero y nombres actuales del servicio y del tipo (aunque esten desactivados).
+    """
+
+    def __call__(self, lavadero_id: UUID, reserva_id: UUID) -> ReservaParaAvisoDto | None:
+        with self._uow() as uow:
+            r: Reserva | None = uow.repo.obtener(lavadero_id, reserva_id)
+        if r is None or r.lavadero_id != lavadero_id:
+            return None
+        zona = self._config.consultar(lavadero_id).zona_horaria
+        servicio = self._catalogo.servicio(lavadero_id, r.servicio_id)
+        tipo = self._catalogo.tipo_vehiculo(lavadero_id, r.tipo_vehiculo_id)
+        return ReservaParaAvisoDto(_dto(r, servicio.nombre, tipo.nombre, zona), r.cliente_membresia_id)

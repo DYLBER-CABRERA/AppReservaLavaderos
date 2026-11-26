@@ -54,6 +54,15 @@ from src.modules.identidad_acceso.application import (
 from src.modules.identidad_acceso.application.demo import CambiarRolDemo
 from src.modules.identidad_acceso.infrastructure.demo_sql import MembresiaDemoSql
 from src.modules.identidad_acceso.infrastructure.sql import IdentidadUowSql
+from src.modules.notificaciones.application import (
+    AlCancelar,
+    AlConfirmar,
+    AlModificar,
+    NotificacionesApi,
+    ReclamarPendientes,
+    RegistrarResultado,
+)
+from src.modules.notificaciones.infrastructure.sql import NotificacionesUowSql
 from src.modules.reservas.application import (
     POLITICA_ADMINISTRADOR,
     CambiarEstadoReserva,
@@ -67,6 +76,7 @@ from src.modules.reservas.application import (
     ListarMisReservas,
     ObtenerMiReserva,
     ObtenerReservaDeAgenda,
+    ObtenerReservaParaAviso,
     PrepararCancelacion,
     PrepararModificacion,
     PrepararReserva,
@@ -93,6 +103,7 @@ class Aplicacion:
     reservas: ReservasApi
     cambiar_rol_demo: CambiarRolDemo | None = None  # solo si DEMO_MODE=true
     atencion: AtencionApi | None = None  # SPEC-007
+    notificaciones: NotificacionesApi | None = None  # SPEC-005 (la interfaz lo consume, ver P05-10)
     # Specs posteriores: casos de uso por modulo (identidad, catalogo, reservas, ...).
 
 
@@ -196,6 +207,7 @@ def componer_reservas(
         confirmar_modificacion_negocio=ConfirmarModificacion(*args, politica=admin),
         preparar_cancelacion_negocio=PrepararCancelacion(*args, politica=admin),
         confirmar_cancelacion_negocio=ConfirmarCancelacion(*args, politica=admin),
+        obtener_para_aviso=ObtenerReservaParaAviso(*args),
     )
 
 
@@ -205,6 +217,25 @@ def componer_atencion(reservas: ReservasApi) -> AtencionApi:
         ver_reserva=reservas.obtener_reserva_de_agenda,
         iniciar_atencion=IniciarAtencion(reservas.cambiar_estado_reserva),
         finalizar_atencion=FinalizarAtencion(reservas.cambiar_estado_reserva),
+    )
+
+
+def componer_notificaciones(
+    sf: sessionmaker[Session], identidad: IdentidadApi, configuracion: ConfiguracionApi,
+    reservas: ReservasApi, reloj: Clock,
+) -> NotificacionesApi:
+    def uow() -> NotificacionesUowSql:
+        return NotificacionesUowSql(sf)
+
+    args = (uow, reservas.obtener_para_aviso, configuracion.lectura, identidad.autorizacion, reloj)
+    return NotificacionesApi(
+        al_confirmar=AlConfirmar(*args),
+        al_modificar=AlModificar(*args),
+        al_cancelar=AlCancelar(*args),
+        reclamar_pendientes=ReclamarPendientes(
+            uow, reservas.obtener_para_aviso, identidad.lectura, configuracion.lectura, reloj
+        ),
+        registrar_resultado=RegistrarResultado(uow, reloj),
     )
 
 
@@ -232,6 +263,7 @@ def componer(config: Config | None = None, reloj: Clock | None = None) -> Aplica
         catalogo=catalogo,
         reservas=reservas,
         atencion=componer_atencion(reservas),
+        notificaciones=componer_notificaciones(sf, identidad, configuracion, reservas, reloj),
         cambiar_rol_demo=cambiar_rol_demo,
         reloj=reloj,
     )

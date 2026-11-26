@@ -122,6 +122,16 @@ class MembresiaSql:
         ).all()
         return {r.id: r.nombre for r in filas}
 
+    def telegram_id_de(self, lavadero_id: UUID, membresia_id: UUID) -> int | None:
+        r = self._s.execute(
+            text(
+                "SELECT u.telegram_id FROM membresia m JOIN usuario u ON u.id = m.usuario_id "
+                "WHERE m.lavadero_id = :l AND m.id = :m"
+            ),
+            {"l": lavadero_id, "m": membresia_id},
+        ).first()
+        return None if r is None else int(r.telegram_id)
+
 
 class LavaderoPorApi:
     """Valida el lavadero por la API de `configuracion` (P15-01 resuelta); no lee la tabla `lavadero`."""

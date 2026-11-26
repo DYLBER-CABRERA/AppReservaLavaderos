@@ -44,6 +44,10 @@ class MembresiaRepo(Protocol):
         Los ids ajenos o inexistentes simplemente no aparecen."""
         ...
 
+    def telegram_id_de(self, lavadero_id: UUID, membresia_id: UUID) -> int | None:
+        """`usuario.telegram_id` de la membresia DE ESE lavadero (activa o no), o None (SPEC-005)."""
+        ...
+
 
 class LavaderoLectura(Protocol):
     def existe(self, lavadero_id: UUID) -> bool: ...
