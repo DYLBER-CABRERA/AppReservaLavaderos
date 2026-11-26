@@ -33,3 +33,11 @@ Deuda técnica y mejoras que NO bloquean el MVP. Se revisa al cerrar cada lote.
 - La base de desarrollo tiene cerca de 1300 lavaderos de prueba mezclados con el demo: limpiar antes de presentar.
 - Borrar a mano la carpeta vacía `reservalavadero-specs`.
 - Revocar el token del bot si llegó a exponerse.
+## Lote B (SPEC-004 y SPEC-007)
+- AC-004-19 (aviso al modificar o cancelar) queda pendiente de SPEC-005 (P05-08): el handler no solicita nada a NotificacionesApi todavía.
+- P07-07: el cambio de estado y la cancelación se serializan con el bloqueo del lavadero; es lo aceptado para el prototipo y las pruebas de concurrencia no muestran interbloqueo.
+- Dos reservas idénticas del mismo cliente se ven con la misma etiqueta en "Mis reservas" y no se pueden distinguir (DEC-032 permite duplicados).
+- Rango de fechas válido en "Otra fecha" de la agenda: 1900 a 2200, decisión de telegram-dev (FECHA_MIN y FECHA_MAX en agenda.py); la SPEC-007 no lo define.
+- El texto de AG_ERROR_GUARDADO lo redactó telegram-dev, porque AC-007-16 no trae un literal.
+- P04-11: Cancelar dentro de Modificar vuelve directo al detalle, no sube un nivel por paso como el resto de los flujos.
+- Las 2 mutaciones que sobrevivieron de las 45 del QA son equivalentes por defensa en profundidad (ver bugs.md y la matriz).
