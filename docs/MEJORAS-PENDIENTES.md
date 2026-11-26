@@ -55,3 +55,14 @@ Deuda técnica y mejoras que NO bloquean el MVP. Se revisa al cerrar cada lote.
 - P02-07: las fechas de "Ver disponibilidad" y de "Reservar" se calculan en la interfaz con la configuracion; conviene exponer `fechas_con_atencion` en `ReservasApi`.
 - P08-09: el administrador elige entre los proximos 60 dias con atencion; sin paso de texto para fechas mas lejanas.
 - Las pruebas unitarias de avisos reutilizan los `Fake` de otras pruebas unitarias (`tests.unit.test_telegram_*`): si se renombran, hay que ajustar `test_telegram_avisos.py`.
+## Lote C (QA y decisiones de cierre)
+- BUG-014-01 (AC-014-10, severidad baja, abierto y aceptado para el MVP): si un cliente cancela y luego pasa a empleado, el reporte cuenta su cancelación como del negocio (misma causa que P14-07). Una prueba fija el comportamiento actual; al corregirlo hay que invertir su última aserción.
+- OBS-45: las páginas de detalle del reporte miden entre 3845 y 3849 caracteres; cumplen el límite de 4096 de la SPEC. Para bajar todo el mensaje de 3800 habría que reducir RP_LIMITE_PAGINA a unos 3740.
+- OBS-47: si el cliente cancela antes del primer tick del job (30 s) recibe juntos los avisos de confirmación y de cancelación (DEC-081, aceptado).
+- OBS-48: 8 mutantes supervivientes, todos equivalentes (detalle en bugs.md). OBS-52: el caso reserva inexistente de AC-005-07 y AC-005-13 no se puede crear en la base real por la FK de recordatorio; lo cubren las pruebas de integración y de dominio.
+- Reportes: aceptar también " a " como separador del rango de fechas; el mensaje de error repite "Escribe el periodo..."; el texto suelto en el menú de periodos no recibe respuesta.
+- Avisos: los dos recordatorios (24 h y 1 h) comparten el mismo texto (P05-17) y BadRequest de Telegram se trata como error transitorio (P05-16).
+- P02-06: la consulta de disponibilidad no pide tipo de vehículo (confirmado por la SPEC, DEC-094).
+- Pendiente de SPEC-013: P13-10 (ActualizarNombreUsuario).
+- Pruebas de rendimiento (spec011, spec013): fallaron una vez en una corrida lenta del entorno y pasan aisladas; investigar si vuelven a fallar solas.
+- Antes de la demo: limpiar los lavaderos de prueba acumulados en la base de desarrollo.
