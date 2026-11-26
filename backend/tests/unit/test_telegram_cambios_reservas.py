@@ -248,7 +248,7 @@ def test_modificar_flujo_feliz_con_resumen_antes_despues_y_confirmacion() -> Non
     assert "$15.000" in bot.texto and bot.botones == [f"mr:mok:{f.rid}:202611241100", "cancelar"]
     bot.toca(f"mr:mok:{f.rid}:202611241100")
     assert f.inicio == local(11)
-    assert bot.texto.startswith("Reserva modificada.") and "Inicio: 24/11/2026 11:00" in bot.texto
+    assert bot.texto.startswith("✅ Reserva modificada.") and "Inicio: 24/11/2026 11:00" in bot.texto
     assert bot.botones == ["mr:prox:0"]
     bot.verificar_pantallas()
 
@@ -372,7 +372,7 @@ def test_doble_toque_de_confirmar_modificacion_dice_ya_estaba_modificada() -> No
     bot = Bot(f)
     bot.hasta_resumen()
     bot.toca(f"mr:mok:{f.rid}:202611241100")
-    assert bot.texto.startswith("Reserva modificada.")
+    assert bot.texto.startswith("✅ Reserva modificada.")
     bot.toca(f"mr:mok:{f.rid}:202611241100")  # el estado se conserva: llega al backend, que responde "ya estaba"
     assert bot.texto.startswith(mensajes.MR_MOD_YA) and f.veces("confirmar_mod") == 2
 
@@ -387,7 +387,7 @@ def test_error_tecnico_al_confirmar_modificacion_ofrece_reintentar_y_la_reserva_
     assert bot.texto == mensajes.MR_MOD_ERROR_GUARDADO and f.inicio == local(10)
     assert bot.botones == [f"mr:mok:{f.rid}:202611241100", "cancelar"] and "🔁 Reintentar" in bot.etiquetas
     bot.toca(f"mr:mok:{f.rid}:202611241100")  # Reintentar
-    assert bot.texto.startswith("Reserva modificada.") and f.inicio == local(11)
+    assert bot.texto.startswith("✅ Reserva modificada.") and f.inicio == local(11)
 
 
 @pytest.mark.ac("AC-004-17")
@@ -415,7 +415,7 @@ def test_reserva_ajena_o_inexistente_responde_lo_mismo_y_no_cambia_nada() -> Non
         bot.toca(cb)
         assert errores.NO_ENCONTRADO in bot.textos
     assert f.estado == EstadoReserva.CONFIRMADA.value and f.inicio == local(10)
-    assert bot.texto.startswith("Próximas reservas")  # se vuelve a la lista
+    assert bot.texto.startswith("📋 Próximas reservas")  # se vuelve a la lista
 
 
 @pytest.mark.ac("AC-004-14")

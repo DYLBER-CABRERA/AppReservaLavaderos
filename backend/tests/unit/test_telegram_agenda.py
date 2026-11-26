@@ -183,7 +183,7 @@ def test_agenda_de_hoy_lista_pagina_de_a_8_con_navegacion() -> None:
     cmd = [ll for ll in f.llamadas if ll[0] == "agenda"][-1]
     assert (cmd[2], cmd[3], cmd[4]) == (None, 0, 8)  # fecha=None: hoy en la zona del lavadero (backend)
     assert "Agenda del lun 23/11/2026 (10 en total):" in bot.texto and "Página 1 de 2." in bot.texto
-    assert "08:00-09:00 · Lavado 00 · Auto · Cliente 00 · Confirmada" in bot.texto
+    assert "08:00-09:00 · Lavado 00 · Auto · Cliente 00 · 🟢 Confirmada" in bot.texto
     assert bot.texto.count("·") == 8 * 4  # 8 reservas por pagina
     ver = [c for c in bot.botones if c.startswith("ag:ver:")]
     assert len(ver) == 8
@@ -216,7 +216,7 @@ def test_dia_sin_reservas_dice_no_hay_actividad_y_ofrece_los_botones_de_fecha() 
     f = Fake()
     bot = Bot(f)
     bot.toca("ag:hoy")
-    assert mensajes.AG_VACIA == "No hay actividad para ese día." and mensajes.AG_VACIA in bot.texto
+    assert mensajes.AG_VACIA == "📭 No hay actividad para ese día." and mensajes.AG_VACIA in bot.texto
     assert "ag:d:2026-11-22:0" in bot.botones and "ag:d:2026-11-24:0" in bot.botones and "ag:otra" in bot.botones
     assert not [c for c in bot.botones if c.startswith("ag:ver:")]
 
@@ -358,7 +358,7 @@ def test_detalle_muestra_cliente_vehiculo_servicio_horas_duracion_precio_observa
     bot.toca(f"ag:ver:{f.filas[0].id}")
     for esperado in (
         "Cliente: Cliente 00", "Vehículo: Auto", "Servicio: Lavado 00", "Inicio: 23/11/2026 08:00",
-        "Fin: 23/11/2026 09:00", "Duración: 45 min", "Precio: $15.000", "Estado: Confirmada",
+        "Fin: 23/11/2026 09:00", "Duración: 45 min", "Precio: $15.000", "Estado: 🟢 Confirmada",
         "Observaciones: Sin cera",
     ):
         assert esperado in bot.texto
@@ -384,7 +384,7 @@ def test_detalle_de_finalizada_se_muestra_sin_botones_de_accion() -> None:
     f.agregar(1, estado=FIN)
     bot = Bot(f)
     bot.toca(f"ag:ver:{f.filas[0].id}")
-    assert "Estado: Finalizada" in bot.texto
+    assert "Estado: ✅ Finalizada" in bot.texto
     assert not [c for c in bot.botones if c.startswith(("ag:ini:", "ag:fin:"))]
 
 
@@ -421,10 +421,10 @@ def test_iniciar_y_finalizar_cambian_el_estado_y_muestran_el_nuevo() -> None:
     bot.toca("ag:hoy")
     bot.toca(f"ag:ver:{rid}")
     bot.toca(f"ag:ini:{rid}")
-    assert bot.textos[0] == mensajes.AG_INICIADA and "Estado: En atención" in bot.texto
+    assert bot.textos[0] == mensajes.AG_INICIADA and "Estado: 🟡 En atención" in bot.texto
     assert bot.botones == [f"ag:fin:{rid}", "ag:d:2026-12-25:0", "cancelar"]
     bot.toca(f"ag:fin:{rid}")
-    assert bot.textos[0] == mensajes.AG_FINALIZADA and "Estado: Finalizada" in bot.texto
+    assert bot.textos[0] == mensajes.AG_FINALIZADA and "Estado: ✅ Finalizada" in bot.texto
     assert not [c for c in bot.botones if c.startswith(("ag:ini:", "ag:fin:"))]
     assert f.historial == [(CONF, ATEN), (ATEN, FIN)]
     assert [ll[2] for ll in f.llamadas if ll[0] == "cambiar"] == [EstadoReserva.EN_ATENCION, EstadoReserva.FINALIZADA]

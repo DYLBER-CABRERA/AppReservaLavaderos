@@ -381,7 +381,7 @@ def test_sin_franjas_lo_dice_y_vuelve_a_elegir_fecha() -> None:
     bot = Bot(fake)
     hasta_hora(bot)
     assert "No hay horas libres" in bot.textos[0] and "lun 23/11/2026" in bot.textos[0]
-    assert bot.texto.startswith("Vehículo: Tipo 0") and bot.botones[0].startswith(teclados.CB_RV_FECHA)
+    assert bot.texto.startswith("🚗 Vehículo: Tipo 0") and bot.botones[0].startswith(teclados.CB_RV_FECHA)
     assert bot.data[FLUJO]["paso"] == "fecha"
 
 
@@ -446,7 +446,7 @@ def test_confirmar_crea_la_reserva_con_los_datos_del_resumen() -> None:
     bot = Bot(fake)
     hasta_resumen(bot, "Sin cera")
     bot.enviar(bot.boton_con(teclados.CB_RV_OK))
-    assert bot.texto.startswith("Reserva confirmada")
+    assert bot.texto.startswith("✅ Reserva confirmada")
     for esperado in ("Tipo 0", "Servicio 0", "lun 23/11/2026", "09:30", "$15.000", "45 min", "Sin cera"):
         assert esperado in bot.texto
     cmd = fake.ultimo("confirmar")[1]
@@ -464,10 +464,10 @@ def test_doble_toque_reusa_el_token_y_avisa_ya_registrada() -> None:
     hasta_resumen(bot)
     boton = bot.boton_con(teclados.CB_RV_OK)
     bot.enviar(boton)
-    assert bot.texto.startswith("Reserva confirmada")
+    assert bot.texto.startswith("✅ Reserva confirmada")
     primera = fake.ultimo("confirmar")[1]
     bot.enviar(boton)  # segundo toque sobre el mismo mensaje
-    assert bot.texto.startswith("Tu reserva ya estaba registrada")
+    assert bot.texto.startswith("⚠️ Tu reserva ya estaba registrada")
     assert "Servicio 0" in bot.texto and "09:30" in bot.texto  # mismos datos
     segunda = fake.ultimo("confirmar")[1]
     assert segunda.token == primera.token and fake.veces("confirmar") == 2
@@ -499,9 +499,9 @@ def test_sin_cupo_ofrece_alternativas_del_mismo_dia_y_reinicia_desde_el_resumen(
     bot.enviar(f"{teclados.CB_RV_ALT}1")
     cmd = fake.ultimo("preparar")[1]
     assert cmd.inicio == datetime(2026, 11, 23, 11, 0, tzinfo=BOG) and cmd.observaciones == "Nota"
-    assert "11:00" in bot.texto and bot.texto.startswith("Revisa tu reserva")
+    assert "11:00" in bot.texto and bot.texto.startswith("📋 Revisa tu reserva")
     bot.enviar(bot.boton_con(teclados.CB_RV_OK))
-    assert bot.texto.startswith("Reserva confirmada") and "11:00" in bot.texto
+    assert bot.texto.startswith("✅ Reserva confirmada") and "11:00" in bot.texto
 
 
 @pytest.mark.ac("AC-003-06")
@@ -514,7 +514,7 @@ def test_sin_cupo_sin_alternativas_avisa_y_deja_elegir_otra_hora() -> None:
     assert bot.texto == mensajes.RV_SIN_CUPO_SIN_ALTERNATIVAS
     assert bot.botones == [teclados.CB_RV_OTRA, teclados.CB_CANCELAR]
     bot.enviar(teclados.CB_RV_OTRA)
-    assert bot.texto.startswith("Servicio 0, lun 23/11/2026") and bot.data[FLUJO]["paso"] == "hora"
+    assert bot.texto.startswith("🧽 Servicio 0, lun 23/11/2026") and bot.data[FLUJO]["paso"] == "hora"
 
 
 @pytest.mark.ac("AC-003-03")
@@ -595,7 +595,7 @@ def test_error_de_guardado_permite_reintentar_con_el_mismo_token() -> None:
         assert "Traceback" not in bot.texto and "bd caida" not in bot.texto
     del fake.err["confirmar"]
     bot.enviar(boton)
-    assert bot.texto.startswith("Reserva confirmada") and fake.tokens == 1
+    assert bot.texto.startswith("✅ Reserva confirmada") and fake.tokens == 1
 
 
 # ---------------------------------------------------------------- rol (DEC-037) y sesion
@@ -657,7 +657,7 @@ def test_cancelar_sube_un_nivel_en_cada_paso() -> None:
     hasta_hora(bot)
     esperado = [
         ("hora", lambda: bot.botones[0].startswith(teclados.CB_RV_FECHA)),
-        ("fecha", lambda: bot.texto.startswith("Vehículo: Tipo 0\n¿Qué servicio")),
+        ("fecha", lambda: bot.texto.startswith("🚗 Vehículo: Tipo 0\n🧽 ¿Qué servicio")),
         ("srv", lambda: bot.texto == mensajes.RV_ELEGIR_TIPO),
     ]
     for paso, comprobar in esperado:

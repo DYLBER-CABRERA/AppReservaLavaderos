@@ -522,7 +522,7 @@ def test_cancelar_en_vincular_desde_la_lista_vuelve_a_la_lista() -> None:
     bot.enviar(teclados.CB_EMP_LISTA)
     bot.enviar(teclados.CB_EMP_VINCULAR)
     bot.enviar(teclados.CB_CANCELAR)
-    assert bot.previo == mensajes.EMP_CANCELADO and bot.texto.startswith("Empleados (pagina 1 de 1")
+    assert bot.previo == mensajes.EMP_CANCELADO and bot.texto.startswith("👥 Empleados (pagina 1 de 1")
 
 
 def test_cancelar_al_confirmar_desactivacion_vuelve_a_la_lista() -> None:
@@ -531,7 +531,7 @@ def test_cancelar_al_confirmar_desactivacion_vuelve_a_la_lista() -> None:
     bot.enviar(teclados.CB_EMP_LISTA)
     bot.enviar(f"{teclados.CB_EMP_DESACT}{fake.empleados[0].usuario_id}")
     bot.enviar(teclados.CB_CANCELAR)
-    assert bot.previo == mensajes.EMP_CANCELADO and bot.texto.startswith("Empleados (pagina 1 de 1")
+    assert bot.previo == mensajes.EMP_CANCELADO and bot.texto.startswith("👥 Empleados (pagina 1 de 1")
     assert fake.veces("desactivar") == 0
 
 

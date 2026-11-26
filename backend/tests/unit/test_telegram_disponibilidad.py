@@ -362,7 +362,7 @@ def test_cancelar_sube_de_horas_a_fechas_a_servicios_y_al_menu() -> None:
     bot.toca(fechas(s))
     bot.toca(dia(s, LUNES))
     bot.toca(teclados.CB_CANCELAR)
-    assert bot.texto.startswith("Servicio: Lavado 00") and bot.botones[0].startswith(f"dp:d:{s.id}:")
+    assert bot.texto.startswith("🧽 Servicio: Lavado 00") and bot.botones[0].startswith(f"dp:d:{s.id}:")
     bot.toca(teclados.CB_CANCELAR)
     assert bot.texto.startswith(mensajes.DP_ELEGIR_SERVICIO)
     bot.toca(teclados.CB_CANCELAR)

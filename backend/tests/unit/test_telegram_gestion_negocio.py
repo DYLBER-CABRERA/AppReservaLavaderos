@@ -439,7 +439,7 @@ def test_si_paso_a_en_atencion_antes_de_confirmar_se_impide_y_se_muestra_el_deta
     f.estado = ATEN
     bot.toca(mok(f, 10, 30))
     assert bot.textos[0] == mensajes.RESERVA_NO_MODIFICABLE
-    assert "Estado: En atención" in bot.texto and not [b for b in bot.botones if b.startswith("ag:mod:")]
+    assert "Estado: 🟡 En atención" in bot.texto and not [b for b in bot.botones if b.startswith("ag:mod:")]
     assert f.inicio == datetime(2026, 11, 23, 9, 30, tzinfo=BOG) and MOD not in bot.data
 
 

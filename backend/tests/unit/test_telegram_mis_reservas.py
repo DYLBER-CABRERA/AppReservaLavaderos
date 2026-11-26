@@ -199,7 +199,7 @@ def test_solo_se_listan_las_reservas_propias_del_lavadero_del_contexto() -> None
 def test_sin_reservas_informa_y_ofrece_volver() -> None:
     bot = Bot(Fake())
     bot.lista("mr:hist:a:0")
-    assert bot.texto == "Aún no tienes reservas."
+    assert bot.texto == "📭 Aún no tienes reservas."
     assert bot.etiquetas == ["◀️ Volver"]
     bot.toca(teclados.CB_CANCELAR)
     assert bot.texto == mensajes.MR_MENU
@@ -217,9 +217,9 @@ def test_historial_incluye_todos_los_estados_en_zona_local_mas_reciente_primero(
     bot = Bot(fake)
     bot.lista("mr:hist:a:0")
     lineas = bot.texto.splitlines()
-    assert lineas[0] == "Historial de reservas"
-    assert lineas[1] == "1. 21/11/2026 11:00 - Lavado 00 (Auto) - Confirmada - $15.000"
-    assert lineas[2] == "2. 20/11/2026 11:00 - Lavado -1 (Auto) - Finalizada - $20.000"
+    assert lineas[0] == "📋 Historial de reservas"
+    assert lineas[1] == "1. 21/11/2026 11:00 - Lavado 00 (Auto) - 🟢 Confirmada - $15.000"
+    assert lineas[2] == "2. 20/11/2026 11:00 - Lavado -1 (Auto) - ✅ Finalizada - $20.000"
     assert "Cancelada" in lineas[3] and "En atención" in lineas[4]
     assert bot.etiquetas[0].startswith("1. 21/11 11:00 Lavado 00")
 
@@ -248,7 +248,7 @@ def test_sin_realizadas_informa_y_ofrece_ver_todas() -> None:
     fake.agregar(1)
     bot = Bot(fake)
     bot.lista("mr:hist:r:0")
-    assert bot.texto == "Aún no tienes servicios realizados."
+    assert bot.texto == "📭 Aún no tienes servicios realizados."
     assert bot.etiquetas == ["📋 Ver todas", "❌ Cancelar"]
 
 
@@ -265,7 +265,7 @@ def test_proximas_lista_solo_activas_futuras_en_orden_ascendente() -> None:
     bot = Bot(fake)
     bot.lista("mr:prox:0")
     assert fake.llamadas[-1][2:] == (VistaReservas.PROXIMAS, 0, 5)
-    assert bot.texto.splitlines()[0] == "Próximas reservas"
+    assert bot.texto.splitlines()[0] == "📋 Próximas reservas"
     assert bot.texto.index("Primera") < bot.texto.index("Tercera")
     assert "Cancelada" not in bot.texto and "Pasada" not in bot.texto
     assert "✅ Solo realizadas" not in bot.etiquetas
@@ -275,7 +275,7 @@ def test_proximas_lista_solo_activas_futuras_en_orden_ascendente() -> None:
 def test_sin_proximas_informa() -> None:
     bot = Bot(Fake())
     bot.lista("mr:prox:0")
-    assert bot.texto == "No tienes reservas próximas." and bot.etiquetas == ["◀️ Volver"]
+    assert bot.texto == "📭 No tienes reservas próximas." and bot.etiquetas == ["◀️ Volver"]
 
 
 # ---------------------------------------------------------------- detalle
@@ -287,8 +287,8 @@ def test_detalle_muestra_los_datos_sin_historial_ni_uuid() -> None:
     bot.lista("mr:hist:a:0")
     bot.detalle()
     assert bot.texto == (
-        "Servicio: Lavado 00\nVehículo: Auto\nInicio: 21/11/2026 11:00\nFin: 21/11/2026 12:30\n"
-        "Duración: 1 h 30 min\nPrecio: $15.000\nEstado: Confirmada\nObservaciones: Lavar tapicería"
+        "🧽 Servicio: Lavado 00\n🚗 Vehículo: Auto\n📆 Inicio: 21/11/2026 11:00\n🕒 Fin: 21/11/2026 12:30\n"
+        "⏱️ Duración: 1 h 30 min\n💲 Precio: $15.000\nEstado: 🟢 Confirmada\n📝 Observaciones: Lavar tapicería"
     )
     assert "historial" not in bot.texto.lower()
     # SPEC-004 (DEC-062): una reserva confirmada ofrece Modificar y Cancelar esta reserva antes de Volver
@@ -367,8 +367,8 @@ def test_sin_perfil_se_pide_el_enlace_del_lavadero() -> None:
 @pytest.mark.parametrize(
     ("estado", "etiqueta"),
     [
-        (EstadoReserva.CONFIRMADA, "Confirmada"), (EstadoReserva.EN_ATENCION, "En atención"),
-        (EstadoReserva.FINALIZADA, "Finalizada"), (EstadoReserva.CANCELADA, "Cancelada"),
+        (EstadoReserva.CONFIRMADA, "🟢 Confirmada"), (EstadoReserva.EN_ATENCION, "🟡 En atención"),
+        (EstadoReserva.FINALIZADA, "✅ Finalizada"), (EstadoReserva.CANCELADA, "🔴 Cancelada"),
     ],
 )
 def test_etiquetas_de_estado(estado: EstadoReserva, etiqueta: str) -> None:
@@ -439,9 +439,9 @@ def test_cancelar_sube_un_nivel_detalle_lista_menu_y_menu_del_cliente() -> None:
     bot.toca("mr:hist:a:0")
     bot.toca("mr:hist:a:1")  # pagina 2
     bot.toca(next(c for c in bot.botones if c.startswith(teclados.CB_MR_DET)))
-    assert bot.texto.startswith("Servicio:")
+    assert bot.texto.startswith("🧽 Servicio:")
     bot.toca(teclados.CB_CANCELAR)  # detalle -> lista (misma pagina)
-    assert bot.texto.startswith("Historial de reservas") and "Página 2 de 2" in bot.texto
+    assert bot.texto.startswith("📋 Historial de reservas") and "Página 2 de 2" in bot.texto
     bot.toca(teclados.CB_CANCELAR)  # lista -> menu Mis reservas
     assert bot.texto == mensajes.MR_MENU
     bot.toca(teclados.CB_CANCELAR)  # menu -> menu del cliente
@@ -457,7 +457,7 @@ def test_volver_a_la_lista_desde_el_detalle_y_cancelar_sin_estado() -> None:
     bot.toca(next(c for c in bot.botones if c.startswith(teclados.CB_MR_DET)))
     assert "mr:prox:0" in bot.botones  # Volver a la lista (proximas)
     bot.toca("mr:prox:0")
-    assert bot.texto.startswith("Próximas reservas")
+    assert bot.texto.startswith("📋 Próximas reservas")
     bot.data.clear()
     bot.data["lavadero_activo"] = str(LAV)
     bot.toca(teclados.CB_CANCELAR)  # sin estado en memoria: menu principal del rol

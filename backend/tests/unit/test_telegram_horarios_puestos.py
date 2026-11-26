@@ -171,7 +171,7 @@ def test_mismo_valor_es_sin_cambios() -> None:
     hasta_resumen(bot, "3")
     assert "no habrá cambios" in bot.texto
     bot.toca(teclados.CB_HP_OK)
-    assert bot.texto == "Sin cambios: el lavadero ya tiene 3 puestos."
+    assert bot.texto == "↩️ Sin cambios: el lavadero ya tiene 3 puestos."
     assert fake.veces("sobrecupo") == 0
 
 
@@ -415,7 +415,7 @@ def test_cancelar_el_horario_iniciado_desde_aqui_vuelve_a_horarios_y_puestos() -
     bot.toca(teclados.CB_HP_MENU)
     bot.toca(teclados.CB_CFG_HORARIO)
     bot.toca(teclados.CB_CANCELAR)
-    assert bot.textos[0] == mensajes.HORARIO_CANCELADO == "Listo, no se hizo ningún cambio."  # literal de AC-012-11
+    assert bot.textos[0] == mensajes.HORARIO_CANCELADO == "↩️ Listo, no se hizo ningún cambio."  # literal de AC-012-11 + emoji
     assert "Horarios y puestos" in bot.texto and bot.botones[0] == teclados.CB_HP_PUESTOS
     assert fake.veces("horario") == 0
 

@@ -555,7 +555,7 @@ def test_cancelar_al_crear_vuelve_a_la_pantalla_de_origen(origen: str) -> None:
     if origen == "menu":
         assert bot.texto == mensajes.SRV_MENU
     else:
-        assert _texto_inicio(bot.texto, "Servicios (pagina 1 de 1")
+        assert _texto_inicio(bot.texto, "🧽 Servicios (pagina 1 de 1")
     assert fake.veces("crear") == 0
 
 
@@ -596,7 +596,7 @@ def test_cancelar_en_detalle_lista_y_menu_sube_un_nivel_cada_vez() -> None:
     bot.enviar(teclados.CB_SRV_LISTA)
     bot.enviar(f"{teclados.CB_SRV_VER}{fake.servicios[0].id}")
     bot.enviar(teclados.CB_CANCELAR)  # detalle -> lista
-    assert _texto_inicio(bot.texto, "Servicios (pagina 1 de 1") and bot.msg.reply_text.call_count == 1
+    assert _texto_inicio(bot.texto, "🧽 Servicios (pagina 1 de 1") and bot.msg.reply_text.call_count == 1
     bot.enviar(teclados.CB_CANCELAR)  # lista -> menu de Servicios
     assert bot.texto == mensajes.SRV_MENU and bot.msg.reply_text.call_count == 1
     # desde el menu de Servicios sube a "Servicios y tarifas": ver test_telegram_tipos_tarifas.py

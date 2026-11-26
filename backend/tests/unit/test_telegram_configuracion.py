@@ -498,7 +498,7 @@ def test_reglas_invalidas_muestran_mensaje_del_backend_y_piden_otro_valor():
     f.err["reglas"] = ReglasInvalidas("la anticipacion minima (horas) debe ser positivo")
     assert b.toca(teclados.CB_CFG_GUARDAR) == VALOR
     assert "debe ser positivo" in b.texto
-    assert b.texto.startswith("Reglas no validas")
+    assert b.texto.startswith("⚠️ Reglas no validas")
     assert de(f, "reglas")[0][1].min_anticipacion_horas == 0
 
 

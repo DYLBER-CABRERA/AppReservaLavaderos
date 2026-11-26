@@ -199,10 +199,10 @@ def test_el_resumen_trae_las_cuatro_secciones() -> None:
     bot = Bot(con_datos())
     bot.toca("rp:p:7d")
     t = bot.texto
-    assert t.startswith("Reporte del jue 19/11/2026 al mié 25/11/2026")
+    assert t.startswith("📊 Reporte del jue 19/11/2026 al mié 25/11/2026")
     for parte in (
-        "1. Reservas por periodo", "Total: 7", "- Confirmada: 1", "- En atención: 1", "- Finalizada: 3",
-        "- Cancelada: 2", "2. Servicios más solicitados", "1. Lavado completo: 4 reservas",
+        "1. Reservas por periodo", "Total: 7", "- 🟢 Confirmada: 1", "- 🟡 En atención: 1", "- ✅ Finalizada: 3",
+        "- 🔴 Cancelada: 2", "2. Servicios más solicitados", "1. Lavado completo: 4 reservas",
         "2. Polichado: 1 reserva", "3. Ocupación", "50,0 % (20 de 40 franjas de 30 min)", "4. Cancelaciones",
         "Total: 2 (28,6 % de las reservas)", "- Por el cliente: 1", "- Por el negocio: 1",
     ):
@@ -284,12 +284,12 @@ def test_actualizar_relee_y_muestra_una_cancelacion_nueva() -> None:
     f = con_datos()
     bot = Bot(f)
     bot.toca("rp:p:hoy")
-    assert "Total: 2" in bot.texto and "- Cancelada: 0" in bot.texto
+    assert "Total: 2" in bot.texto and "- 🔴 Cancelada: 0" in bot.texto
     actualizar = bot.botones[bot.etiquetas.index("🔄 Actualizar")]
     assert actualizar == ver(HOY, HOY, 0)
     f.datos[HOY] = {"confirmada": 0, "en atencion": 1, "cancelada": 1}
     bot.toca(actualizar)
-    assert "- Cancelada: 1" in bot.texto and f.veces("generar") == 2
+    assert "- 🔴 Cancelada: 1" in bot.texto and f.veces("generar") == 2
 
 
 # ---------------------------------------------------------------- rango de fechas por texto (AC-014-02, 04)
@@ -300,7 +300,7 @@ def test_rango_valido_por_texto_genera_el_reporte_y_un_solo_dia_es_valido() -> N
     bot.toca("rp:rango")
     assert bot.texto == mensajes.RP_PEDIR_RANGO and bot.botones == [teclados.CB_CANCELAR]
     bot.escribe("25/11/2026 25/11/2026")
-    assert bot.periodos() == [(HOY, HOY)] and bot.texto.startswith("Reporte del mié 25/11/2026\n")
+    assert bot.periodos() == [(HOY, HOY)] and bot.texto.startswith("📊 Reporte del mié 25/11/2026\n")
     assert FLUJO not in bot.data
 
 
@@ -320,7 +320,7 @@ def test_periodo_invalido_explica_el_motivo_repregunta_y_no_genera_nada(texto: s
     bot = Bot(f)
     bot.toca("rp:rango")
     bot.escribe(texto)
-    assert bot.texto.startswith("Periodo no válido:") and motivo in bot.texto
+    assert bot.texto.startswith("⚠️ Periodo no válido:") and motivo in bot.texto
     assert "dd/mm/aaaa dd/mm/aaaa" in bot.texto and bot.botones == [teclados.CB_CANCELAR]
     assert f.veces("generar") == 0 and FLUJO in bot.data
     bot.escribe("01/11/2026 25/11/2026")  # sigue en el mismo paso
@@ -332,7 +332,7 @@ def test_un_boton_forjado_con_periodo_invalido_no_genera_nada() -> None:
     f = Fake()
     bot = Bot(f)
     bot.toca(ver(HOY, HOY - timedelta(days=3)))
-    assert bot.texto.startswith("Periodo no válido:") and bot.botones[0] == "rp:p:hoy"
+    assert bot.texto.startswith("⚠️ Periodo no válido:") and bot.botones[0] == "rp:p:hoy"
     bot.toca("rp:r:20260231:20260301:0")  # fecha inexistente
     assert bot.alerta() == mensajes.RP_NO_VIGENTE
 

@@ -75,7 +75,7 @@ def enviar(a: AvisoDto, error: Exception | None = None) -> tuple[ResultadoEnvio,
 @pytest.mark.ac("AC-005-01")
 def test_la_confirmacion_lleva_servicio_tipo_fecha_hora_local_y_precio() -> None:
     texto = texto_aviso(aviso(TipoAviso.CONFIRMACION))
-    assert texto.startswith("Tu reserva quedó confirmada.")
+    assert texto.startswith("✅ Tu reserva quedó confirmada.")
     for parte in ("Lavadero Centro", "Servicio: Lavado completo", "Vehículo: Auto", "24/11/2026 10:00", "$15.000"):
         assert parte in texto
 
@@ -84,7 +84,7 @@ def test_la_confirmacion_lleva_servicio_tipo_fecha_hora_local_y_precio() -> None
 @pytest.mark.parametrize("tipo", [TipoAviso.RECORDATORIO_1, TipoAviso.RECORDATORIO_2])
 def test_los_recordatorios_llevan_la_cita_sin_precio(tipo: TipoAviso) -> None:
     texto = texto_aviso(aviso(tipo))
-    assert texto.startswith("Recordatorio de tu reserva.") and "24/11/2026 10:00" in texto
+    assert texto.startswith("⏰ Recordatorio de tu reserva.") and "24/11/2026 10:00" in texto
     assert "$" not in texto
 
 
@@ -92,8 +92,8 @@ def test_los_recordatorios_llevan_la_cita_sin_precio(tipo: TipoAviso) -> None:
 def test_cambio_y_cancelacion_tienen_su_texto_con_la_fecha_vigente() -> None:
     cambio = texto_aviso(aviso(TipoAviso.CAMBIO))
     cancelacion = texto_aviso(aviso(TipoAviso.CANCELACION))
-    assert cambio.startswith("Tu reserva cambió de fecha.") and "Nueva fecha: 24/11/2026 10:00" in cambio
-    assert cancelacion.startswith("Tu reserva fue cancelada.") and "Fecha: 24/11/2026 10:00" in cancelacion
+    assert cambio.startswith("🔄 Tu reserva cambió de fecha.") and "Nueva fecha: 24/11/2026 10:00" in cambio
+    assert cancelacion.startswith("❌ Tu reserva fue cancelada.") and "Fecha: 24/11/2026 10:00" in cancelacion
     assert "$" not in cambio and "$" not in cancelacion
 
 
@@ -260,12 +260,12 @@ def test_reservar_pide_un_solo_aviso_de_confirmacion_y_no_en_el_doble_toque() ->
     fake = t003.Fake()
     bot = BotReserva(fake, notif)
     ok = _confirmar(bot)
-    assert bot.texto.startswith("Reserva confirmada")
+    assert bot.texto.startswith("✅ Reserva confirmada")
     assert notif.veces("al_confirmar") == 1
     _, ctx, rid = notif.llamadas[0]
     assert ctx.rol is Rol.CLIENTE and rid == next(iter(fake.token_visto.values())).id
     bot.enviar(ok)  # doble toque: "ya estaba registrada"
-    assert bot.texto.startswith("Tu reserva ya estaba registrada") and notif.veces("al_confirmar") == 1
+    assert bot.texto.startswith("⚠️ Tu reserva ya estaba registrada") and notif.veces("al_confirmar") == 1
 
 
 @pytest.mark.ac("AC-005-16")
@@ -274,7 +274,7 @@ def test_si_falla_el_aviso_la_reserva_se_confirma_igual() -> None:
     notif.fallar_programacion = True
     bot = BotReserva(t003.Fake(), notif)
     _confirmar(bot)
-    assert bot.texto.startswith("Reserva confirmada") and notif.veces("al_confirmar") == 1
+    assert bot.texto.startswith("✅ Reserva confirmada") and notif.veces("al_confirmar") == 1
 
 
 # ---------------------------------------------------------------- modificar y cancelar (SPEC-004)

@@ -152,7 +152,7 @@ def test_lista_servicios_con_nombre_y_descripcion_en_el_orden_del_backend() -> N
 def test_sin_servicios_informa_y_ofrece_volver() -> None:
     bot = Bot(Fake(servicios=0))
     bot.abrir()
-    assert bot.texto == "No hay servicios disponibles en este momento."
+    assert bot.texto == "📭 No hay servicios disponibles en este momento."
     assert bot.etiquetas == ["◀️ Volver"]
     bot.toca(teclados.CB_CANCELAR)
     assert bot.texto == mensajes.MENU_PRINCIPAL
@@ -271,7 +271,7 @@ def test_duracion_y_precio_del_par(minutos: int, texto: str) -> None:
     bot.servicio(0)
     assert f"Duración: {texto}" in bot.texto and "sin descripción" in bot.texto
     bot.tipo(0)
-    assert bot.texto == f"Lavado completo para Auto: {texto}, $15.000"
+    assert bot.texto == f"💲 Lavado completo para Auto: {texto}, $15.000"
     assert bot.etiquetas == ["🔁 Elegir otro tipo", "🔁 Ver otros servicios", "❌ Cancelar"]
     bot.verificar_pantallas()
 
@@ -293,7 +293,7 @@ def test_sin_tipos_activos_informa() -> None:
     bot = Bot(Fake(tipos=0))
     bot.abrir()
     bot.servicio(0)
-    assert bot.texto == "No hay tipos de vehículo disponibles en este momento."
+    assert bot.texto == "📭 No hay tipos de vehículo disponibles en este momento."
     assert "🔁 Ver otros servicios" in bot.etiquetas
 
 
