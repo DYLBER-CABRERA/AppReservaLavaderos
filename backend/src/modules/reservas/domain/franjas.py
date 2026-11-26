@@ -138,6 +138,21 @@ def validar_inicio(
         raise FueraDeHorario("La reserva debe terminar a la hora de cierre o antes")
 
 
+def validar_inicio_futuro(
+    inicio: datetime, franjas: int, ahora: datetime, zona: ZoneInfo, horario: Horario
+) -> None:
+    """Nueva fecha elegida por el administrador (BR-18, DEC-019, DEC-075, P08-03): `inicio > ahora` estricto,
+    SIN ventana minima ni maxima, alineada a 30 min y dentro del horario. Errores (en este orden):
+    SolicitudInvalida, InicioEnElPasado (tambien si es igual a ahora), InicioNoAlineado, FueraDeHorario."""
+    _exigir_zona(inicio)
+    if inicio <= ahora:
+        raise InicioEnElPasado("La nueva fecha debe ser posterior a este momento")
+    if not esta_alineado(inicio, zona):
+        raise InicioNoAlineado("El inicio debe coincidir con una franja de 30 minutos (hh:00 o hh:30)")
+    if not cabe_en_horario(inicio, franjas, horario, zona):
+        raise FueraDeHorario("La reserva debe terminar a la hora de cierre o antes")
+
+
 def inicios_del_dia(fecha: date, franjas: int, horario: Horario, zona: ZoneInfo) -> list[datetime]:
     """Inicios alineados a 30 min cuyas `franjas` franjas caen dentro del horario del dia (BR-22)."""
     resultado: list[datetime] = []
@@ -178,6 +193,23 @@ def inicios_libres(
         i
         for i in inicios_del_dia(fecha, franjas, horario, zona)
         if ventana_valida(i, ahora, zona, min_horas, max_dias) and hay_cupo(i, franjas, ocupaciones, puestos)
+    ]
+
+
+def inicios_libres_futuros(
+    fecha: date,
+    franjas: int,
+    horario: Horario,
+    zona: ZoneInfo,
+    ocupaciones: Sequence[Ocupacion],
+    puestos: int,
+    ahora: datetime,
+) -> list[datetime]:
+    """Como `inicios_libres` con la regla del administrador (DEC-019): solo `inicio > ahora`, sin ventana."""
+    return [
+        i
+        for i in inicios_del_dia(fecha, franjas, horario, zona)
+        if i > ahora and hay_cupo(i, franjas, ocupaciones, puestos)
     ]
 
 

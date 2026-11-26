@@ -13,6 +13,7 @@ from src.modules.reservas.application.casos_uso_agenda import (
     ObtenerReservaDeAgenda,
 )
 from src.modules.reservas.application.casos_uso_cambios import (
+    POLITICA_ADMINISTRADOR,
     POLITICA_CLIENTE,
     ConfirmarCancelacion,
     ConfirmarModificacion,
@@ -86,10 +87,18 @@ class ReservasApi:
     consultar_agenda: ConsultarAgenda = field(default=None)  # type: ignore[assignment]
     obtener_reserva_de_agenda: ObtenerReservaDeAgenda = field(default=None)  # type: ignore[assignment]
     cambiar_estado_reserva: CambiarEstadoReserva = field(default=None)  # type: ignore[assignment]
+    # SPEC-008: el mismo nucleo de SPEC-004 con POLITICA_ADMINISTRADOR (DEC-074). Mismas firmas y errores que
+    # las variantes del cliente; solo rol administrador, cualquier reserva confirmada del lavadero.
+    consultar_franjas_para_modificar_negocio: ConsultarFranjasParaModificar = field(default=None)  # type: ignore[assignment]
+    preparar_modificacion_negocio: PrepararModificacion = field(default=None)  # type: ignore[assignment]
+    confirmar_modificacion_negocio: ConfirmarModificacion = field(default=None)  # type: ignore[assignment]
+    preparar_cancelacion_negocio: PrepararCancelacion = field(default=None)  # type: ignore[assignment]
+    confirmar_cancelacion_negocio: ConfirmarCancelacion = field(default=None)  # type: ignore[assignment]
 
 
 __all__ = [
-    "ESTADOS_ACTIVOS", "OBSERVACIONES_MAX", "POLITICA_CLIENTE", "TAMANO_AGENDA", "AgendaDto",
+    "ESTADOS_ACTIVOS", "OBSERVACIONES_MAX", "POLITICA_ADMINISTRADOR", "POLITICA_CLIENTE", "TAMANO_AGENDA",
+    "AgendaDto",
     "CambiarEstadoReserva", "ConfirmarCancelacion", "ConfirmarModificacion", "ConfirmarReserva",
     "ConfirmarReservaCmd", "ConsultarAgenda", "ConsultarFranjasCmd", "ConsultarFranjasLibres",
     "ConsultarFranjasModificarCmd", "ConsultarFranjasParaModificar", "ConsultarSobrecupo", "DetalleAgendaDto",

@@ -189,6 +189,9 @@ class DetalleAgendaDto:
     cliente_nombre: str
     puede_iniciar: bool
     puede_finalizar: bool
+    # SPEC-008 (DEC-073, AC-008-18): botones "Modificar fecha" y "Cancelar esta reserva"; solo el
+    # administrador y solo en reservas `confirmada` (aunque su hora ya haya pasado, DEC-075).
+    puede_gestionar: bool = False
 
 
 @dataclass(frozen=True, slots=True)

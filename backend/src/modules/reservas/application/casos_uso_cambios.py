@@ -6,8 +6,10 @@ Modificar es en dos pasos (DEC-058): `PrepararModificacion` valida sin persistir
 lavadero responde NoEncontrado (BR-01, P0-07). Estos casos de uso no envian mensajes: el handler pide el
 aviso a SPEC-005 salvo cuando el resultado es "ya estaba ..." (DEC-063, AC-004-19).
 
-La regla de quien puede cambiar y con que limites vive en `PoliticaCambio`; SPEC-008 reutilizara el nucleo con
-la politica de administrador (sin limite de 2 h / 30 d, DEC-019).
+La regla de quien puede cambiar y con que limites vive en `PoliticaCambio`. SPEC-008 reutiliza el MISMO
+nucleo con `POLITICA_ADMINISTRADOR` (DEC-074): cualquier reserva `confirmada` del lavadero (sin dueno), sin el
+limite de cambio sobre la cita original (aunque ya haya pasado, DEC-075) y, para la nueva fecha, solo
+`inicio > ahora`, alineada, dentro del horario y con cupo (sin ventana minima ni maxima, DEC-019, P08-03).
 """
 from __future__ import annotations
 
@@ -45,8 +47,10 @@ from src.modules.reservas.domain.franjas import (
     fin_de_reserva,
     hay_cupo,
     inicios_libres,
+    inicios_libres_futuros,
     mas_cercanos,
     validar_inicio,
+    validar_inicio_futuro,
 )
 from src.modules.reservas.domain.modelo import Reserva
 from src.shared.clock import Clock
@@ -63,9 +67,15 @@ class PoliticaCambio:
     rol: Rol
     solo_propias: bool  # el cliente solo toca sus reservas (BR-01)
     aplica_limite: bool  # limite_cambio_horas sobre la cita original (el administrador no lo tiene, DEC-019)
+    # ventana min/max de reservar sobre la NUEVA fecha (BR-14); sin ella basta `inicio > ahora` (DEC-019)
+    aplica_ventana: bool = True
 
 
 POLITICA_CLIENTE = PoliticaCambio(Rol.CLIENTE, solo_propias=True, aplica_limite=True)
+# SPEC-008 (BR-18, DEC-019, DEC-074, DEC-075): el administrador gestiona cualquier reserva confirmada.
+POLITICA_ADMINISTRADOR = PoliticaCambio(
+    Rol.ADMINISTRADOR, solo_propias=False, aplica_limite=False, aplica_ventana=False
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -116,12 +126,16 @@ class _BaseCambio:
         self, uow: ReservasUoW, r: Reserva, nuevo: datetime, env: _Entorno, ahora: datetime
     ) -> None:
         """BR-14 (ventana sobre la NUEVA fecha), BR-16, BR-22 y cupo sin contar la propia reserva (DEC-059).
+        Sin ventana (administrador): `inicio > ahora` estricto (DEC-019).
         Errores: InicioEnElPasado, FueraDeVentana, InicioNoAlineado, FueraDeHorario, SinCupo."""
         reglas, horario = env.config.reglas, _horario(env.config)
-        validar_inicio(
-            nuevo, r.franjas, ahora, env.zona, horario, reglas.min_anticipacion_horas,
-            reglas.max_anticipacion_dias,
-        )
+        if self._politica.aplica_ventana:
+            validar_inicio(
+                nuevo, r.franjas, ahora, env.zona, horario, reglas.min_anticipacion_horas,
+                reglas.max_anticipacion_dias,
+            )
+        else:
+            validar_inicio_futuro(nuevo, r.franjas, ahora, env.zona, horario)
         desde, hasta = _rango_del_dia(nuevo.astimezone(env.zona).date(), env.zona)
         ocupaciones = uow.repo.ocupaciones(r.lavadero_id, desde, hasta, excluir_reserva_id=r.id)
         if hay_cupo(nuevo, r.franjas, ocupaciones, env.config.puestos):
@@ -131,11 +145,14 @@ class _BaseCambio:
         alternativas = tuple(x.astimezone(env.zona) for x in mas_cercanos(pedido, libres))
         raise SinCupo(alternativas, "Franja no disponible")
 
-    @staticmethod
     def _libres(
-        r: Reserva, fecha: date, ocupaciones: list[Ocupacion], env: _Entorno, ahora: datetime
+        self, r: Reserva, fecha: date, ocupaciones: list[Ocupacion], env: _Entorno, ahora: datetime
     ) -> list[datetime]:
         reglas = env.config.reglas
+        if not self._politica.aplica_ventana:  # administrador: cualquier inicio futuro (DEC-019)
+            return inicios_libres_futuros(
+                fecha, r.franjas, _horario(env.config), env.zona, ocupaciones, env.config.puestos, ahora
+            )
         return inicios_libres(
             fecha, r.franjas, _horario(env.config), env.zona, ocupaciones,
             env.config.puestos, ahora, reglas.min_anticipacion_horas, reglas.max_anticipacion_dias,
@@ -150,7 +167,9 @@ def _exigir_con_zona(nuevo: datetime) -> None:
 class ConsultarFranjasParaModificar(_BaseCambio):
     """Inicios libres de una fecha para MOVER una reserva: la propia reserva no ocupa cupo (DEC-059).
 
-    Solo rol cliente y solo reservas propias. Errores: NoAutorizado/SinPerfilEnLavadero/MembresiaDesactivada,
+    Politica cliente: solo rol cliente y solo reservas propias. Politica administrador (SPEC-008): cualquier
+    reserva del lavadero, inicios futuros sin ventana.
+    Errores: NoAutorizado/SinPerfilEnLavadero/MembresiaDesactivada,
     NoEncontrado (reserva inexistente, ajena o de otro lavadero), ReservaNoModificable (no `confirmada`),
     FueraDeLimiteCambio. Usa duracion y franjas guardadas (DEC-065): no exige servicio activo ni tarifa.
     """

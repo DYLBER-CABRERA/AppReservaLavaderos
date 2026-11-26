@@ -55,6 +55,7 @@ from src.modules.identidad_acceso.application.demo import CambiarRolDemo
 from src.modules.identidad_acceso.infrastructure.demo_sql import MembresiaDemoSql
 from src.modules.identidad_acceso.infrastructure.sql import IdentidadUowSql
 from src.modules.reservas.application import (
+    POLITICA_ADMINISTRADOR,
     CambiarEstadoReserva,
     ConfirmarCancelacion,
     ConfirmarModificacion,
@@ -174,6 +175,7 @@ def componer_reservas(
         return ReservasUowSql(sf)
 
     args = (uow, catalogo.lectura, configuracion.lectura, identidad.autorizacion, reloj)
+    admin = POLITICA_ADMINISTRADOR  # SPEC-008 (DEC-074)
     return ReservasApi(
         consultar_franjas_libres=ConsultarFranjasLibres(*args),
         preparar_reserva=PrepararReserva(*args),
@@ -189,6 +191,11 @@ def componer_reservas(
         consultar_agenda=ConsultarAgenda(*args, identidad.lectura),
         obtener_reserva_de_agenda=ObtenerReservaDeAgenda(*args, identidad.lectura),
         cambiar_estado_reserva=CambiarEstadoReserva(*args, identidad.lectura),
+        consultar_franjas_para_modificar_negocio=ConsultarFranjasParaModificar(*args, politica=admin),
+        preparar_modificacion_negocio=PrepararModificacion(*args, politica=admin),
+        confirmar_modificacion_negocio=ConfirmarModificacion(*args, politica=admin),
+        preparar_cancelacion_negocio=PrepararCancelacion(*args, politica=admin),
+        confirmar_cancelacion_negocio=ConfirmarCancelacion(*args, politica=admin),
     )
 
 

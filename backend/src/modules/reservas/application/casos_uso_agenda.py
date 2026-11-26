@@ -25,7 +25,7 @@ from src.modules.reservas.application.dto import (
 )
 from src.modules.reservas.application.puertos import ReservasUoW
 from src.modules.reservas.domain.errores import ReservaNoActiva, SolicitudInvalida, TransicionInvalida
-from src.modules.reservas.domain.estado import EstadoReserva, transicion_permitida
+from src.modules.reservas.domain.estado import EstadoReserva, puede_cambiar, transicion_permitida
 from src.shared.clock import Clock
 from src.shared.contexto import Contexto, Rol
 from src.shared.errores import NoEncontrado
@@ -104,7 +104,8 @@ class ObtenerReservaDeAgenda(_Agenda):
     """Detalle de una reserva del lavadero: cliente, tipo de vehiculo, servicio, horas, duracion, precio,
     observaciones y estado (AC-007-02, DEC-068). Una `finalizada` se muestra sin acciones; una `cancelada` no
     se muestra (ReservaNoActiva, AC-007-08). `puede_iniciar`/`puede_finalizar` solo son verdaderos para el
-    empleado y segun el estado (el administrador solo lee, AC-007-10).
+    empleado y segun el estado (el administrador no cambia estados, AC-007-10); `puede_gestionar` solo para el
+    administrador sobre una `confirmada` (modificar o cancelar, SPEC-008, AC-008-18).
 
     Empleado o administrador. Errores: NoEncontrado (inexistente o de otro lavadero: misma respuesta,
     AC-007-14), ReservaNoActiva, NoAutorizado, SinPerfilEnLavadero, MembresiaDesactivada.
@@ -129,6 +130,7 @@ class ObtenerReservaDeAgenda(_Agenda):
             cliente.get(r.cliente_membresia_id, _NO_DISPONIBLE),
             es_empleado and transicion_permitida(r.estado, EstadoReserva.EN_ATENCION),
             es_empleado and transicion_permitida(r.estado, EstadoReserva.FINALIZADA),
+            ctx.rol is Rol.ADMINISTRADOR and puede_cambiar(r.estado),
         )
 
 
