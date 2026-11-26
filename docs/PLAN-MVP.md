@@ -17,17 +17,17 @@ Prioridad por valor y dependencias (el estudiante puede reordenar). Marcar `[x]`
 - [x] SPEC-001 consulta de servicios y tarifas (interfaz Telegram + QA e2e; rama feat/lote-a, 14/14 AC)
 
 ## Fase 3 — Núcleo de reservas (el centro de la demo)
-- [ ] SPEC-002 disponibilidad
+- [x] SPEC-002 disponibilidad (backend listo en rama feat/lote-c: 13/15 AC con prueba de backend; AC-002-13 y AC-002-15 son de Telegram; falta interfaz Telegram `dp:*` y QA e2e)
 - [x] SPEC-003 creación de reserva (+ prueba de concurrencia del último cupo + idempotencia) — backend + interfaz Telegram + QA e2e listos (rama feat/spec-003, 12/12 AC, 913 pruebas verdes)
 - [x] SPEC-004 modificación y cancelación (backend listo en rama feat/lote-b: 17/19 AC con prueba de backend, AC-004-18 es de Telegram y AC-004-19 queda pendiente de SPEC-005; interfaz Telegram lista en feat/lote-b salvo AC-004-19 (aviso de SPEC-005); QA e2e listo en feat/lote-b: 18/19 AC con prueba e2e de Telegram, AC-004-19 pendiente de SPEC-005; BUG-004-01 cerrado (baja); 82 pruebas e2e)
 
 ## Fase 4 — Operación
 - [x] SPEC-007 agenda y atención (backend listo en rama feat/lote-b: 16/17 AC con prueba de backend, AC-007-17 cubierto por las pruebas de Telegram; interfaz Telegram lista en feat/lote-b; QA e2e listo: 17/17 AC con prueba e2e, 84 pruebas e2e; BUG-007-01 y BUG-007-02 cerrados (baja y media-baja))
-- [ ] SPEC-008 gestión por el negocio
-- [ ] SPEC-005 notificaciones
+- [x] SPEC-008 gestión por el negocio (backend listo en rama feat/lote-c: 18/18 AC con prueba de backend, de ellos AC-008-14, AC-008-16, AC-008-17 y AC-008-18 solo en su parte de backend; falta interfaz Telegram `ag:mod`/`ag:cx`/`ag:cok`, el aviso al cliente y QA e2e)
+- [x] SPEC-005 notificaciones (backend listo en rama feat/lote-c: 17/17 AC con prueba de backend, AC-005-14, AC-005-15 y AC-005-16 solo en su parte de backend; falta en Telegram el adaptador `EnviadorTelegram`, el arranque del job en `post_init`, los textos y las llamadas de los handlers, que cierran AC-004-19 y AC-008-17; QA e2e pendiente)
 
 ## Fase 5 — Consultas y cierre
-- [x] SPEC-006 historial (backend + interfaz Telegram + QA e2e; rama feat/lote-a, 14/14 AC, BUG-006-01 cerrado) · [ ] SPEC-014 reportes
+- [x] SPEC-006 historial (backend + interfaz Telegram + QA e2e; rama feat/lote-a, 14/14 AC, BUG-006-01 cerrado) · [x] SPEC-014 reportes (backend listo en rama feat/lote-c: 17/17 AC con prueba de backend, AC-014-01, AC-014-12, AC-014-16 y AC-014-17 solo en su parte de backend; falta `handlers/reportes.py` `rp:*` y QA e2e)
 - [ ] Manual corto de usuario, plan de pruebas, guion de demo, `docs/evidencia/uso-agentes.md` completo.
 
 ## Demo mínima si el tiempo aprieta

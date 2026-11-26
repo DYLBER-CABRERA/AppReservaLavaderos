@@ -41,3 +41,11 @@ Deuda técnica y mejoras que NO bloquean el MVP. Se revisa al cerrar cada lote.
 - El texto de AG_ERROR_GUARDADO lo redactó telegram-dev, porque AC-007-16 no trae un literal.
 - P04-11: Cancelar dentro de Modificar vuelve directo al detalle, no sube un nivel por paso como el resto de los flujos.
 - Las 2 mutaciones que sobrevivieron de las 45 del QA son equivalentes por defensa en profundidad (ver bugs.md y la matriz).
+## Lote C (SPEC-008, SPEC-005, SPEC-014, SPEC-002, backend)
+- El job de avisos aun no corre en el bot real: falta que la interfaz arranque `ejecutar_periodicamente` en `post_init` con un `EnviadorTelegram` y que `bootstrap/__main__.py` le pase `app.notificaciones` (P05-10).
+- El job reclama filas de todos los lavaderos; las pruebas de SPEC-005 usan un reloj en 2001 para no tocar filas reales de la base de desarrollo. Conviene una base de pruebas separada.
+- "Nunca dos recordatorios pendientes del mismo tipo" se garantiza con `pg_advisory_xact_lock`; un indice unico parcial seria mas robusto (requiere migracion, P05-12).
+- Reportes: el responsable de una cancelacion se clasifica por el rol ACTUAL de su membresia (P14-07); la ocupacion usa horario y puestos vigentes (P14-02).
+- Reportes: el detalle por dia trae todos los dias del periodo con ceros (P14-06); decidir en la interfaz si se omiten.
+- SPEC-008: el administrador no tiene limite de fecha al modificar; la lista de fechas a mostrar la decide la interfaz (P08-06).
+- RNF-002-01, RNF-005-03, RNF-008-01 y RNF-014-01 no tienen prueba de rendimiento propia en este lote.
