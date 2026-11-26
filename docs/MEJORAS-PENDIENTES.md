@@ -49,3 +49,9 @@ Deuda técnica y mejoras que NO bloquean el MVP. Se revisa al cerrar cada lote.
 - Reportes: el detalle por dia trae todos los dias del periodo con ceros (P14-06); decidir en la interfaz si se omiten.
 - SPEC-008: el administrador no tiene limite de fecha al modificar; la lista de fechas a mostrar la decide la interfaz (P08-06).
 - RNF-002-01, RNF-005-03, RNF-008-01 y RNF-014-01 no tienen prueba de rendimiento propia en este lote.
+## Lote C (interfaz Telegram de SPEC-008, SPEC-005, SPEC-014 y SPEC-002)
+- El job de avisos ya corre en el bot real: arranca en `post_init` con `EnviadorTelegram` y se cancela en `post_stop`; `bootstrap/__main__.py` pasa `app.notificaciones` y `app.consultas`. Queda sin prueba contra el API real de Telegram (OBS-35).
+- P08-10: el resumen de cancelacion del administrador hace dos lecturas (preparar + detalle) para mostrar el nombre del cliente.
+- P02-07: las fechas de "Ver disponibilidad" y de "Reservar" se calculan en la interfaz con la configuracion; conviene exponer `fechas_con_atencion` en `ReservasApi`.
+- P08-09: el administrador elige entre los proximos 60 dias con atencion; sin paso de texto para fechas mas lejanas.
+- Las pruebas unitarias de avisos reutilizan los `Fake` de otras pruebas unitarias (`tests.unit.test_telegram_*`): si se renombran, hay que ajustar `test_telegram_avisos.py`.
