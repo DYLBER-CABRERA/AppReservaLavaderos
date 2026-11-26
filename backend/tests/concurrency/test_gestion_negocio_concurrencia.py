@@ -62,7 +62,7 @@ def test_cancelar_del_admin_y_del_cliente_a_la_vez_una_sola_fila_final(esc_facto
 @pytest.mark.concurrency
 @pytest.mark.ac("AC-008-11")
 def test_cancelar_del_admin_y_modificar_del_cliente_a_la_vez_queda_consistente(esc_factory):  # noqa: F811
-    e = esc_factory(5)
+    e = esc_factory(8)  # las 8 se mueven a la misma franja: sin SinCupo ajeno a la carrera que se mide
     admin = e.nuevo_usuario("administrador")
     pares = []
     for i in range(8):

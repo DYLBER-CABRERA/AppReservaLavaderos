@@ -42,7 +42,9 @@ def test_n_modificaciones_y_reservas_por_el_ultimo_cupo_exactamente_una_gana(esc
 @pytest.mark.concurrency
 @pytest.mark.ac("AC-004-11")
 def test_modificar_y_cancelar_a_la_vez_la_misma_reserva_queda_consistente(esc_factory):  # noqa: F811
-    e = esc_factory(5)
+    # 8 puestos: las 8 reservas se mueven a la misma franja; con 5 puestos una modificacion podia recibir SinCupo
+    # (1 de cada ~480 en una sonda) y la prueba fallaba de forma intermitente sin relacion con la carrera que mide.
+    e = esc_factory(8)
     reservas = []
     for i in range(8):
         c = e.nuevo_usuario()

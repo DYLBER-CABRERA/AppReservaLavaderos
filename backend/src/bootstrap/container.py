@@ -39,6 +39,8 @@ from src.modules.configuracion.application import (
     VerConfiguracion,
 )
 from src.modules.configuracion.infrastructure.sql import ConfiguracionUowSql
+from src.modules.consultas.application import ConsultasApi, GenerarReporte, PeriodoRapido
+from src.modules.consultas.infrastructure.sql import ReportesUowSql
 from src.modules.identidad_acceso.application import (
     Autorizacion,
     DesactivarEmpleado,
@@ -104,6 +106,7 @@ class Aplicacion:
     cambiar_rol_demo: CambiarRolDemo | None = None  # solo si DEMO_MODE=true
     atencion: AtencionApi | None = None  # SPEC-007
     notificaciones: NotificacionesApi | None = None  # SPEC-005 (la interfaz lo consume, ver P05-10)
+    consultas: ConsultasApi | None = None  # SPEC-014
     # Specs posteriores: casos de uso por modulo (identidad, catalogo, reservas, ...).
 
 
@@ -239,6 +242,19 @@ def componer_notificaciones(
     )
 
 
+def componer_consultas(
+    sf: sessionmaker[Session], identidad: IdentidadApi, configuracion: ConfiguracionApi, reloj: Clock
+) -> ConsultasApi:
+    def uow() -> ReportesUowSql:
+        return ReportesUowSql(sf)
+
+    autz = identidad.autorizacion
+    return ConsultasApi(
+        generar_reporte=GenerarReporte(uow, configuracion.lectura, autz, reloj),
+        periodo_rapido=PeriodoRapido(configuracion.lectura, autz, reloj),
+    )
+
+
 def componer(config: Config | None = None, reloj: Clock | None = None) -> Aplicacion:
     config = config or cargar_config()
     engine = crear_engine(config)
@@ -264,6 +280,7 @@ def componer(config: Config | None = None, reloj: Clock | None = None) -> Aplica
         reservas=reservas,
         atencion=componer_atencion(reservas),
         notificaciones=componer_notificaciones(sf, identidad, configuracion, reservas, reloj),
+        consultas=componer_consultas(sf, identidad, configuracion, reloj),
         cambiar_rol_demo=cambiar_rol_demo,
         reloj=reloj,
     )
