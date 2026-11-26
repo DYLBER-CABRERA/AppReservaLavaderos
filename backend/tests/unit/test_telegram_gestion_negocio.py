@@ -223,7 +223,7 @@ def test_el_detalle_confirmada_del_administrador_ofrece_modificar_y_cancelar() -
     bot = Bot(f)
     bot.detalle()
     assert "Cliente: Carla Pérez" in bot.texto
-    assert bot.etiquetas == ["Modificar fecha", "Cancelar esta reserva", "Volver a la agenda", "Cancelar"]
+    assert bot.etiquetas == ["📆 Modificar fecha", "🚫 Cancelar esta reserva", "◀️ Volver a la agenda", "❌ Cancelar"]
     assert bot.botones[:2] == [f"ag:mod:{f.rid}", f"ag:cx:{f.rid}"]
     assert len(f"ag:mod:{f.rid}".encode()) == 43 and len(f"ag:cx:{f.rid}".encode()) == 42
     assert len(f"ag:cok:{f.rid}".encode()) == 43 and len(mok(f, 10).encode()) <= 64
@@ -392,7 +392,7 @@ def test_sin_cupo_ofrece_alternativas_del_mismo_dia_y_conserva_la_original() -> 
     bot = Bot(f)
     bot.hasta_resumen()
     assert bot.texto == mensajes.RV_SIN_CUPO_ALTERNATIVAS
-    assert bot.etiquetas == ["11:00", "12:00", "Elegir otra hora", "Cancelar"]
+    assert bot.etiquetas == ["11:00", "12:00", "🔁 Elegir otra hora", "❌ Cancelar"]
     assert f.inicio == datetime(2026, 11, 23, 9, 30, tzinfo=BOG) and not f.historial
     bot.toca("ag:a:1")
     assert "Después: 24/11/2026 12:00" in bot.texto and bot.botones[0] == mok(f, 12)
@@ -480,7 +480,7 @@ def test_fallo_tecnico_al_modificar_ofrece_reintentar_y_la_reserva_queda_intacta
     f.err_una_vez["confirmar_mod"] = ErrorGuardado("bd")
     bot.toca(mok(f, 10, 30))
     assert bot.texto == mensajes.AG_MOD_ERROR_GUARDADO
-    assert bot.botones == [mok(f, 10, 30), teclados.CB_CANCELAR] and bot.etiquetas[0] == "Reintentar"
+    assert bot.botones == [mok(f, 10, 30), teclados.CB_CANCELAR] and bot.etiquetas[0] == "🔁 Reintentar"
     assert f.inicio == datetime(2026, 11, 23, 9, 30, tzinfo=BOG) and not f.historial
     bot.toca(mok(f, 10, 30))  # Reintentar
     assert bot.texto.startswith(mensajes.AG_MOD_HECHA) and f.historial == [(CONF, CONF)]

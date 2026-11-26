@@ -195,7 +195,7 @@ def test_menu_admin_tiene_configuracion_y_los_otros_roles_no():
 def test_menu_configuracion_opciones_y_ver():
     f = Fake()
     b = abrir(f)
-    assert b.botones == ["Ver configuracion", "Editar datos", "Editar horario", "Editar reglas", "Cancelar"]
+    assert b.botones == ["📋 Ver configuracion", "✏️ Editar datos", "🕒 Editar horario", "📏 Editar reglas", "❌ Cancelar"]
     assert b.toca(teclados.CB_CFG_VER) == MENU
     assert "Lavadero Sol" in b.texto and "America/Bogota" in b.texto
     assert "Lunes: 08:00-12:00, 14:00-18:00" in b.texto
@@ -251,7 +251,7 @@ def test_editar_datos_flujo_feliz():
     f = Fake()
     b = abrir(f)
     assert b.toca(teclados.CB_CFG_DATOS) == NOMBRE
-    assert "Lavadero Sol" in b.texto and "Dejar igual" in b.botones and "Cancelar" in b.botones
+    assert "Lavadero Sol" in b.texto and "⏭️ Dejar igual" in b.botones and "❌ Cancelar" in b.botones
     assert b.escribe("  Lavadero Luna ") == ZONA
     assert b.escribe("America/Lima") == CONF_DATOS
     assert "Lavadero Luna" in b.texto and "America/Lima" in b.texto
@@ -294,7 +294,7 @@ def test_error_guardado_datos_permite_reintentar():
     f.err["datos"] = ErrorGuardado("sql: boom")
     assert b.toca(teclados.CB_CFG_GUARDAR) == CONF_DATOS
     assert b.texto == mensajes.CFG_ERROR_GUARDADO and "sql" not in b.texto
-    assert "Guardar" in b.botones
+    assert "✅ Guardar" in b.botones
     del f.err["datos"]
     assert b.toca(teclados.CB_CFG_GUARDAR) == MENU
 
@@ -588,7 +588,7 @@ def test_cancelar_en_un_paso_aborta_y_vuelve_al_menu_de_configuracion(paso: str)
             b.toca(f"{teclados.CB_CFG_REGLA}min_anticipacion")
     assert b.toca(teclados.CB_CANCELAR) == ConversationHandler.END
     assert b.previo == mensajes.CFG_CANCELADO and b.texto == mensajes.CFG_MENU
-    assert "Editar datos" in b.botones and "cfg_flujo" not in b.data
+    assert "✏️ Editar datos" in b.botones and "cfg_flujo" not in b.data
     assert not de(f, "datos") and not de(f, "horario") and not de(f, "reglas")
 
 
@@ -597,7 +597,7 @@ def test_cancelar_en_el_menu_de_configuracion_sube_al_menu_principal() -> None:
     b = abrir(f)
     assert b.toca(teclados.CB_CANCELAR) == ConversationHandler.END
     assert b.texto == mensajes.MENU_PRINCIPAL and b.msg.reply_text.call_count == 1  # sin aviso: no habia flujo
-    assert "Configuracion" in b.botones
+    assert "⚙️ Configuracion" in b.botones
 
 
 def test_cancelar_en_ver_configuracion_sube_al_menu_principal() -> None:

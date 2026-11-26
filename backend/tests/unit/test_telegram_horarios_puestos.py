@@ -118,7 +118,7 @@ def hasta_resumen(bot: Bot, valor: str) -> None:
 @pytest.mark.ac("AC-012-07")
 def test_horarios_y_puestos_solo_en_el_menu_del_administrador() -> None:
     admin = [b for f in teclados.menu_por_rol(Rol.ADMINISTRADOR).inline_keyboard for b in f]
-    boton = next(b for b in admin if b.text == "Horarios y puestos")
+    boton = next(b for b in admin if b.text == "🕒 Horarios y puestos")
     assert boton.callback_data == teclados.CB_HP_MENU and "proximamente" not in boton.text
     for rol in (Rol.CLIENTE, Rol.EMPLEADO):
         assert "horarios" not in [c for c, _ in mensajes.MENU[rol]]
@@ -131,7 +131,7 @@ def test_menu_tiene_puestos_horario_y_duracion() -> None:
     bot = Bot(Fake(puestos=4))
     bot.toca(teclados.CB_HP_MENU)
     assert "Puestos actuales: 4" in bot.texto
-    assert bot.etiquetas == ["Puestos", "Horario de atención", "Duración de servicios", "Cancelar"]
+    assert bot.etiquetas == ["🔢 Puestos", "🕒 Horario de atención", "⏱️ Duración de servicios", "❌ Cancelar"]
     assert bot.botones == [teclados.CB_HP_PUESTOS, teclados.CB_CFG_HORARIO, teclados.CB_SRV_LISTA, "cancelar"]
     bot.verificar_pantallas()
 
@@ -153,7 +153,7 @@ def test_aumentar_puestos_guarda_sin_advertencia() -> None:
     assert "Puestos actuales: 2" in bot.texto and "1 a 50" in bot.texto
     assert bot.escribe(" 5 ") == P_CONF
     assert "Antes: 2" in bot.texto and "Ahora: 5" in bot.texto and "Atención" not in bot.texto
-    assert bot.etiquetas == ["Guardar", "Cancelar"]
+    assert bot.etiquetas == ["✅ Guardar", "❌ Cancelar"]
     assert fake.veces("sobrecupo") == 0 and fake.veces("puestos") == 0  # nada se guarda sin confirmar
     bot.toca(teclados.CB_HP_OK)
     cmd, ctx = fake.llamadas[-1][1], fake.llamadas[-1][2]
@@ -241,7 +241,7 @@ def test_valor_invalido_se_rechaza_y_se_vuelve_a_pedir(valor: str) -> None:
     bot.toca(teclados.CB_HP_MENU)
     bot.toca(teclados.CB_HP_PUESTOS)
     assert bot.escribe(valor) == P_VALOR
-    assert "entero de 1 a 50" in bot.texto and bot.etiquetas == ["Cancelar"]
+    assert "entero de 1 a 50" in bot.texto and bot.etiquetas == ["❌ Cancelar"]
     assert fake.veces("puestos") == 0 and fake.veces("sobrecupo") == 0
     assert bot.escribe("4") == P_CONF  # el flujo sigue vivo con un valor valido
     bot.toca(teclados.CB_HP_OK)
@@ -275,7 +275,7 @@ def test_error_al_guardar_conserva_el_valor_y_permite_reintentar() -> None:
     hasta_resumen(bot, "6")
     fake.err["puestos"] = ErrorGuardado("fallo")
     assert bot.toca(teclados.CB_HP_OK) == P_CONF
-    assert bot.texto == mensajes.HP_ERROR_GUARDADO and bot.etiquetas == ["Guardar", "Cancelar"]
+    assert bot.texto == mensajes.HP_ERROR_GUARDADO and bot.etiquetas == ["✅ Guardar", "❌ Cancelar"]
     assert fake.puestos == 3
     del fake.err["puestos"]
     bot.toca(teclados.CB_HP_OK)  # reintento: no vuelve a pedir el dato
@@ -376,7 +376,7 @@ def test_cancelar_desde_el_menu_sube_al_menu_principal() -> None:
     bot.toca(teclados.CB_HP_MENU)
     bot.toca(teclados.CB_CANCELAR)
     assert bot.texto == mensajes.MENU_PRINCIPAL
-    assert "Horarios y puestos" in bot.etiquetas
+    assert "🕒 Horarios y puestos" in bot.etiquetas
 
 
 @pytest.mark.ac("AC-012-11")

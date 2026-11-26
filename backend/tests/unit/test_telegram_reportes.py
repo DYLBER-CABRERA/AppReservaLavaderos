@@ -143,14 +143,14 @@ def con_datos() -> Fake:
 @pytest.mark.ac("AC-014-12")
 def test_reportes_solo_aparece_en_el_menu_del_administrador_y_abre_los_periodos() -> None:
     adm = {b.text: b.callback_data for f in teclados.menu_por_rol(Rol.ADMINISTRADOR).inline_keyboard for b in f}
-    assert adm["Reportes"] == "rp:menu" and not [t for t in adm if "proximamente" in t.lower()]
+    assert adm["📊 Reportes"] == "rp:menu" and not [t for t in adm if "proximamente" in t.lower()]
     for rol in (Rol.EMPLEADO, Rol.CLIENTE):
         cbs = [b.callback_data for f in teclados.menu_por_rol(rol).inline_keyboard for b in f]
         assert "rp:menu" not in cbs
     bot = Bot(Fake())
     bot.toca("rp:menu")
     assert bot.texto == mensajes.RP_MENU
-    assert bot.etiquetas == ["Hoy", "Últimos 7 días", "Últimos 30 días", "Este mes", "Rango de fechas", "Cancelar"]
+    assert bot.etiquetas == ["📆 Hoy", "📆 Últimos 7 días", "📆 Últimos 30 días", "📅 Este mes", "✏️ Rango de fechas", "❌ Cancelar"]
     bot.verificar_pantallas()
 
 
@@ -285,7 +285,7 @@ def test_actualizar_relee_y_muestra_una_cancelacion_nueva() -> None:
     bot = Bot(f)
     bot.toca("rp:p:hoy")
     assert "Total: 2" in bot.texto and "- Cancelada: 0" in bot.texto
-    actualizar = bot.botones[bot.etiquetas.index("Actualizar")]
+    actualizar = bot.botones[bot.etiquetas.index("🔄 Actualizar")]
     assert actualizar == ver(HOY, HOY, 0)
     f.datos[HOY] = {"confirmada": 0, "en atencion": 1, "cancelada": 1}
     bot.toca(actualizar)
@@ -346,7 +346,7 @@ def test_fallo_tecnico_ofrece_reintentar_sin_datos_parciales(exc: Exception) -> 
     bot = Bot(f)
     bot.toca("rp:p:7d")
     assert bot.texto == mensajes.RP_ERROR and len(bot.textos) == 1
-    assert bot.etiquetas == ["Reintentar", "Cancelar"] and bot.botones[0] == ver(HOY - timedelta(days=6), HOY)
+    assert bot.etiquetas == ["🔁 Reintentar", "❌ Cancelar"] and bot.botones[0] == ver(HOY - timedelta(days=6), HOY)
     bot.toca(bot.botones[0])
     assert "Total: 7" in bot.texto
 

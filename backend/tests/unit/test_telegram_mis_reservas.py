@@ -138,7 +138,7 @@ class Bot(BotBase):
 
 # ---------------------------------------------------------------- menu
 def test_boton_del_menu_abre_mis_reservas_sin_proximamente() -> None:
-    boton = next(b for f in teclados.menu_por_rol(Rol.CLIENTE).inline_keyboard for b in f if b.text == "Mis reservas")
+    boton = next(b for f in teclados.menu_por_rol(Rol.CLIENTE).inline_keyboard for b in f if b.text == "📋 Mis reservas")
     assert boton.callback_data == teclados.CB_MR_MENU
     assert not any("proximamente" in b.text for f in teclados.menu_por_rol(Rol.CLIENTE).inline_keyboard for b in f)
 
@@ -147,7 +147,7 @@ def test_menu_tiene_proximas_e_historial() -> None:
     bot = Bot(Fake())
     bot.toca(teclados.CB_MR_MENU)
     assert bot.texto == mensajes.MR_MENU
-    assert bot.etiquetas == ["Próximas", "Historial", "Cancelar"]
+    assert bot.etiquetas == ["📅 Próximas", "📋 Historial", "❌ Cancelar"]
     assert bot.botones == ["mr:prox:0", "mr:hist:a:0", "cancelar"]
 
 
@@ -200,7 +200,7 @@ def test_sin_reservas_informa_y_ofrece_volver() -> None:
     bot = Bot(Fake())
     bot.lista("mr:hist:a:0")
     assert bot.texto == "Aún no tienes reservas."
-    assert bot.etiquetas == ["Volver"]
+    assert bot.etiquetas == ["◀️ Volver"]
     bot.toca(teclados.CB_CANCELAR)
     assert bot.texto == mensajes.MR_MENU
 
@@ -233,11 +233,11 @@ def test_filtro_solo_realizadas_y_ver_todas() -> None:
     ]
     bot = Bot(fake)
     bot.lista("mr:hist:a:0")
-    assert "Solo realizadas" in bot.etiquetas
+    assert "✅ Solo realizadas" in bot.etiquetas
     bot.toca("mr:hist:r:0")
     assert fake.llamadas[-1][2] == VistaReservas.REALIZADAS
     assert "Hecho" in bot.texto and "Lavado 00" not in bot.texto
-    assert "Ver todas" in bot.etiquetas and "Solo realizadas" not in bot.etiquetas
+    assert "📋 Ver todas" in bot.etiquetas and "✅ Solo realizadas" not in bot.etiquetas
     bot.toca("mr:hist:a:0")
     assert "Lavado 00" in bot.texto
 
@@ -249,7 +249,7 @@ def test_sin_realizadas_informa_y_ofrece_ver_todas() -> None:
     bot = Bot(fake)
     bot.lista("mr:hist:r:0")
     assert bot.texto == "Aún no tienes servicios realizados."
-    assert bot.etiquetas == ["Ver todas", "Cancelar"]
+    assert bot.etiquetas == ["📋 Ver todas", "❌ Cancelar"]
 
 
 # ---------------------------------------------------------------- proximas
@@ -268,14 +268,14 @@ def test_proximas_lista_solo_activas_futuras_en_orden_ascendente() -> None:
     assert bot.texto.splitlines()[0] == "Próximas reservas"
     assert bot.texto.index("Primera") < bot.texto.index("Tercera")
     assert "Cancelada" not in bot.texto and "Pasada" not in bot.texto
-    assert "Solo realizadas" not in bot.etiquetas
+    assert "✅ Solo realizadas" not in bot.etiquetas
 
 
 @pytest.mark.ac("AC-006-06")
 def test_sin_proximas_informa() -> None:
     bot = Bot(Fake())
     bot.lista("mr:prox:0")
-    assert bot.texto == "No tienes reservas próximas." and bot.etiquetas == ["Volver"]
+    assert bot.texto == "No tienes reservas próximas." and bot.etiquetas == ["◀️ Volver"]
 
 
 # ---------------------------------------------------------------- detalle
@@ -292,7 +292,7 @@ def test_detalle_muestra_los_datos_sin_historial_ni_uuid() -> None:
     )
     assert "historial" not in bot.texto.lower()
     # SPEC-004 (DEC-062): una reserva confirmada ofrece Modificar y Cancelar esta reserva antes de Volver
-    assert bot.etiquetas == ["Modificar fecha", "Cancelar esta reserva", "Volver a la lista", "Cancelar"]
+    assert bot.etiquetas == ["📆 Modificar fecha", "🚫 Cancelar esta reserva", "◀️ Volver a la lista", "❌ Cancelar"]
     bot.verificar_pantallas()
 
 
@@ -409,7 +409,7 @@ def test_error_del_backend_ofrece_reintentar_con_el_mismo_callback() -> None:
     bot.toca(teclados.CB_MR_MENU)
     bot.toca("mr:hist:a:0")
     assert bot.texto == mensajes.SERVICIO_NO_DISPONIBLE and "secreto" not in bot.texto
-    assert bot.etiquetas == ["Reintentar", "Cancelar"] and bot.botones[0] == "mr:hist:a:0"
+    assert bot.etiquetas == ["🔁 Reintentar", "❌ Cancelar"] and bot.botones[0] == "mr:hist:a:0"
     del fake.err["listar"]
     bot.toca(bot.botones[0])
     assert "Lavado 00" in bot.texto
@@ -445,7 +445,7 @@ def test_cancelar_sube_un_nivel_detalle_lista_menu_y_menu_del_cliente() -> None:
     bot.toca(teclados.CB_CANCELAR)  # lista -> menu Mis reservas
     assert bot.texto == mensajes.MR_MENU
     bot.toca(teclados.CB_CANCELAR)  # menu -> menu del cliente
-    assert bot.texto == mensajes.MENU_PRINCIPAL and "Mis reservas" in bot.etiquetas
+    assert bot.texto == mensajes.MENU_PRINCIPAL and "📋 Mis reservas" in bot.etiquetas
 
 
 @pytest.mark.ac("AC-006-14")

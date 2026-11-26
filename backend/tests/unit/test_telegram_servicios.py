@@ -176,7 +176,7 @@ def crear_hasta_descripcion(bot: Bot, nombre: str = "Lavado", dur: str = "45") -
 def test_menu_admin_lleva_a_servicios() -> None:
     boton = next(
         b for f in teclados.menu_por_rol(Rol.ADMINISTRADOR).inline_keyboard for b in f
-        if b.text == "Servicios y tarifas"
+        if b.text == "💲 Servicios y tarifas"
     )
     assert boton.callback_data == teclados.CB_CAT_MENU  # SPEC-011: menu intermedio
     bot = Bot(Fake())

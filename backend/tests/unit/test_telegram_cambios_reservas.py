@@ -202,7 +202,7 @@ def test_detalle_confirmada_ofrece_modificar_y_cancelar() -> None:
     bot = Bot(f)
     bot.detalle()
     assert bot.botones == [f"mr:mod:{f.rid}", f"mr:cx:{f.rid}", "mr:prox:0", "cancelar"]
-    assert bot.etiquetas[:2] == ["Modificar fecha", "Cancelar esta reserva"]
+    assert bot.etiquetas[:2] == ["📆 Modificar fecha", "🚫 Cancelar esta reserva"]
     bot.verificar_pantallas()
 
 
@@ -385,7 +385,7 @@ def test_error_tecnico_al_confirmar_modificacion_ofrece_reintentar_y_la_reserva_
     f.err_una_vez["confirmar_mod"] = ErrorGuardado("bd")
     bot.toca(f"mr:mok:{f.rid}:202611241100")
     assert bot.texto == mensajes.MR_MOD_ERROR_GUARDADO and f.inicio == local(10)
-    assert bot.botones == [f"mr:mok:{f.rid}:202611241100", "cancelar"] and "Reintentar" in bot.etiquetas
+    assert bot.botones == [f"mr:mok:{f.rid}:202611241100", "cancelar"] and "🔁 Reintentar" in bot.etiquetas
     bot.toca(f"mr:mok:{f.rid}:202611241100")  # Reintentar
     assert bot.texto.startswith("Reserva modificada.") and f.inicio == local(11)
 
@@ -450,7 +450,7 @@ def test_cancelar_reserva_pide_confirmacion_y_solo_cancela_al_confirmar() -> Non
     bot.toca(f"mr:cx:{f.rid}")
     assert "Vas a cancelar esta reserva" in bot.texto and "Lavado completo" in bot.texto
     assert "24/11/2026 10:00" in bot.texto and "$15.000" in bot.texto
-    assert bot.botones == [f"mr:cok:{f.rid}", "cancelar"] and "Sí, cancelar reserva" in bot.etiquetas
+    assert bot.botones == [f"mr:cok:{f.rid}", "cancelar"] and "✅ Sí, cancelar reserva" in bot.etiquetas
     assert f.estado == EstadoReserva.CONFIRMADA.value and f.veces("confirmar_cx") == 0
     bot.toca(f"mr:cok:{f.rid}")
     assert f.estado == EstadoReserva.CANCELADA.value

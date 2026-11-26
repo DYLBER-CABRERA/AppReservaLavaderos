@@ -155,7 +155,7 @@ def fechas(s: ServicioDto | UUID, pagina: int = 0) -> str:
 @pytest.mark.ac("AC-002-15")
 def test_el_menu_del_cliente_ofrece_ver_disponibilidad_y_el_del_personal_no() -> None:
     cli = {b.text: b.callback_data for f in teclados.menu_por_rol(Rol.CLIENTE).inline_keyboard for b in f}
-    assert cli["Ver disponibilidad"] == "dp:menu"
+    assert cli["🔎 Ver disponibilidad"] == "dp:menu"
     for rol in (Rol.EMPLEADO, Rol.ADMINISTRADOR):
         assert "dp:menu" not in [b.callback_data for f in teclados.menu_por_rol(rol).inline_keyboard for b in f]
 
@@ -180,7 +180,7 @@ def test_servicio_fecha_y_horas_libres_en_lineas_de_seis() -> None:
     assert f.llamadas[-1] == ("consultar", s.id, LUNES)
     assert "Lavado 00, lun 23/11/2026" in bot.texto and "08:00  10:00  10:30  11:00" in bot.texto
     assert mensajes.DP_AVISO in bot.texto
-    assert bot.etiquetas == ["Actualizar", "Otra fecha", "Reservar este servicio", "Cancelar"]
+    assert bot.etiquetas == ["🔄 Actualizar", "🔁 Otra fecha", "🚗 Reservar este servicio", "❌ Cancelar"]
     assert bot.botones == [dia(s, LUNES), fechas(s), teclados.CB_RV_MENU, teclados.CB_CANCELAR]
     assert len(dia(s, LUNES).encode()) == 52 and len(fechas(s, 999999).encode()) <= 64
     bot.verificar_pantallas()
@@ -245,7 +245,7 @@ def test_sin_ningun_dia_con_cupo_informa_los_n_dias_sin_botones_de_fecha() -> No
     martes = date(2026, 11, 24)
     bot.toca(dia(s, martes))
     assert "No hay disponibilidad en los próximos 30 días." in bot.texto
-    assert bot.etiquetas == ["Actualizar", "Cancelar"] and bot.botones[0] == dia(s, martes)
+    assert bot.etiquetas == ["🔄 Actualizar", "❌ Cancelar"] and bot.botones[0] == dia(s, martes)
 
 
 # ---------------------------------------------------------------- servicio no disponible (AC-002-09)
@@ -319,7 +319,7 @@ def test_actualizar_relee_la_base_y_un_cupo_ocupado_ya_no_se_ofrece() -> None:
     bot.toca(dia(s, LUNES))
     assert "10:00" in bot.texto
     f.libres[LUNES] = [time(8, 0), time(11, 0)]  # otro cliente reservo 10:00
-    bot.toca(bot.botones[bot.etiquetas.index("Actualizar")])
+    bot.toca(bot.botones[bot.etiquetas.index("🔄 Actualizar")])
     assert "08:00  11:00" in bot.texto and "10:00" not in bot.texto
     assert f.veces("consultar") == 2
 
@@ -336,7 +336,7 @@ def test_error_del_backend_da_mensaje_claro_con_reintentar(exc: Exception, donde
     bot = Bot(f)
     bot.toca(dia(s, fecha))
     assert bot.textos == [mensajes.DP_ERROR] and "Traceback" not in bot.texto
-    assert bot.etiquetas == ["Reintentar", "Cancelar"] and bot.botones[0] == dia(s, fecha)
+    assert bot.etiquetas == ["🔁 Reintentar", "❌ Cancelar"] and bot.botones[0] == dia(s, fecha)
     bot.toca(bot.botones[0])
     assert bot.texto != mensajes.DP_ERROR
 
@@ -385,4 +385,4 @@ def test_sin_servicios_activos_lo_informa() -> None:
     f = Fake(n_servicios=0)
     bot = Bot(f)
     bot.toca("dp:menu")
-    assert bot.texto == mensajes.DP_SIN_SERVICIOS and bot.etiquetas == ["Volver"]
+    assert bot.texto == mensajes.DP_SIN_SERVICIOS and bot.etiquetas == ["◀️ Volver"]

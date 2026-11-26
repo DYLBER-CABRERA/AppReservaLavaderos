@@ -238,7 +238,7 @@ def hasta_precio(bot: Bot, fake: Fake, s=None, t=None) -> int:
 def test_menu_admin_abre_menu_intermedio_con_tres_opciones() -> None:
     boton = next(
         b for f in teclados.menu_por_rol(Rol.ADMINISTRADOR).inline_keyboard for b in f
-        if b.text == "Servicios y tarifas"
+        if b.text == "💲 Servicios y tarifas"
     )
     assert boton.callback_data == teclados.CB_CAT_MENU
     bot = Bot(Fake())

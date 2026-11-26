@@ -165,11 +165,11 @@ class Bot(BotBase):
 def test_el_menu_abre_la_agenda_real_y_reportes_abre_su_pantalla(rol: Rol) -> None:
     kb = teclados.menu_por_rol(rol).inline_keyboard
     botones = {b.text: b.callback_data for f in kb for b in f}
-    assert botones["Agenda del dia"] == "ag:hoy"
+    assert botones["📅 Agenda del dia"] == "ag:hoy"
     if rol is Rol.EMPLEADO:
-        assert botones["Atender reservas"] == "ag:hoy"
+        assert botones["🧽 Atender reservas"] == "ag:hoy"
     else:
-        assert botones["Reportes"] == teclados.CB_RP_MENU  # SPEC-014 ya construido
+        assert botones["📊 Reportes"] == teclados.CB_RP_MENU  # SPEC-014 ya construido
     assert not [t for t in botones if "Agenda" in t and "proximamente" in t.lower()]
 
 
@@ -189,7 +189,7 @@ def test_agenda_de_hoy_lista_pagina_de_a_8_con_navegacion() -> None:
     assert len(ver) == 8
     assert "ag:d:2026-11-23:1" in bot.botones  # Siguiente
     assert {"ag:d:2026-11-22:0", "ag:d:2026-11-24:0", "ag:otra"} <= set(bot.botones)
-    assert [e for e in bot.etiquetas if e in ("◀ Ayer", "Mañana ▶", "Otra fecha", "Actualizar")]
+    assert [e for e in bot.etiquetas if e in ("◀️ Ayer", "Mañana ▶️", "🔁 Otra fecha", "🔄 Actualizar")]
     bot.verificar_pantallas()
     bot.toca("ag:d:2026-11-23:1")
     assert "Página 2 de 2." in bot.texto and len([c for c in bot.botones if c.startswith("ag:ver:")]) == 2
@@ -292,7 +292,7 @@ def test_error_al_consultar_la_agenda_ofrece_reintentar_sin_trazas() -> None:
     bot = Bot(f)
     bot.toca("ag:hoy")
     assert bot.texto == mensajes.SERVICIO_NO_DISPONIBLE and "psycopg2" not in bot.texto
-    assert "ag:hoy" in bot.botones and "Reintentar" in bot.etiquetas
+    assert "ag:hoy" in bot.botones and "🔁 Reintentar" in bot.etiquetas
     del f.err["agenda"]
     bot.toca("ag:hoy")
     assert "Agenda del" in bot.texto
@@ -467,7 +467,7 @@ def test_error_tecnico_al_cambiar_el_estado_ofrece_reintentar_y_no_cambia() -> N
     f.err["cambiar"] = ErrorGuardado("bd")
     bot.toca(f"ag:ini:{rid}")
     assert bot.texto == mensajes.AG_ERROR_GUARDADO and f.filas[0].estado == CONF
-    assert "Reintentar" in bot.etiquetas and f"ag:ini:{rid}" in bot.botones and "Guardar" not in bot.texto
+    assert "🔁 Reintentar" in bot.etiquetas and f"ag:ini:{rid}" in bot.botones and "Guardar" not in bot.texto
     f.err["cambiar"] = RuntimeError("traza")
     bot.toca(f"ag:ini:{rid}")
     assert bot.texto == mensajes.SERVICIO_NO_DISPONIBLE and f"ag:ini:{rid}" in bot.botones
@@ -545,7 +545,7 @@ def test_error_de_guardado_ofrece_reintentar_idempotente_con_callback_corto(cb: 
     f.err["cambiar"] = ErrorGuardado("bd")
     bot.toca(f"ag:{cb}:{rid}")
     assert bot.texto == mensajes.AG_ERROR_GUARDADO and f.filas[0].estado == inicial
-    assert "Reintentar" in bot.etiquetas and f"ag:{cb}:{rid}" in bot.botones
+    assert "🔁 Reintentar" in bot.etiquetas and f"ag:{cb}:{rid}" in bot.botones
     assert all(len(b.encode()) <= 64 for b in bot.botones)
     del f.err["cambiar"]
     bot.toca(f"ag:{cb}:{rid}")  # Reintentar
@@ -565,7 +565,7 @@ def test_reintentar_comprueba_el_rol_en_el_caso_de_uso() -> None:
     f.err.clear()
     f.rol = Rol.CLIENTE  # el rol cambio entre el fallo y el reintento
     bot.toca(f"ag:ini:{rid}")
-    assert f.filas[0].estado == CONF and "Reintentar" not in bot.etiquetas
+    assert f.filas[0].estado == CONF and "🔁 Reintentar" not in bot.etiquetas
 
 
 @pytest.mark.ac("AC-007-09")

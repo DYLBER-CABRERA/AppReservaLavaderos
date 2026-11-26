@@ -130,7 +130,7 @@ class Bot(BotBase):
 # ---------------------------------------------------------------- menu
 def test_menu_del_cliente_abre_la_consulta_sin_proximamente() -> None:
     boton = next(b for f in teclados.menu_por_rol(Rol.CLIENTE).inline_keyboard for b in f if "tarifas" in b.text)
-    assert boton.text == "Ver servicios y tarifas" and boton.callback_data == teclados.CB_TF_MENU
+    assert boton.text == "💲 Ver servicios y tarifas" and boton.callback_data == teclados.CB_TF_MENU
 
 
 # ---------------------------------------------------------------- lista
@@ -142,7 +142,7 @@ def test_lista_servicios_con_nombre_y_descripcion_en_el_orden_del_backend() -> N
     bot.abrir()
     lineas = bot.texto.splitlines()
     assert lineas[1:] == ["1. Servicio 00: Descripcion 0", "2. Servicio 01", "3. Servicio 02: Descripcion 2"]
-    assert bot.etiquetas == ["Servicio 00", "Servicio 01", "Servicio 02", "Cancelar"]
+    assert bot.etiquetas == ["Servicio 00", "Servicio 01", "Servicio 02", "❌ Cancelar"]
     assert fake.veces("exigir") == 1 and fake.llamadas[0][1] == (Rol.CLIENTE,)
     assert ("servicios_activos", LAV) in fake.llamadas  # solo el lavadero del cliente
     bot.verificar_pantallas()
@@ -153,7 +153,7 @@ def test_sin_servicios_informa_y_ofrece_volver() -> None:
     bot = Bot(Fake(servicios=0))
     bot.abrir()
     assert bot.texto == "No hay servicios disponibles en este momento."
-    assert bot.etiquetas == ["Volver"]
+    assert bot.etiquetas == ["◀️ Volver"]
     bot.toca(teclados.CB_CANCELAR)
     assert bot.texto == mensajes.MENU_PRINCIPAL
 
@@ -185,9 +185,9 @@ def test_servicios_y_tipos_inactivos_no_se_ofrecen() -> None:
     fake.tipos[1] = TipoVehiculoDto(fake.tipos[1].id, LAV, "Tipo viejo", False)
     bot = Bot(fake)
     bot.abrir()
-    assert "Inactivo" not in bot.texto and bot.etiquetas == ["Servicio 00", "Cancelar"]
+    assert "Inactivo" not in bot.texto and bot.etiquetas == ["Servicio 00", "❌ Cancelar"]
     bot.servicio(0)
-    assert bot.etiquetas == ["Tipo 0", "Ver otros servicios", "Cancelar"]
+    assert bot.etiquetas == ["Tipo 0", "🔁 Ver otros servicios", "❌ Cancelar"]
 
 
 # ---------------------------------------------------------------- servicio y tipo
@@ -204,7 +204,7 @@ def test_detalle_del_servicio_muestra_el_precio_de_cada_tipo_con_tarifa() -> Non
     bot.servicio(0)
     assert "Auto: $20.000" in bot.texto.splitlines() and "Camión: $35.000" in bot.texto.splitlines()
     assert "sin precio" not in bot.texto
-    assert bot.etiquetas == ["Auto", "Camión", "Ver otros servicios", "Cancelar"]  # siguen los botones
+    assert bot.etiquetas == ["Auto", "Camión", "🔁 Ver otros servicios", "❌ Cancelar"]  # siguen los botones
     assert all(ll[1] == LAV for ll in fake.llamadas if ll[0] == "tarifa")  # solo el lavadero del cliente
     bot.verificar_pantallas()
 
@@ -272,7 +272,7 @@ def test_duracion_y_precio_del_par(minutos: int, texto: str) -> None:
     assert f"Duración: {texto}" in bot.texto and "sin descripción" in bot.texto
     bot.tipo(0)
     assert bot.texto == f"Lavado completo para Auto: {texto}, $15.000"
-    assert bot.etiquetas == ["Elegir otro tipo", "Ver otros servicios", "Cancelar"]
+    assert bot.etiquetas == ["🔁 Elegir otro tipo", "🔁 Ver otros servicios", "❌ Cancelar"]
     bot.verificar_pantallas()
 
 
@@ -294,7 +294,7 @@ def test_sin_tipos_activos_informa() -> None:
     bot.abrir()
     bot.servicio(0)
     assert bot.texto == "No hay tipos de vehículo disponibles en este momento."
-    assert "Ver otros servicios" in bot.etiquetas
+    assert "🔁 Ver otros servicios" in bot.etiquetas
 
 
 @pytest.mark.ac("AC-001-08")
@@ -306,7 +306,7 @@ def test_servicio_desactivado_mientras_navegaba_avisa_y_vuelve_a_la_lista() -> N
     fake.servicios[0] = ServicioDto(s.id, LAV, s.nombre, s.descripcion, 45, False)
     bot.servicio(0)
     assert bot.textos[0] == mensajes.TF_SERVICIO_NO_DISPONIBLE
-    assert "Servicio 00" not in bot.texto and bot.etiquetas == ["Servicio 01", "Cancelar"]
+    assert "Servicio 00" not in bot.texto and bot.etiquetas == ["Servicio 01", "❌ Cancelar"]
 
 
 @pytest.mark.ac("AC-001-08")
@@ -409,7 +409,7 @@ def test_error_del_backend_en_la_lista_ofrece_reintentar() -> None:
     bot = Bot(fake)
     bot.abrir()
     assert bot.texto == mensajes.SERVICIO_NO_DISPONIBLE and "secreto" not in bot.texto
-    assert bot.etiquetas == ["Reintentar", "Cancelar"] and bot.botones[0] == teclados.CB_TF_MENU
+    assert bot.etiquetas == ["🔁 Reintentar", "❌ Cancelar"] and bot.botones[0] == teclados.CB_TF_MENU
     del fake.err["servicios_activos"]
     bot.toca(bot.botones[0])
     assert "Servicio 00" in bot.texto
@@ -429,7 +429,7 @@ def test_error_del_backend_en_servicio_y_en_precio_repite_la_misma_consulta() ->
     assert "Servicio: Servicio 00" in bot.texto
     fake.err["par"] = RuntimeError("caido")
     bot.tipo(0)
-    assert bot.texto == mensajes.SERVICIO_NO_DISPONIBLE and bot.etiquetas == ["Reintentar", "Cancelar"]
+    assert bot.texto == mensajes.SERVICIO_NO_DISPONIBLE and bot.etiquetas == ["🔁 Reintentar", "❌ Cancelar"]
     del fake.err["par"]
     bot.toca(bot.botones[0])  # el servicio sigue en memoria: la misma consulta responde
     assert "$15.000" in bot.texto
@@ -481,7 +481,7 @@ def test_cancelar_sube_un_nivel_hasta_el_menu_del_cliente() -> None:
     bot.toca(teclados.CB_CANCELAR)  # tipos -> lista de servicios
     assert "Servicios del lavadero" in bot.texto
     bot.toca(teclados.CB_CANCELAR)  # lista -> menu del cliente
-    assert bot.texto == mensajes.MENU_PRINCIPAL and "Ver servicios y tarifas" in bot.etiquetas
+    assert bot.texto == mensajes.MENU_PRINCIPAL and "💲 Ver servicios y tarifas" in bot.etiquetas
 
 
 @pytest.mark.ac("AC-001-14")

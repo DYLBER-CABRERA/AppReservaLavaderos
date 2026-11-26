@@ -157,7 +157,7 @@ def vincular_hasta_confirmar(bot: Bot, id_: str = "777", nombre: str | None = No
 # ---------------------------------------------------------------- menu y listado
 def test_menu_admin_lleva_a_empleados() -> None:
     boton = next(
-        b for f in teclados.menu_por_rol(Rol.ADMINISTRADOR).inline_keyboard for b in f if b.text == "Empleados"
+        b for f in teclados.menu_por_rol(Rol.ADMINISTRADOR).inline_keyboard for b in f if b.text == "👥 Empleados"
     )
     assert boton.callback_data == teclados.CB_EMP_MENU
     fake = Fake()
@@ -542,7 +542,7 @@ def test_cancelar_en_la_lista_sube_al_menu_de_empleados_y_luego_al_principal() -
     bot.enviar(teclados.CB_CANCELAR)
     assert bot.texto == mensajes.EMP_MENU and bot.msg.reply_text.call_count == 1
     bot.enviar(teclados.CB_CANCELAR)
-    assert bot.texto == mensajes.MENU_PRINCIPAL and "Empleados" in [
+    assert bot.texto == mensajes.MENU_PRINCIPAL and "👥 Empleados" in [
         b.text for f in bot.msg.reply_text.call_args.kwargs["reply_markup"].inline_keyboard for b in f
     ]
 

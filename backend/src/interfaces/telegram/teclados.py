@@ -5,6 +5,7 @@ from datetime import date, datetime, timedelta
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 
+from src.interfaces.telegram import emojis as E
 from src.interfaces.telegram.mensajes import DIAS_SEMANA, MENU, REGLAS
 from src.shared.contexto import Rol
 
@@ -119,6 +120,16 @@ CB_DP_FECHAS = "dp:f:"  # + servicio_id + ":" + pagina de fechas (como maximo 5 
 CB_DP_DIA = "dp:d:"  # + servicio_id + ":" + AAAA-MM-DD (52 bytes)
 CB_RP_VER = "rp:r:"  # + AAAAMMDD:AAAAMMDD:<pagina> (como maximo 5 + 17 + 1 + 6 = 29 bytes, DEC-092)
 
+# Textos de los botones comunes, con su emoji (los callback_data no cambian)
+CANCELAR = E.con(E.CANCELAR, "Cancelar")
+ANTERIOR = E.con(E.ANTERIOR, "Anterior")
+SIGUIENTE = f"Siguiente {E.SIGUIENTE}"
+VOLVER = E.con(E.VOLVER, "Volver")
+REINTENTAR = E.con(E.REINTENTAR, "Reintentar")
+ACTUALIZAR = E.con(E.ACTUALIZAR, "Actualizar")
+OTRA_FECHA = E.con(E.OTRO, "Otra fecha")
+VOLVER_LISTA = E.con(E.VOLVER, "Volver a la lista")
+
 
 _ENTRADAS = {  # clave del menu -> callback de la funcionalidad ya construida
     "reservar": CB_RV_MENU,
@@ -135,18 +146,34 @@ _ENTRADAS = {  # clave del menu -> callback de la funcionalidad ya construida
 }
 
 
+MENU_CORTO = 20  # caracteres del texto (sin emoji) para compartir fila en el menu principal
+
+
+def _boton_menu(clave: str, texto: str) -> InlineKeyboardButton:
+    etiqueta = E.con(E.MENU_PRINCIPAL[clave], texto) if clave in E.MENU_PRINCIPAL else texto
+    if clave in _ENTRADAS:
+        return InlineKeyboardButton(etiqueta, callback_data=_ENTRADAS[clave])
+    return InlineKeyboardButton(f"{etiqueta} (proximamente)", callback_data=f"{CB_PROX}{clave}")
+
+
 def menu_por_rol(rol: Rol) -> InlineKeyboardMarkup:
-    filas = [
-        [InlineKeyboardButton(texto, callback_data=_ENTRADAS[clave])]
-        if clave in _ENTRADAS
-        else [InlineKeyboardButton(f"{texto} (proximamente)", callback_data=f"{CB_PROX}{clave}")]
-        for clave, texto in MENU[rol]
-    ]
+    """Mismo orden de siempre; dos botones seguidos de texto corto comparten fila (solo presentacion)."""
+    opciones = MENU[rol]
+    filas: list[list[InlineKeyboardButton]] = []
+    i = 0
+    while i < len(opciones):
+        clave, texto = opciones[i]
+        if i + 1 < len(opciones) and len(texto) <= MENU_CORTO and len(opciones[i + 1][1]) <= MENU_CORTO:
+            filas.append([_boton_menu(clave, texto), _boton_menu(*opciones[i + 1])])
+            i += 2
+        else:
+            filas.append([_boton_menu(clave, texto)])
+            i += 1
     return InlineKeyboardMarkup(filas)
 
 
 def cancelar() -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup([[InlineKeyboardButton("Cancelar", callback_data=CB_CANCELAR)]])
+    return InlineKeyboardMarkup([[InlineKeyboardButton(CANCELAR, callback_data=CB_CANCELAR)]])
 
 
 def _b(texto: str, cb: str) -> InlineKeyboardButton:
@@ -154,20 +181,24 @@ def _b(texto: str, cb: str) -> InlineKeyboardButton:
 
 
 def _con_cancelar(*filas: list[InlineKeyboardButton]) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup([*filas, [_b("Cancelar", CB_CANCELAR)]])
+    return InlineKeyboardMarkup([*filas, [_b(CANCELAR, CB_CANCELAR)]])
 
 
 def menu_configuracion() -> InlineKeyboardMarkup:
     return _con_cancelar(
-        [_b("Ver configuracion", CB_CFG_VER)],
-        [_b("Editar datos", CB_CFG_DATOS)],
-        [_b("Editar horario", CB_CFG_HORARIO)],
-        [_b("Editar reglas", CB_CFG_REGLAS)],
+        [
+            _b(E.con(E.VER, "Ver configuracion"), CB_CFG_VER),
+            _b(E.con(E.EDITAR, "Editar datos"), CB_CFG_DATOS),
+        ],
+        [
+            _b(E.con(E.HORARIOS, "Editar horario"), CB_CFG_HORARIO),
+            _b(E.con(E.REGLAS, "Editar reglas"), CB_CFG_REGLAS),
+        ],
     )
 
 
 def dejar_igual() -> InlineKeyboardMarkup:
-    return _con_cancelar([_b("Dejar igual", CB_CFG_IGUAL)])
+    return _con_cancelar([_b(E.con(E.OMITIR, "Dejar igual"), CB_CFG_IGUAL)])
 
 
 def elegir_dia() -> InlineKeyboardMarkup:
@@ -175,7 +206,7 @@ def elegir_dia() -> InlineKeyboardMarkup:
 
 
 def dia_cerrado() -> InlineKeyboardMarkup:
-    return _con_cancelar([_b("Dia cerrado", CB_CFG_CERRADO)])
+    return _con_cancelar([_b(E.con(E.CERRADO, "Dia cerrado"), CB_CFG_CERRADO)])
 
 
 def elegir_regla() -> InlineKeyboardMarkup:
@@ -183,13 +214,15 @@ def elegir_regla() -> InlineKeyboardMarkup:
 
 
 def guardar_o_cancelar() -> InlineKeyboardMarkup:
-    return _con_cancelar([_b("Guardar", CB_CFG_GUARDAR)])
+    return _con_cancelar([_b(E.con(E.CONFIRMAR, "Guardar"), CB_CFG_GUARDAR)])
 
 
 def menu_empleados() -> InlineKeyboardMarkup:
     return _con_cancelar(
-        [_b("Ver empleados", CB_EMP_LISTA)],
-        [_b("Vincular empleado", CB_EMP_VINCULAR)],
+        [
+            _b(E.con(E.VER, "Ver empleados"), CB_EMP_LISTA),
+            _b(E.con(E.CREAR, "Vincular empleado"), CB_EMP_VINCULAR),
+        ],
     )
 
 
@@ -197,34 +230,36 @@ def lista_empleados(
     activos: list[tuple[str, str]], pagina: int, hay_anterior: bool, hay_siguiente: bool
 ) -> InlineKeyboardMarkup:
     """`activos`: (usuario_id, nombre) de los empleados activos de la pagina; un boton cada uno."""
-    filas = [[_b(f"Desactivar: {nombre[:30]}", f"{CB_EMP_DESACT}{uid}")] for uid, nombre in activos]
+    filas = [
+        [_b(E.con(E.DESACTIVAR, f"Desactivar: {nombre[:30]}"), f"{CB_EMP_DESACT}{uid}")]
+        for uid, nombre in activos
+    ]
     nav = []
     if hay_anterior:
-        nav.append(_b("◀ Anterior", f"{CB_EMP_PAG}{pagina - 1}"))
+        nav.append(_b(ANTERIOR, f"{CB_EMP_PAG}{pagina - 1}"))
     if hay_siguiente:
-        nav.append(_b("Siguiente ▶", f"{CB_EMP_PAG}{pagina + 1}"))
+        nav.append(_b(SIGUIENTE, f"{CB_EMP_PAG}{pagina + 1}"))
     if nav:
         filas.append(nav)
-    filas.append([_b("Vincular empleado", CB_EMP_VINCULAR)])
+    filas.append([_b(E.con(E.CREAR, "Vincular empleado"), CB_EMP_VINCULAR)])
     return _con_cancelar(*filas)
 
 
 def omitir_nombre() -> InlineKeyboardMarkup:
-    return _con_cancelar([_b("Sin nombre", CB_EMP_SIN_NOMBRE)])
+    return _con_cancelar([_b(E.con(E.OMITIR, "Sin nombre"), CB_EMP_SIN_NOMBRE)])
 
 
 def confirmar_vincular() -> InlineKeyboardMarkup:
-    return _con_cancelar([_b("Vincular", CB_EMP_OK_VIN)])
+    return _con_cancelar([_b(E.con(E.CONFIRMAR, "Vincular"), CB_EMP_OK_VIN)])
 
 
 def confirmar_desactivar() -> InlineKeyboardMarkup:
-    return _con_cancelar([_b("Desactivar", CB_EMP_OK_DES)])
+    return _con_cancelar([_b(E.con(E.CONFIRMAR, "Desactivar"), CB_EMP_OK_DES)])
 
 
 def menu_servicios() -> InlineKeyboardMarkup:
     return _con_cancelar(
-        [_b("Ver servicios", CB_SRV_LISTA)],
-        [_b("Crear servicio", CB_SRV_NUEVO)],
+        [_b(E.con(E.VER, "Ver servicios"), CB_SRV_LISTA), _b(E.con(E.CREAR, "Crear servicio"), CB_SRV_NUEVO)],
     )
 
 
@@ -235,56 +270,59 @@ def lista_servicios(
     filas = [[_b(nombre[:40], f"{CB_SRV_VER}{sid}")] for sid, nombre in servicios]
     nav = []
     if hay_anterior:
-        nav.append(_b("◀ Anterior", f"{CB_SRV_PAG}{pagina - 1}"))
+        nav.append(_b(ANTERIOR, f"{CB_SRV_PAG}{pagina - 1}"))
     if hay_siguiente:
-        nav.append(_b("Siguiente ▶", f"{CB_SRV_PAG}{pagina + 1}"))
+        nav.append(_b(SIGUIENTE, f"{CB_SRV_PAG}{pagina + 1}"))
     if nav:
         filas.append(nav)
-    filas.append([_b("Crear servicio", CB_SRV_NUEVO)])
+    filas.append([_b(E.con(E.CREAR, "Crear servicio"), CB_SRV_NUEVO)])
     return _con_cancelar(*filas)
 
 
 def detalle_servicio(servicio_id: str, activo: bool) -> InlineKeyboardMarkup:
     cambio = (
-        [_b("Desactivar", f"{CB_SRV_DESACTIVAR}{servicio_id}")]
+        [_b(E.con(E.DESACTIVAR, "Desactivar"), f"{CB_SRV_DESACTIVAR}{servicio_id}")]
         if activo
-        else [_b("Activar", f"{CB_SRV_ACTIVAR}{servicio_id}")]
+        else [_b(E.con(E.ACTIVAR, "Activar"), f"{CB_SRV_ACTIVAR}{servicio_id}")]
     )
     return _con_cancelar(
-        [_b("Editar", f"{CB_SRV_EDITAR}{servicio_id}")], cambio, [_b("Volver a la lista", CB_SRV_LISTA)]
+        [_b(E.con(E.EDITAR, "Editar"), f"{CB_SRV_EDITAR}{servicio_id}")],
+        cambio,
+        [_b(VOLVER_LISTA, CB_SRV_LISTA)],
     )
 
 
 def sin_descripcion() -> InlineKeyboardMarkup:
-    return _con_cancelar([_b("Sin descripcion", CB_SRV_SIN_DESC)])
+    return _con_cancelar([_b(E.con(E.OMITIR, "Sin descripcion"), CB_SRV_SIN_DESC)])
 
 
 def elegir_campo_servicio() -> InlineKeyboardMarkup:
     return _con_cancelar(
-        [_b("Nombre", f"{CB_SRV_CAMPO}n")],
-        [_b("Duracion", f"{CB_SRV_CAMPO}d")],
-        [_b("Descripcion", f"{CB_SRV_CAMPO}p")],
+        [_b(E.con(E.EDITAR, "Nombre"), f"{CB_SRV_CAMPO}n")],
+        [_b(E.con(E.DURACION, "Duracion"), f"{CB_SRV_CAMPO}d")],
+        [_b(E.con(E.NOTA, "Descripcion"), f"{CB_SRV_CAMPO}p")],
     )
 
 
 def confirmar_servicio(cb: str, texto: str) -> InlineKeyboardMarkup:
-    return _con_cancelar([_b(texto, cb)])
+    return _con_cancelar([_b(E.con(E.CONFIRMAR, texto), cb)])
 
 
 # ---------------------------------------------------------------- Tipos de vehiculo y tarifas (SPEC-011)
 def menu_catalogo() -> InlineKeyboardMarkup:
     return _con_cancelar(
-        [_b("Servicios", CB_SRV_MENU)],
-        [_b("Tipos de vehiculo", CB_TIP_LISTA)],
-        [_b("Tarifas", CB_TAR_MENU)],
+        [
+            _b(E.con(E.SERVICIO, "Servicios"), CB_SRV_MENU),
+            _b(E.con(E.VEHICULO, "Tipos de vehiculo"), CB_TIP_LISTA),
+        ],
+        [_b(E.con(E.PRECIO, "Tarifas"), CB_TAR_MENU)],
     )
 
 
 def menu_tipos() -> InlineKeyboardMarkup:
     return _con_cancelar(
-        [_b("Ver tipos", CB_TIP_LISTA)],
-        [_b("Crear tipo", CB_TIP_NUEVO)],
-        [_b("Volver", CB_CAT_MENU)],
+        [_b(E.con(E.VER, "Ver tipos"), CB_TIP_LISTA), _b(E.con(E.CREAR, "Crear tipo"), CB_TIP_NUEVO)],
+        [_b(VOLVER, CB_CAT_MENU)],
     )
 
 
@@ -293,9 +331,9 @@ def _nav(prefijo: str, pagina: int, hay_anterior: bool, hay_siguiente: bool, suf
 ]:
     nav = []
     if hay_anterior:
-        nav.append(_b("◀ Anterior", f"{prefijo}{pagina - 1}{sufijo}"))
+        nav.append(_b(ANTERIOR, f"{prefijo}{pagina - 1}{sufijo}"))
     if hay_siguiente:
-        nav.append(_b("Siguiente ▶", f"{prefijo}{pagina + 1}{sufijo}"))
+        nav.append(_b(SIGUIENTE, f"{prefijo}{pagina + 1}{sufijo}"))
     return nav
 
 
@@ -311,19 +349,21 @@ def lista_tipos(
     nav = _nav(CB_TIP_PAG, pagina, hay_anterior, hay_siguiente)
     if nav:
         filas.append(nav)
-    filas.append([_b("Crear tipo", CB_TIP_NUEVO)])
-    filas.append([_b("Volver", CB_CAT_MENU)])
+    filas.append([_b(E.con(E.CREAR, "Crear tipo"), CB_TIP_NUEVO)])
+    filas.append([_b(VOLVER, CB_CAT_MENU)])
     return _con_cancelar(*filas)
 
 
 def detalle_tipo(tipo_id: str, activo: bool) -> InlineKeyboardMarkup:
     cambio = (
-        [_b("Desactivar", f"{CB_TIP_DESACTIVAR}{tipo_id}")]
+        [_b(E.con(E.DESACTIVAR, "Desactivar"), f"{CB_TIP_DESACTIVAR}{tipo_id}")]
         if activo
-        else [_b("Activar", f"{CB_TIP_ACTIVAR}{tipo_id}")]
+        else [_b(E.con(E.ACTIVAR, "Activar"), f"{CB_TIP_ACTIVAR}{tipo_id}")]
     )
     return _con_cancelar(
-        [_b("Editar nombre", f"{CB_TIP_EDITAR}{tipo_id}")], cambio, [_b("Volver a la lista", CB_TIP_LISTA)]
+        [_b(E.con(E.EDITAR, "Editar nombre"), f"{CB_TIP_EDITAR}{tipo_id}")],
+        cambio,
+        [_b(VOLVER_LISTA, CB_TIP_LISTA)],
     )
 
 
@@ -335,7 +375,7 @@ def lista_servicios_tarifa(
     nav = _nav(CB_TAR_SPAG, pagina, hay_anterior, hay_siguiente)
     if nav:
         filas.append(nav)
-    filas.append([_b("Volver", CB_CAT_MENU)])
+    filas.append([_b(VOLVER, CB_CAT_MENU)])
     return _con_cancelar(*filas)
 
 
@@ -353,15 +393,15 @@ def lista_tipos_tarifa(
     nav = _nav(CB_TAR_TPAG, pagina, hay_anterior, hay_siguiente, f":{servicio_id}")
     if nav:
         filas.append(nav)
-    filas.append([_b("Elegir otro servicio", CB_TAR_MENU)])
+    filas.append([_b(E.con(E.OTRO, "Elegir otro servicio"), CB_TAR_MENU)])
     return _con_cancelar(*filas)
 
 
 def tras_tarifa(servicio_id: str) -> InlineKeyboardMarkup:
     return _con_cancelar(
-        [_b("Ver tarifas del servicio", f"{CB_TAR_TPAG}0:{servicio_id}")],
-        [_b("Elegir otro servicio", CB_TAR_MENU)],
-        [_b("Volver", CB_CAT_MENU)],
+        [_b(E.con(E.PRECIO, "Ver tarifas del servicio"), f"{CB_TAR_TPAG}0:{servicio_id}")],
+        [_b(E.con(E.OTRO, "Elegir otro servicio"), CB_TAR_MENU)],
+        [_b(VOLVER, CB_CAT_MENU)],
     )
 
 
@@ -383,46 +423,46 @@ def rv_lista(
 
 
 def rv_omitir() -> InlineKeyboardMarkup:
-    return _con_cancelar([_b("Omitir", CB_RV_OMITIR)])
+    return _con_cancelar([_b(E.con(E.OMITIR, "Omitir"), CB_RV_OMITIR)])
 
 
 def rv_confirmar(token: str) -> InlineKeyboardMarkup:
-    return _con_cancelar([_b("Confirmar", f"{CB_RV_OK}{token}")])
+    return _con_cancelar([_b(E.con(E.CONFIRMAR, "Confirmar"), f"{CB_RV_OK}{token}")])
 
 
 def rv_alternativas(horas: list[str]) -> InlineKeyboardMarkup:
     """`horas`: texto HH:MM de cada alternativa; el callback lleva su indice."""
     botones = [_b(h, f"{CB_RV_ALT}{i}") for i, h in enumerate(horas)]
-    return _con_cancelar(*_rejilla(botones, 3), [_b("Elegir otra hora", CB_RV_OTRA)])
+    return _con_cancelar(*_rejilla(botones, 3), [_b(E.con(E.OTRO, "Elegir otra hora"), CB_RV_OTRA)])
 
 
 def rv_fin() -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup([[_b("Volver al menú", CB_RV_FIN)]])
+    return InlineKeyboardMarkup([[_b(E.con(E.INICIO, "Volver al menú"), CB_RV_FIN)]])
 
 
 # ---------------------------------------------------------------- Horarios y puestos (SPEC-012)
 def menu_horarios_puestos() -> InlineKeyboardMarkup:
     """Puestos (hp:*), horario (flujo de SPEC-009, `cfg:horario`) y atajo a los servicios (SPEC-010)."""
     return _con_cancelar(
-        [_b("Puestos", CB_HP_PUESTOS)],
-        [_b("Horario de atención", CB_CFG_HORARIO)],
-        [_b("Duración de servicios", CB_SRV_LISTA)],
+        [_b(E.con(E.PUESTOS, "Puestos"), CB_HP_PUESTOS)],
+        [_b(E.con(E.HORARIOS, "Horario de atención"), CB_CFG_HORARIO)],
+        [_b(E.con(E.DURACION, "Duración de servicios"), CB_SRV_LISTA)],
     )
 
 
 def hp_guardar() -> InlineKeyboardMarkup:
-    return _con_cancelar([_b("Guardar", CB_HP_OK)])
+    return _con_cancelar([_b(E.con(E.CONFIRMAR, "Guardar"), CB_HP_OK)])
 
 
 # ---------------------------------------------------------------- Ver servicios y tarifas (SPEC-001)
 def volver() -> InlineKeyboardMarkup:
     """Solo 'Volver' (usa Cancelar: sube un nivel)."""
-    return InlineKeyboardMarkup([[_b("Volver", CB_CANCELAR)]])
+    return InlineKeyboardMarkup([[_b(VOLVER, CB_CANCELAR)]])
 
 
 def reintentar(cb: str) -> InlineKeyboardMarkup:
     """Reintentar repite la misma consulta (el callback es el de la pantalla que falló)."""
-    return _con_cancelar([_b("Reintentar", cb)])
+    return _con_cancelar([_b(REINTENTAR, cb)])
 
 
 def tf_servicios(
@@ -442,26 +482,28 @@ def tf_tipos(
     nav = _nav(CB_TF_TPAG, pagina, hay_anterior, hay_siguiente)
     if nav:
         filas.append(nav)
-    filas.append([_b("Ver otros servicios", CB_TF_MENU)])
+    filas.append([_b(E.con(E.OTRO, "Ver otros servicios"), CB_TF_MENU)])
     return _con_cancelar(*filas)
 
 
 def tf_sin_tipos() -> InlineKeyboardMarkup:
-    return _con_cancelar([_b("Ver otros servicios", CB_TF_MENU)])
+    return _con_cancelar([_b(E.con(E.OTRO, "Ver otros servicios"), CB_TF_MENU)])
 
 
 def tf_tras_precio(servicio_id: str) -> InlineKeyboardMarkup:
     return _con_cancelar(
-        [_b("Elegir otro tipo", f"{CB_TF_SERV}{servicio_id}")],
-        [_b("Ver otros servicios", CB_TF_MENU)],
+        [_b(E.con(E.OTRO, "Elegir otro tipo"), f"{CB_TF_SERV}{servicio_id}")],
+        [_b(E.con(E.OTRO, "Ver otros servicios"), CB_TF_MENU)],
     )
 
 
 # ---------------------------------------------------------------- Mis reservas (SPEC-006)
 def mr_menu() -> InlineKeyboardMarkup:
     return _con_cancelar(
-        [_b("Próximas", f"{CB_MR_PROX}0")],
-        [_b("Historial", f"{CB_MR_HIST}a:0")],
+        [
+            _b(E.con(E.AGENDA, "Próximas"), f"{CB_MR_PROX}0"),
+            _b(E.con(E.VER, "Historial"), f"{CB_MR_HIST}a:0"),
+        ],
     )
 
 
@@ -476,15 +518,15 @@ def mr_lista(
     if nav:
         filas.append(nav)
     if filtro == "a":
-        filas.append([_b("Solo realizadas", f"{CB_MR_HIST}r:0")])
+        filas.append([_b(E.con(E.FINALIZAR, "Solo realizadas"), f"{CB_MR_HIST}r:0")])
     elif filtro == "r":
-        filas.append([_b("Ver todas", f"{CB_MR_HIST}a:0")])
+        filas.append([_b(E.con(E.VER, "Ver todas"), f"{CB_MR_HIST}a:0")])
     return _con_cancelar(*filas)
 
 
 def mr_vacia(filtro: str | None) -> InlineKeyboardMarkup:
     if filtro == "r":
-        return _con_cancelar([_b("Ver todas", f"{CB_MR_HIST}a:0")])
+        return _con_cancelar([_b(E.con(E.VER, "Ver todas"), f"{CB_MR_HIST}a:0")])
     return volver()
 
 
@@ -494,13 +536,13 @@ def mr_detalle(
     """Modificar y cancelar solo se ofrecen en una reserva `confirmada` (DEC-062); el backend decide igual."""
     acciones = (
         [
-            [_b("Modificar fecha", f"{CB_MR_MOD}{reserva_id}")],
-            [_b("Cancelar esta reserva", f"{CB_MR_CX}{reserva_id}")],
+            [_b(E.con(E.MODIFICAR_FECHA, "Modificar fecha"), f"{CB_MR_MOD}{reserva_id}")],
+            [_b(E.con(E.CANCELAR_RESERVA, "Cancelar esta reserva"), f"{CB_MR_CX}{reserva_id}")],
         ]
         if accionable and reserva_id
         else []
     )
-    return _con_cancelar(*acciones, [_b("Volver a la lista", lista_cb)])
+    return _con_cancelar(*acciones, [_b(VOLVER_LISTA, lista_cb)])
 
 
 def mr_mok_callback(reserva_id: str, inicio: datetime) -> str:
@@ -509,21 +551,21 @@ def mr_mok_callback(reserva_id: str, inicio: datetime) -> str:
 
 
 def mr_mod_confirmar(reserva_id: str, inicio: datetime) -> InlineKeyboardMarkup:
-    return _con_cancelar([_b("Sí, mover reserva", mr_mok_callback(reserva_id, inicio))])
+    return _con_cancelar([_b(E.con(E.CONFIRMAR, "Sí, mover reserva"), mr_mok_callback(reserva_id, inicio))])
 
 
 def mr_mod_alternativas(horas: list[str]) -> InlineKeyboardMarkup:
     """`horas`: HH:MM de cada alternativa; el callback lleva su indice. Siempre se puede elegir otra hora."""
     botones = [_b(h, f"{CB_MR_ALT}{i}") for i, h in enumerate(horas)]
-    return _con_cancelar(*_rejilla(botones, 3), [_b("Elegir otra hora", f"{CB_MR_HORA_PAG}0")])
+    return _con_cancelar(*_rejilla(botones, 3), [_b(E.con(E.OTRO, "Elegir otra hora"), f"{CB_MR_HORA_PAG}0")])
 
 
 def mr_cx_confirmar(reserva_id: str) -> InlineKeyboardMarkup:
-    return _con_cancelar([_b("Sí, cancelar reserva", f"{CB_MR_COK}{reserva_id}")])
+    return _con_cancelar([_b(E.con(E.CONFIRMAR, "Sí, cancelar reserva"), f"{CB_MR_COK}{reserva_id}")])
 
 
 def mr_fin() -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup([[_b("Ver mis reservas", f"{CB_MR_PROX}0")]])
+    return InlineKeyboardMarkup([[_b(E.con(E.LISTA, "Ver mis reservas"), f"{CB_MR_PROX}0")]])
 
 
 # ---------------------------------------------------------------- Agenda y atencion (SPEC-007)
@@ -531,11 +573,12 @@ def _ag_fechas(fecha: date, pagina: int) -> list[list[InlineKeyboardButton]]:
     """Ayer y Mañana solo se dibujan si existen (en date.min / date.max no hay dia anterior / siguiente)."""
     navegar = []
     if fecha > date.min:
-        navegar.append(_b("◀ Ayer", f"{CB_AG_DIA}{(fecha - timedelta(days=1)).isoformat()}:0"))
+        ayer = f"{CB_AG_DIA}{(fecha - timedelta(days=1)).isoformat()}:0"
+        navegar.append(_b(E.con(E.ANTERIOR, "Ayer"), ayer))
     if fecha < date.max:
-        navegar.append(_b("Mañana ▶", f"{CB_AG_DIA}{(fecha + timedelta(days=1)).isoformat()}:0"))
+        navegar.append(_b(f"Mañana {E.SIGUIENTE}", f"{CB_AG_DIA}{(fecha + timedelta(days=1)).isoformat()}:0"))
     filas = [navegar] if navegar else []
-    filas.append([_b("Otra fecha", CB_AG_OTRA), _b("Actualizar", f"{CB_AG_DIA}{fecha.isoformat()}:{pagina}")])
+    filas.append([_b(OTRA_FECHA, CB_AG_OTRA), _b(ACTUALIZAR, f"{CB_AG_DIA}{fecha.isoformat()}:{pagina}")])
     return filas
 
 
@@ -555,13 +598,13 @@ def ag_detalle(
 ) -> InlineKeyboardMarkup:
     acciones = []
     if puede_iniciar:
-        acciones.append([_b("Iniciar atención", f"{CB_AG_INI}{reserva_id}")])
+        acciones.append([_b(E.con(E.INICIAR, "Iniciar atención"), f"{CB_AG_INI}{reserva_id}")])
     if puede_finalizar:
-        acciones.append([_b("Finalizar", f"{CB_AG_FIN}{reserva_id}")])
+        acciones.append([_b(E.con(E.FINALIZAR, "Finalizar"), f"{CB_AG_FIN}{reserva_id}")])
     if puede_gestionar:  # SPEC-008: administrador y reserva confirmada (AC-008-18); el backend decide igual
-        acciones.append([_b("Modificar fecha", f"{CB_AG_MOD}{reserva_id}")])
-        acciones.append([_b("Cancelar esta reserva", f"{CB_AG_CX}{reserva_id}")])
-    return _con_cancelar(*acciones, [_b("Volver a la agenda", lista_cb)])
+        acciones.append([_b(E.con(E.MODIFICAR_FECHA, "Modificar fecha"), f"{CB_AG_MOD}{reserva_id}")])
+        acciones.append([_b(E.con(E.CANCELAR_RESERVA, "Cancelar esta reserva"), f"{CB_AG_CX}{reserva_id}")])
+    return _con_cancelar(*acciones, [_b(E.con(E.VOLVER, "Volver a la agenda"), lista_cb)])
 
 
 # ---------------------------------------------------------------- Gestion por el negocio (SPEC-008)
@@ -571,21 +614,21 @@ def ag_mok_callback(reserva_id: str, inicio: datetime) -> str:
 
 
 def ag_mod_confirmar(reserva_id: str, inicio: datetime) -> InlineKeyboardMarkup:
-    return _con_cancelar([_b("Sí, mover reserva", ag_mok_callback(reserva_id, inicio))])
+    return _con_cancelar([_b(E.con(E.CONFIRMAR, "Sí, mover reserva"), ag_mok_callback(reserva_id, inicio))])
 
 
 def ag_mod_alternativas(horas: list[str]) -> InlineKeyboardMarkup:
     """`horas`: HH:MM de cada alternativa; el callback lleva su indice. Siempre se puede elegir otra hora."""
     botones = [_b(h, f"{CB_AG_ALT}{i}") for i, h in enumerate(horas)]
-    return _con_cancelar(*_rejilla(botones, 3), [_b("Elegir otra hora", f"{CB_AG_HORA_PAG}0")])
+    return _con_cancelar(*_rejilla(botones, 3), [_b(E.con(E.OTRO, "Elegir otra hora"), f"{CB_AG_HORA_PAG}0")])
 
 
 def ag_cx_confirmar(reserva_id: str) -> InlineKeyboardMarkup:
-    return _con_cancelar([_b("Sí, cancelar reserva", f"{CB_AG_COK}{reserva_id}")])
+    return _con_cancelar([_b(E.con(E.CONFIRMAR, "Sí, cancelar reserva"), f"{CB_AG_COK}{reserva_id}")])
 
 
 def ag_fin(lista_cb: str) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup([[_b("Volver a la agenda", lista_cb)]])
+    return InlineKeyboardMarkup([[_b(E.con(E.VOLVER, "Volver a la agenda"), lista_cb)]])
 
 
 # ---------------------------------------------------------------- Reportes (SPEC-014)
@@ -596,11 +639,15 @@ def rp_ver_callback(desde: date, hasta: date, pagina: int) -> str:
 
 def rp_menu() -> InlineKeyboardMarkup:
     return _con_cancelar(
-        [_b("Hoy", f"{CB_RP_PERIODO}hoy")],
-        [_b("Últimos 7 días", f"{CB_RP_PERIODO}7d")],
-        [_b("Últimos 30 días", f"{CB_RP_PERIODO}30d")],
-        [_b("Este mes", f"{CB_RP_PERIODO}mes")],
-        [_b("Rango de fechas", CB_RP_RANGO)],
+        [
+            _b(E.con(E.FECHA, "Hoy"), f"{CB_RP_PERIODO}hoy"),
+            _b(E.con(E.FECHA, "Últimos 7 días"), f"{CB_RP_PERIODO}7d"),
+        ],
+        [
+            _b(E.con(E.FECHA, "Últimos 30 días"), f"{CB_RP_PERIODO}30d"),
+            _b(E.con(E.AGENDA, "Este mes"), f"{CB_RP_PERIODO}mes"),
+        ],
+        [_b(E.con(E.EDITAR, "Rango de fechas"), CB_RP_RANGO)],
     )
 
 
@@ -608,12 +655,14 @@ def rp_reporte(desde: date, hasta: date, pagina: int, total_paginas: int) -> Inl
     filas = []
     nav = []
     if pagina > 0:
-        nav.append(_b("◀ Anterior", rp_ver_callback(desde, hasta, pagina - 1)))
+        nav.append(_b(ANTERIOR, rp_ver_callback(desde, hasta, pagina - 1)))
     if pagina + 1 < total_paginas:
-        nav.append(_b("Siguiente ▶", rp_ver_callback(desde, hasta, pagina + 1)))
+        nav.append(_b(SIGUIENTE, rp_ver_callback(desde, hasta, pagina + 1)))
     if nav:
         filas.append(nav)
-    filas.append([_b("Actualizar", rp_ver_callback(desde, hasta, pagina)), _b("Otro periodo", CB_RP_MENU)])
+    filas.append(
+        [_b(ACTUALIZAR, rp_ver_callback(desde, hasta, pagina)), _b(E.con(E.OTRO, "Otro periodo"), CB_RP_MENU)]
+    )
     return _con_cancelar(*filas)
 
 
@@ -629,18 +678,20 @@ def dp_fechas_callback(servicio_id: str, pagina: int = 0) -> str:
 
 def dp_horas(servicio_id: str, fecha: date) -> InlineKeyboardMarkup:
     return _con_cancelar(
-        [_b("Actualizar", dp_dia_callback(servicio_id, fecha))],
-        [_b("Otra fecha", dp_fechas_callback(servicio_id))],
-        [_b("Reservar este servicio", CB_RV_MENU)],
+        [
+            _b(ACTUALIZAR, dp_dia_callback(servicio_id, fecha)),
+            _b(OTRA_FECHA, dp_fechas_callback(servicio_id)),
+        ],
+        [_b(E.con(E.RESERVAR, "Reservar este servicio"), CB_RV_MENU)],
     )
 
 
 def dp_sugerencias(servicio_id: str, fechas: list[tuple[str, date]]) -> InlineKeyboardMarkup:
     """`fechas`: (etiqueta, fecha) de las otras fechas con cupo, en orden cronologico (AC-002-02)."""
     botones = [_b(t, dp_dia_callback(servicio_id, f)) for t, f in fechas]
-    return _con_cancelar(*_rejilla(botones, 2), [_b("Otra fecha", dp_fechas_callback(servicio_id))])
+    return _con_cancelar(*_rejilla(botones, 2), [_b(OTRA_FECHA, dp_fechas_callback(servicio_id))])
 
 
 def dp_sin_disponibilidad(servicio_id: str, fecha: date) -> InlineKeyboardMarkup:
     """Sin ningun dia con cupo: sin botones de fecha (AC-002-03)."""
-    return _con_cancelar([_b("Actualizar", dp_dia_callback(servicio_id, fecha))])
+    return _con_cancelar([_b(ACTUALIZAR, dp_dia_callback(servicio_id, fecha))])

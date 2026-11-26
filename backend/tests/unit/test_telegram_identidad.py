@@ -102,7 +102,7 @@ def test_start_nuevo_pide_nombre_y_registra():
     u, c, m, _ = mk(args=[str(LAV)])
     assert run(h["start"](u, c)) == NOMBRE
     assert texto(m) == mensajes.PEDIR_NOMBRE
-    assert botones(m) == ["Cancelar"]
+    assert botones(m) == ["❌ Cancelar"]
     assert f.llamadas[0][1].payload == str(LAV)
 
     f.registro = perfil()
@@ -112,7 +112,7 @@ def test_start_nuevo_pide_nombre_y_registra():
     assert (cmd.telegram_id, cmd.lavadero_id, cmd.nombre) == (TID, LAV, "  Ana  ")
     assert "Quedaste registrado" in texto(m2)
     # Las opciones del cliente ya funcionan (SPEC-003, SPEC-006, SPEC-001 y SPEC-002): ninguna es "proximamente"
-    assert botones(m2) == ["Reservar turno", "Mis reservas", "Ver servicios y tarifas", "Ver disponibilidad"]
+    assert botones(m2) == ["🚗 Reservar turno", "📋 Mis reservas", "💲 Ver servicios y tarifas", "🔎 Ver disponibilidad"]
 
 
 @pytest.mark.ac("AC-015-03")

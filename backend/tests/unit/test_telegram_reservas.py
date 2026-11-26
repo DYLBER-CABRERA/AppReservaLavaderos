@@ -264,7 +264,7 @@ def hasta_resumen(bot: Bot, obs: str | None = None) -> int:
 # ---------------------------------------------------------------- menu y tipo de vehiculo
 def test_menu_cliente_tiene_boton_reservar() -> None:
     boton = next(
-        b for f in teclados.menu_por_rol(Rol.CLIENTE).inline_keyboard for b in f if b.text == "Reservar turno"
+        b for f in teclados.menu_por_rol(Rol.CLIENTE).inline_keyboard for b in f if b.text == "🚗 Reservar turno"
     )
     assert boton.callback_data == teclados.CB_RV_MENU
     assert "proximamente" not in boton.text
@@ -278,7 +278,7 @@ def test_tipo_solo_activos_sin_ids_en_texto() -> None:
     bot = Bot(fake)
     assert hasta_tipo(bot) == PASO
     assert bot.texto == mensajes.RV_ELEGIR_TIPO
-    assert bot.etiquetas == ["Moto", "Cancelar"]
+    assert bot.etiquetas == ["Moto", "❌ Cancelar"]
     assert re.search(r"[0-9a-f]{8}-[0-9a-f]{4}", bot.texto) is None
 
 
@@ -493,7 +493,7 @@ def test_sin_cupo_ofrece_alternativas_del_mismo_dia_y_reinicia_desde_el_resumen(
     fake.err["confirmar"] = SinCupo(alts)
     bot.enviar(bot.boton_con(teclados.CB_RV_OK))
     assert bot.texto == mensajes.RV_SIN_CUPO_ALTERNATIVAS
-    assert bot.etiquetas == ["10:00", "11:00", "14:00", "Elegir otra hora", "Cancelar"]
+    assert bot.etiquetas == ["10:00", "11:00", "14:00", "🔁 Elegir otra hora", "❌ Cancelar"]
     assert bot.botones[:3] == [f"{teclados.CB_RV_ALT}{i}" for i in range(3)]
     del fake.err["confirmar"]
     bot.enviar(f"{teclados.CB_RV_ALT}1")
@@ -705,7 +705,7 @@ def test_textos_en_utf8_sin_caracteres_rotos_y_dentro_de_limites() -> None:
         assert "�" not in t and "Ã" not in t and "â€" not in t and len(t) <= 4096
     assert "sesión expiró" in mensajes.RV_SESION_EXPIRADA
     flechas = teclados.rv_lista([("a", "x")], 1, "rv:tp:", 1, True, True)
-    assert [b.text for b in flechas.inline_keyboard[1]] == ["◀ Anterior", "Siguiente ▶"]
+    assert [b.text for b in flechas.inline_keyboard[1]] == ["◀️ Anterior", "Siguiente ▶️"]
     for p in ("handlers/reservas.py", "mensajes.py", "teclados.py"):
         base = pathlib.Path(__file__).parents[2] / "src" / "interfaces" / "telegram" / p
         contenido = base.read_bytes().decode("utf-8")  # falla si no es UTF-8 valido
