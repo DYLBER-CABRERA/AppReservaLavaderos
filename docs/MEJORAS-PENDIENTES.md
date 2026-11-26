@@ -66,3 +66,9 @@ Deuda técnica y mejoras que NO bloquean el MVP. Se revisa al cerrar cada lote.
 - Pendiente de SPEC-013: P13-10 (ActualizarNombreUsuario).
 - Pruebas de rendimiento (spec011, spec013): fallaron una vez en una corrida lenta del entorno y pasan aisladas; investigar si vuelven a fallar solas.
 - Antes de la demo: limpiar los lavaderos de prueba acumulados en la base de desarrollo.
+## UI con emojis (rama feat/ui-emojis, solo presentación)
+- Emojis centralizados en `interfaces/telegram/emojis.py`; ningún callback_data ni handler cambió. Texto plano, sin parse_mode.
+- Las e2e (`tests/e2e`, de QA) comparan textos y etiquetas literales sin emoji: 222 fallan solo por texto en la corrida de la rama. Hay que actualizarlas (o compararlas contra `mensajes`/`teclados`) antes de integrar.
+- `HORARIO_CANCELADO` (literal de AC-012-11) y los demás textos citados por las SPEC ahora llevan un emoji al inicio; si se exige el literal exacto, actualizar la SPEC o quitar el emoji de ese mensaje.
+- Quedan sin emoji los textos que arman los handlers (p. ej. "Asi quedara el horario...", "Escribe otro valor" en `admin.py`, títulos de Mis reservas en `mis_reservas.py`, que reciben el emoji en `mensajes.mr_lista`); moverlos a `mensajes.py`.
+- Las páginas de detalle del reporte suben unos 3 caracteres UTF-16 por el emoji de la cabecera (OBS-45: ~3850, por debajo de 4096). `mensajes.recortar` mide en UTF-16; las redes de seguridad de los handlers siguen midiendo con `len()`.
