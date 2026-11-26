@@ -1,4 +1,7 @@
-"""Aplicacion de Telegram (long polling, ADR-005). Los casos de uso se inyectan desde bootstrap."""
+"""Aplicacion de Telegram (long polling, ADR-005). Los casos de uso se inyectan desde bootstrap.
+
+SPEC-005: con `notificaciones` compuesto, el job de avisos arranca en `post_init` y se cancela en
+`post_stop`."""
 from __future__ import annotations
 
 import logging
@@ -7,6 +10,7 @@ from telegram import BotCommand, Update
 from telegram.ext import Application, ApplicationBuilder, ContextTypes
 
 from src.interfaces.telegram import mensajes
+from src.interfaces.telegram.avisos import detener_avisos, iniciar_avisos
 from src.interfaces.telegram.handlers.admin import crear_handlers_admin
 from src.interfaces.telegram.handlers.agenda import crear_handlers_agenda
 from src.interfaces.telegram.handlers.comun import crear_handlers
@@ -22,6 +26,7 @@ from src.interfaces.telegram.handlers.tipos_tarifas import crear_handlers_tipos_
 from src.modules.catalogo.application import CatalogoApi
 from src.modules.configuracion.application import ConfiguracionApi
 from src.modules.identidad_acceso.application import IdentidadApi
+from src.modules.notificaciones.application import NotificacionesApi
 from src.modules.reservas.application import ReservasApi
 from src.shared.clock import Clock
 
@@ -52,13 +57,19 @@ def crear_aplicacion(
     catalogo: CatalogoApi | None = None,
     reservas: ReservasApi | None = None,
     reloj: Clock | None = None,
+    notificaciones: NotificacionesApi | None = None,
 ) -> Application:
     comandos = comandos_menu(cambiar_rol_demo)
 
-    async def publicar_comandos(application: Application) -> None:
+    async def al_iniciar(application: Application) -> None:
         await application.bot.set_my_commands(comandos)
+        if notificaciones is not None:  # SPEC-005: job de avisos cada 30 s (DEC-078, AC-005-15)
+            iniciar_avisos(application, notificaciones)
 
-    app = ApplicationBuilder().token(token).post_init(publicar_comandos).build()
+    async def al_detener(application: Application) -> None:
+        await detener_avisos(application)
+
+    app = ApplicationBuilder().token(token).post_init(al_iniciar).post_stop(al_detener).build()
     for h in crear_handlers(identidad):
         app.add_handler(h)
     if configuracion is not None:
@@ -73,7 +84,7 @@ def crear_aplicacion(
         for h in crear_handlers_tipos_tarifas(identidad, catalogo):  # SPEC-011
             app.add_handler(h)
     if catalogo is not None and configuracion is not None and reservas is not None:  # SPEC-003
-        for h in crear_handlers_reservas(identidad, catalogo, configuracion, reservas, reloj):
+        for h in crear_handlers_reservas(identidad, catalogo, configuracion, reservas, reloj, notificaciones):
             app.add_handler(h)
     if configuracion is not None and reservas is not None:  # SPEC-012 (puestos y sobrecupo)
         for h in crear_handlers_horarios_puestos(identidad, configuracion, reservas):
@@ -82,10 +93,11 @@ def crear_aplicacion(
         for h in crear_handlers_consulta_tarifas(identidad, catalogo):
             app.add_handler(h)
     if reservas is not None:  # SPEC-006 (cliente)
-        for h in crear_handlers_mis_reservas(identidad, reservas, configuracion, reloj):  # + SPEC-004
+        # + SPEC-004 (y avisos de SPEC-005)
+        for h in crear_handlers_mis_reservas(identidad, reservas, configuracion, reloj, notificaciones):
             app.add_handler(h)
         # SPEC-007 (empleado y administrador) + SPEC-008 (gestion del administrador)
-        for h in crear_handlers_agenda(identidad, reservas, configuracion, reloj):
+        for h in crear_handlers_agenda(identidad, reservas, configuracion, reloj, notificaciones):
             app.add_handler(h)
     for h in crear_handlers_navegacion(identidad):  # Cancelar sin estado en memoria (P11-11)
         app.add_handler(h)
@@ -102,6 +114,9 @@ def ejecutar_polling(
     catalogo: CatalogoApi | None = None,
     reservas: ReservasApi | None = None,
     reloj: Clock | None = None,
+    notificaciones: NotificacionesApi | None = None,
 ) -> None:
-    app = crear_aplicacion(token, identidad, cambiar_rol_demo, configuracion, catalogo, reservas, reloj)
+    app = crear_aplicacion(
+        token, identidad, cambiar_rol_demo, configuracion, catalogo, reservas, reloj, notificaciones
+    )
     app.run_polling(allowed_updates=Update.ALL_TYPES)

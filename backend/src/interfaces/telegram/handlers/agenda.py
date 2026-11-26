@@ -18,6 +18,7 @@ uso `*_negocio` (politica de administrador, DEC-074). Solo botones, sin paso de 
 modificacion vive en `user_data["ag_mod"]` y se conserva tras confirmar para que un segundo toque llegue al
 backend ("ya estaba ...", DEC-060). Cancelar en cualquier paso vuelve al detalle de la reserva (como P04-11).
 Las fechas que se ofrecen son los proximos 60 dias con atencion (P08-06, decision de la interfaz).
+Tras un cambio real (no en "ya estaba ...") se pide el aviso al cliente a `NotificacionesApi` (AC-008-17).
 """
 from __future__ import annotations
 
@@ -39,11 +40,13 @@ from telegram.ext import (
 )
 
 from src.interfaces.telegram import errores, mensajes, teclados
+from src.interfaces.telegram.avisos import pedir_aviso
 from src.interfaces.telegram.errores import mensaje_de_error
 from src.interfaces.telegram.handlers import navegacion
 from src.interfaces.telegram.handlers.comun import ejecutar, resolver_contexto
 from src.modules.configuracion.application import ConfiguracionApi
 from src.modules.identidad_acceso.application import IdentidadApi
+from src.modules.notificaciones.application import NotificacionesApi
 from src.modules.reservas.application import (
     TAMANO_AGENDA,
     ConsultarFranjasModificarCmd,
@@ -99,7 +102,7 @@ def parsear_fecha(texto: str) -> date | None:
 
 def crear_handlers_agenda(
     identidad: IdentidadApi, reservas: ReservasApi, configuracion: ConfiguracionApi | None = None,
-    reloj: Clock | None = None,
+    reloj: Clock | None = None, notificaciones: NotificacionesApi | None = None,
 ) -> list[Any]:
     reloj = reloj or RelojSistema()
 
@@ -551,6 +554,8 @@ def crear_handlers_agenda(
             ),
             teclados.ag_fin(st["lista"]),
         )
+        if not res.ya_modificada:  # SPEC-005: aviso de cambio al cliente (AC-008-17)
+            await pedir_aviso(None if notificaciones is None else notificaciones.al_modificar, ctx, r.id)
         return ConversationHandler.END
 
     async def error_mod(update: Update, context: Ctx, exc: Exception, reintento: str) -> None:
@@ -648,6 +653,8 @@ def crear_handlers_agenda(
             mensajes.ag_cx_hecha(r.servicio_nombre, _local(r.inicio, r.zona_horaria), res.ya_cancelada),
             teclados.ag_fin(lista),
         )
+        if not res.ya_cancelada:  # SPEC-005: aviso de cancelacion al cliente (AC-008-17)
+            await pedir_aviso(None if notificaciones is None else notificaciones.al_cancelar, ctx, r.id)
         return ConversationHandler.END
 
     # ------------------------------------------------------------------ Cancelar: destino de cada pantalla

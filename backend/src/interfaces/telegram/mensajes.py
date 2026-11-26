@@ -762,3 +762,31 @@ def ag_cx_resumen(cliente: str, servicio: str, tipo: str, inicio: object, precio
 def ag_cx_hecha(servicio: str, inicio: object, ya: bool) -> str:
     titulo = AG_CX_YA if ya else AG_CX_HECHA
     return f"{titulo}\nServicio: {servicio[:80]}\nFecha: {fecha_hora(inicio)}"
+
+
+# ---------------------------------------------------------------- Avisos al cliente (SPEC-005)
+def _aviso_datos(lavadero: str, servicio: str, tipo: str, inicio: object, etiqueta: str = "Fecha") -> str:
+    return (
+        f"Lavadero: {lavadero[:120]}\nServicio: {servicio[:120]}\nVehículo: {tipo[:120]}\n"
+        f"{etiqueta}: {fecha_hora(inicio)}"
+    )
+
+
+def aviso_confirmacion(lavadero: str, servicio: str, tipo: str, inicio: object, precio: object) -> str:
+    """DEC-084: la confirmacion es el unico aviso con precio."""
+    return (
+        f"Tu reserva quedó confirmada.\n{_aviso_datos(lavadero, servicio, tipo, inicio)}\n"
+        f"Precio: {formato_precio(precio)}"
+    )
+
+
+def aviso_recordatorio(lavadero: str, servicio: str, tipo: str, inicio: object) -> str:
+    return f"Recordatorio de tu reserva.\n{_aviso_datos(lavadero, servicio, tipo, inicio)}"
+
+
+def aviso_cambio(lavadero: str, servicio: str, tipo: str, inicio: object) -> str:
+    return f"Tu reserva cambió de fecha.\n{_aviso_datos(lavadero, servicio, tipo, inicio, 'Nueva fecha')}"
+
+
+def aviso_cancelacion(lavadero: str, servicio: str, tipo: str, inicio: object) -> str:
+    return f"Tu reserva fue cancelada.\n{_aviso_datos(lavadero, servicio, tipo, inicio)}"

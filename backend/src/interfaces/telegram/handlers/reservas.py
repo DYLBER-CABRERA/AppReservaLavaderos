@@ -5,6 +5,8 @@ Las reglas (ventana de anticipacion, horario, cupo, tarifa, idempotencia, aislam
 en `reservas`; aqui cada paso se valida al instante solo en lo que es de forma (observaciones <= 300).
 El estado del flujo vive en `user_data["rv_flujo"]`. El token de idempotencia lo genera `preparar_reserva`
 al mostrar el resumen y se reutiliza al repetir el toque en Confirmar. Cancelar sube un nivel.
+SPEC-005: tras una reserva nueva (no en "ya estaba registrada") se pide el aviso de confirmacion a
+`NotificacionesApi`, despues de responder y sin que un fallo afecte a la reserva (DEC-079, AC-005-16).
 Los ids solo viajan en `callback_data` (<= 64 bytes), nunca en el texto.
 """
 from __future__ import annotations
@@ -27,12 +29,14 @@ from telegram.ext import (
 )
 
 from src.interfaces.telegram import mensajes, teclados
+from src.interfaces.telegram.avisos import pedir_aviso
 from src.interfaces.telegram.errores import mensaje_de_error
 from src.interfaces.telegram.handlers import navegacion
 from src.interfaces.telegram.handlers.comun import ejecutar, resolver_contexto
 from src.modules.catalogo.application import CatalogoApi, ServicioDto
 from src.modules.configuracion.application import ConfiguracionApi
 from src.modules.identidad_acceso.application import IdentidadApi
+from src.modules.notificaciones.application import NotificacionesApi
 from src.modules.reservas.application import (
     OBSERVACIONES_MAX,
     ConfirmarReservaCmd,
@@ -84,6 +88,7 @@ def crear_handlers_reservas(
     configuracion: ConfiguracionApi,
     reservas: ReservasApi,
     reloj: Clock | None = None,
+    notificaciones: NotificacionesApi | None = None,
 ) -> list[Any]:
     reloj = reloj or RelojSistema()
 
@@ -487,6 +492,8 @@ def crear_handlers_reservas(
         f["paso"] = "fin"
         navegacion.pantalla(context, "rv:fin")
         await responder(update, mensajes.rv_confirmada(datos, res.ya_registrada), teclados.rv_fin())
+        if not res.ya_registrada:  # SPEC-005: aviso de confirmacion solo de una reserva nueva (AC-005-01)
+            await pedir_aviso(None if notificaciones is None else notificaciones.al_confirmar, ctx, v.id)
         return PASO
 
     async def terminar_y_menu(update: Update, context: Ctx) -> int:

@@ -12,7 +12,8 @@ hora `mr:h:HHMM` -> resumen "antes -> despues" -> `mr:mok:<id>:<AAAAMMDDHHMM>`)
 y "Cancelar esta reserva" (`mr:cx:<id>` ->
 `mr:cok:<id>`). El estado de la modificacion vive en `user_data["mr_mod"]` y se conserva tras confirmar
 para que un segundo toque llegue al backend (que responde "ya estaba ..."). Las reglas (plazo, estado, cupo,
-ventana) las decide el backend; aqui solo se traducen sus errores. Los avisos a SPEC-005 no se piden (P04-10).
+ventana) las decide el backend; aqui solo se traducen sus errores. Tras un cambio real (no en "ya estaba ...")
+se pide el aviso al cliente a `NotificacionesApi` (SPEC-005, AC-004-19), de mejor esfuerzo.
 """
 from __future__ import annotations
 
@@ -26,11 +27,13 @@ from telegram import Update
 from telegram.ext import CallbackQueryHandler, ContextTypes
 
 from src.interfaces.telegram import errores, mensajes, teclados
+from src.interfaces.telegram.avisos import pedir_aviso
 from src.interfaces.telegram.errores import mensaje_de_error
 from src.interfaces.telegram.handlers import navegacion
 from src.interfaces.telegram.handlers.comun import ejecutar, resolver_contexto
 from src.modules.configuracion.application import ConfiguracionApi
 from src.modules.identidad_acceso.application import IdentidadApi
+from src.modules.notificaciones.application import NotificacionesApi
 from src.modules.reservas.application import (
     ConsultarFranjasModificarCmd,
     EstadoReserva,
@@ -73,7 +76,7 @@ _VACIOS = {
 
 def crear_handlers_mis_reservas(
     identidad: IdentidadApi, reservas: ReservasApi, configuracion: ConfiguracionApi | None = None,
-    reloj: Clock | None = None,
+    reloj: Clock | None = None, notificaciones: NotificacionesApi | None = None,
 ) -> list[Any]:
     reloj = reloj or RelojSistema()
 
@@ -439,7 +442,6 @@ def crear_handlers_mis_reservas(
             return
         r = res.reserva
         # El estado se conserva: un segundo toque llega al backend y responde "ya estaba modificada".
-        # Aviso a SPEC-005 solo si `not res.ya_modificada`: pendiente (P04-10).
         navegacion.pantalla(context, "mr:fin")
         await responder(
             update,
@@ -449,6 +451,8 @@ def crear_handlers_mis_reservas(
             ),
             teclados.mr_fin(),
         )
+        if not res.ya_modificada:  # SPEC-005: aviso de cambio solo si hubo cambio real (AC-004-19)
+            await pedir_aviso(None if notificaciones is None else notificaciones.al_modificar, ctx, r.id)
 
     async def error_mod(update: Update, context: Ctx, exc: Exception, reintento: str) -> None:
         """Traduce el error del caso de uso y vuelve al paso adecuado; un fallo tecnico ofrece Reintentar."""
@@ -534,7 +538,6 @@ def crear_handlers_mis_reservas(
             await responder(update, mensajes.MR_CX_ERROR_GUARDADO, reintento)
             return
         r = res.reserva
-        # Aviso a SPEC-005 solo si `not res.ya_cancelada`: pendiente (P04-10).
         context.user_data.pop(MOD, None)  # type: ignore[union-attr]
         navegacion.pantalla(context, "mr:fin")
         await responder(
@@ -542,6 +545,8 @@ def crear_handlers_mis_reservas(
             mensajes.mr_cx_hecha(r.servicio_nombre, local(r.inicio, r.zona_horaria), res.ya_cancelada),
             teclados.mr_fin(),
         )
+        if not res.ya_cancelada:  # SPEC-005: aviso de cancelacion solo si hubo cambio real (AC-004-19)
+            await pedir_aviso(None if notificaciones is None else notificaciones.al_cancelar, ctx, r.id)
 
     # ------------------------------------------------------------------ Cancelar: destino de cada pantalla
     async def ir_a_lista(update: Update, context: Ctx, destino: str) -> None:
