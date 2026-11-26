@@ -147,6 +147,10 @@ def padre(actual: str) -> str:
         return actual.split("|")[1]
     if actual.startswith("rp:r:"):  # reporte -> elegir periodo (SPEC-014)
         return "rp:menu"
+    if actual.startswith("dp:d:"):  # SPEC-002: horas de un dia -> fechas del mismo servicio
+        return f"dp:f:{actual.removeprefix('dp:d:').rsplit(':', 1)[0]}:0"
+    if actual.startswith("dp:f:"):  # fechas -> servicios
+        return "dp:menu"
     return PRINCIPAL  # cfg:menu, emp:menu, cat:menu y cualquier otra
 
 

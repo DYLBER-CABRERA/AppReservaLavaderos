@@ -113,6 +113,10 @@ CB_AG_COK = "ag:cok:"  # + reserva_id: "Si, cancelar reserva" (43 bytes)
 CB_RP_MENU = "rp:menu"  # SPEC-014: Reportes (administrador)
 CB_RP_PERIODO = "rp:p:"  # + hoy | 7d | 30d | mes (OpcionPeriodo)
 CB_RP_RANGO = "rp:rango"  # periodo propio por texto dd/mm/aaaa dd/mm/aaaa
+CB_DP_MENU = "dp:menu"  # SPEC-002: Ver disponibilidad (cliente); sin estado en memoria (DEC-093)
+CB_DP_SPAG = "dp:sp:"  # + pagina de servicios
+CB_DP_FECHAS = "dp:f:"  # + servicio_id + ":" + pagina de fechas (como maximo 5 + 36 + 1 + 6 = 48 bytes)
+CB_DP_DIA = "dp:d:"  # + servicio_id + ":" + AAAA-MM-DD (52 bytes)
 CB_RP_VER = "rp:r:"  # + AAAAMMDD:AAAAMMDD:<pagina> (como maximo 5 + 17 + 1 + 6 = 29 bytes, DEC-092)
 
 
@@ -127,6 +131,7 @@ _ENTRADAS = {  # clave del menu -> callback de la funcionalidad ya construida
     "agenda": CB_AG_HOY,  # SPEC-007: empleado y administrador
     "atencion": CB_AG_HOY,  # P07-06: "Atender reservas" abre la misma agenda
     "reportes": CB_RP_MENU,  # SPEC-014: administrador
+    "disponibilidad": CB_DP_MENU,  # SPEC-002: cliente
 }
 
 
@@ -610,3 +615,32 @@ def rp_reporte(desde: date, hasta: date, pagina: int, total_paginas: int) -> Inl
         filas.append(nav)
     filas.append([_b("Actualizar", rp_ver_callback(desde, hasta, pagina)), _b("Otro periodo", CB_RP_MENU)])
     return _con_cancelar(*filas)
+
+
+# ---------------------------------------------------------------- Ver disponibilidad (SPEC-002, cliente)
+def dp_dia_callback(servicio_id: str, fecha: date) -> str:
+    """52 bytes: el servicio y la fecha viajan en el boton (sin estado en memoria, DEC-093)."""
+    return f"{CB_DP_DIA}{servicio_id}:{fecha.isoformat()}"
+
+
+def dp_fechas_callback(servicio_id: str, pagina: int = 0) -> str:
+    return f"{CB_DP_FECHAS}{servicio_id}:{pagina}"
+
+
+def dp_horas(servicio_id: str, fecha: date) -> InlineKeyboardMarkup:
+    return _con_cancelar(
+        [_b("Actualizar", dp_dia_callback(servicio_id, fecha))],
+        [_b("Otra fecha", dp_fechas_callback(servicio_id))],
+        [_b("Reservar este servicio", CB_RV_MENU)],
+    )
+
+
+def dp_sugerencias(servicio_id: str, fechas: list[tuple[str, date]]) -> InlineKeyboardMarkup:
+    """`fechas`: (etiqueta, fecha) de las otras fechas con cupo, en orden cronologico (AC-002-02)."""
+    botones = [_b(t, dp_dia_callback(servicio_id, f)) for t, f in fechas]
+    return _con_cancelar(*_rejilla(botones, 2), [_b("Otra fecha", dp_fechas_callback(servicio_id))])
+
+
+def dp_sin_disponibilidad(servicio_id: str, fecha: date) -> InlineKeyboardMarkup:
+    """Sin ningun dia con cupo: sin botones de fecha (AC-002-03)."""
+    return _con_cancelar([_b("Actualizar", dp_dia_callback(servicio_id, fecha))])

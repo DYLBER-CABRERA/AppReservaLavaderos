@@ -24,6 +24,7 @@ MENU: dict[Rol, list[tuple[str, str]]] = {
         ("reservar", "Reservar turno"),
         ("mis_reservas", "Mis reservas"),
         ("tarifas", "Ver servicios y tarifas"),
+        ("disponibilidad", "Ver disponibilidad"),  # SPEC-002
     ],
     Rol.EMPLEADO: [
         ("agenda", "Agenda del dia"),
@@ -871,3 +872,48 @@ def rp_paginas(rep: object) -> list[str]:
     dias = [f"{rv_fecha_larga(d.dia)}: {d.cantidad}" for d in r.por_dia]
     paginas += [f"{cabecera}\n{bloque}" for bloque in paginar_texto(dias, RP_LIMITE_PAGINA)]
     return paginas
+
+
+# ---------------------------------------------------------------- Ver disponibilidad (SPEC-002, cliente)
+DP_ELEGIR_SERVICIO = "¿De qué servicio quieres ver la disponibilidad?"
+DP_SIN_SERVICIOS = "No hay servicios disponibles en este momento."
+DP_DIA_SIN_ATENCION = "Ese día no hay atención. Elige otra fecha."
+DP_AVISO = "La disponibilidad puede cambiar; se confirma al reservar."
+DP_ERROR = "No pudimos consultar la disponibilidad. Toca Reintentar o Cancelar."
+DP_NO_VIGENTE = "Esta pantalla ya no está vigente. Abre Ver disponibilidad de nuevo desde el menú."
+DP_HORAS_POR_LINEA = 6  # DEC-096
+
+
+def dp_servicio_linea(n: int, nombre: str, duracion_min: int) -> str:
+    return f"{n}. {nombre[:120]} - {formato_duracion(duracion_min)}"
+
+
+def dp_elegir_fecha(servicio: str, duracion_min: int) -> str:
+    return (
+        f"Servicio: {servicio[:120]}\nDuración: {formato_duracion(duracion_min)}\n"
+        "¿Qué día quieres consultar?"
+    )
+
+
+def dp_horas(servicio: str, fecha: object, duracion_min: int, horas: list[str]) -> str:
+    """Inicios libres en lineas de 6 horas (DEC-096): como maximo 48 al dia, muy por debajo de 4096."""
+    filas = ["  ".join(horas[i : i + DP_HORAS_POR_LINEA]) for i in range(0, len(horas), DP_HORAS_POR_LINEA)]
+    return (
+        f"{servicio[:120]}, {rv_fecha_larga(fecha)}\nDuración: {formato_duracion(duracion_min)}\n"
+        "Horas libres para empezar:\n" + "\n".join(filas) + f"\n{DP_AVISO}"
+    )
+
+
+def dp_sin_cupo(servicio: str, fecha: object) -> str:
+    return (
+        f"No hay horas libres para {servicio[:120]} el {rv_fecha_larga(fecha)}.\n"
+        "Estas otras fechas tienen cupo:"
+    )
+
+
+def dp_sin_disponibilidad(servicio: str, fecha: object, dias: int) -> str:
+    unidad = "día" if dias == 1 else "días"
+    return (
+        f"No hay horas libres para {servicio[:120]} el {rv_fecha_larga(fecha)}.\n"
+        f"No hay disponibilidad en los próximos {dias} {unidad}."
+    )

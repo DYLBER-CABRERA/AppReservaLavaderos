@@ -12,6 +12,7 @@ from telegram.ext import CallbackQueryHandler, CommandHandler, ConversationHandl
 from src.interfaces.telegram.handlers import navegacion
 from src.interfaces.telegram.handlers.admin import crear_handlers_admin
 from src.interfaces.telegram.handlers.agenda import crear_handlers_agenda
+from src.interfaces.telegram.handlers.disponibilidad import crear_handlers_disponibilidad
 from src.interfaces.telegram.handlers.empleados import crear_handlers_empleados
 from src.interfaces.telegram.handlers.horarios_puestos import crear_handlers_horarios_puestos
 from src.interfaces.telegram.handlers.mis_reservas import crear_handlers_mis_reservas
@@ -298,3 +299,37 @@ def test_abrir_rango_de_fechas_conserva_su_propio_flujo_y_descarta_los_demas() -
         if nombre != "rp":
             assert clave not in context.user_data, nombre
             assert CLAVE not in convs[nombre]._conversations
+
+
+# SPEC-002: "Ver disponibilidad" no tiene paso de texto, pero todos sus botones pasan por el descarte central.
+@pytest.mark.ac("AC-002-15")
+def test_todos_los_botones_de_disponibilidad_pasan_por_el_descarte_central() -> None:
+    m = MagicMock()
+    handlers = crear_handlers_disponibilidad(m, m, m, m, None)
+    assert len(handlers) == 4
+    for h in handlers:
+        assert isinstance(h, CallbackQueryHandler)
+        assert getattr(h.callback, "propio", "x") is None, h.pattern  # envuelto por navegacion.entrada
+
+
+@pytest.mark.ac("AC-002-15")
+@pytest.mark.parametrize("boton", ["dp:menu", "dp:sp:1", "dp:f:", "dp:d:"])
+@pytest.mark.parametrize("pendiente", list(FLUJOS))
+def test_abrir_ver_disponibilidad_descarta_cada_flujo_de_texto_pendiente(boton: str, pendiente: str) -> None:
+    import asyncio
+    import re
+    from uuid import uuid4
+
+    m = MagicMock()
+    update, context, convs = _escenario()
+    handlers = crear_handlers_disponibilidad(m, m, m, m, None)
+    dato = {"dp:f:": f"dp:f:{uuid4()}:0", "dp:d:": f"dp:d:{uuid4()}:2026-11-24"}.get(boton, boton)
+    h = next(x for x in handlers if re.match(x.pattern, dato))
+    update.callback_query = SimpleNamespace(data=dato, answer=AsyncMock())
+    update.effective_message = SimpleNamespace(reply_text=AsyncMock())
+    try:
+        asyncio.run(h.callback(update, context))
+    except Exception:  # casos de uso MagicMock: solo interesa el descarte, que ocurre antes
+        pass
+    assert FLUJOS[pendiente] not in context.user_data
+    assert CLAVE not in convs[pendiente]._conversations

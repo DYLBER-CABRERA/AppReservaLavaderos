@@ -16,6 +16,7 @@ from src.interfaces.telegram.handlers.agenda import crear_handlers_agenda
 from src.interfaces.telegram.handlers.comun import crear_handlers
 from src.interfaces.telegram.handlers.consulta_tarifas import crear_handlers_consulta_tarifas
 from src.interfaces.telegram.handlers.demo import CambiarRolDemoFn, comandos_demo, registrar_demo
+from src.interfaces.telegram.handlers.disponibilidad import crear_handlers_disponibilidad
 from src.interfaces.telegram.handlers.empleados import crear_handlers_empleados
 from src.interfaces.telegram.handlers.horarios_puestos import crear_handlers_horarios_puestos
 from src.interfaces.telegram.handlers.mis_reservas import crear_handlers_mis_reservas
@@ -88,6 +89,9 @@ def crear_aplicacion(
             app.add_handler(h)
     if catalogo is not None and configuracion is not None and reservas is not None:  # SPEC-003
         for h in crear_handlers_reservas(identidad, catalogo, configuracion, reservas, reloj, notificaciones):
+            app.add_handler(h)
+        # SPEC-002 (cliente): Ver disponibilidad
+        for h in crear_handlers_disponibilidad(identidad, catalogo, configuracion, reservas, reloj):
             app.add_handler(h)
     if configuracion is not None and reservas is not None:  # SPEC-012 (puestos y sobrecupo)
         for h in crear_handlers_horarios_puestos(identidad, configuracion, reservas):
