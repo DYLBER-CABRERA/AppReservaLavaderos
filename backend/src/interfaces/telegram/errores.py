@@ -75,6 +75,10 @@ def mensaje_de_error(exc: Exception) -> str:
             return mensajes.TRANSICION_INVALIDA
         if codigo == "reserva_no_activa":
             return mensajes.RESERVA_NO_ACTIVA
+        if codigo == "periodo_invalido":  # SPEC-014: el dominio da el motivo
+            return mensajes.rp_periodo_invalido(exc.mensaje)
+        if codigo == "error_reporte":
+            return mensajes.RP_ERROR
         if codigo == "no_autorizado":
             return NO_AUTORIZADO
         if codigo == "no_encontrado":

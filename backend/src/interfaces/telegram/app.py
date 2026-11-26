@@ -20,11 +20,13 @@ from src.interfaces.telegram.handlers.empleados import crear_handlers_empleados
 from src.interfaces.telegram.handlers.horarios_puestos import crear_handlers_horarios_puestos
 from src.interfaces.telegram.handlers.mis_reservas import crear_handlers_mis_reservas
 from src.interfaces.telegram.handlers.navegacion import crear_handlers_navegacion
+from src.interfaces.telegram.handlers.reportes import crear_handlers_reportes
 from src.interfaces.telegram.handlers.reservas import crear_handlers_reservas
 from src.interfaces.telegram.handlers.servicios import crear_handlers_servicios
 from src.interfaces.telegram.handlers.tipos_tarifas import crear_handlers_tipos_tarifas
 from src.modules.catalogo.application import CatalogoApi
 from src.modules.configuracion.application import ConfiguracionApi
+from src.modules.consultas.application import ConsultasApi
 from src.modules.identidad_acceso.application import IdentidadApi
 from src.modules.notificaciones.application import NotificacionesApi
 from src.modules.reservas.application import ReservasApi
@@ -58,6 +60,7 @@ def crear_aplicacion(
     reservas: ReservasApi | None = None,
     reloj: Clock | None = None,
     notificaciones: NotificacionesApi | None = None,
+    consultas: ConsultasApi | None = None,
 ) -> Application:
     comandos = comandos_menu(cambiar_rol_demo)
 
@@ -99,6 +102,9 @@ def crear_aplicacion(
         # SPEC-007 (empleado y administrador) + SPEC-008 (gestion del administrador)
         for h in crear_handlers_agenda(identidad, reservas, configuracion, reloj, notificaciones):
             app.add_handler(h)
+    if consultas is not None:  # SPEC-014 (administrador)
+        for h in crear_handlers_reportes(identidad, consultas):
+            app.add_handler(h)
     for h in crear_handlers_navegacion(identidad):  # Cancelar sin estado en memoria (P11-11)
         app.add_handler(h)
     registrar_demo(app, cambiar_rol_demo)
@@ -115,8 +121,10 @@ def ejecutar_polling(
     reservas: ReservasApi | None = None,
     reloj: Clock | None = None,
     notificaciones: NotificacionesApi | None = None,
+    consultas: ConsultasApi | None = None,
 ) -> None:
     app = crear_aplicacion(
-        token, identidad, cambiar_rol_demo, configuracion, catalogo, reservas, reloj, notificaciones
+        token, identidad, cambiar_rol_demo, configuracion, catalogo, reservas, reloj, notificaciones,
+        consultas,
     )
     app.run_polling(allowed_updates=Update.ALL_TYPES)

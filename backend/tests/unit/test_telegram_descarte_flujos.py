@@ -15,6 +15,7 @@ from src.interfaces.telegram.handlers.agenda import crear_handlers_agenda
 from src.interfaces.telegram.handlers.empleados import crear_handlers_empleados
 from src.interfaces.telegram.handlers.horarios_puestos import crear_handlers_horarios_puestos
 from src.interfaces.telegram.handlers.mis_reservas import crear_handlers_mis_reservas
+from src.interfaces.telegram.handlers.reportes import crear_handlers_reportes
 from src.interfaces.telegram.handlers.reservas import crear_handlers_reservas
 from src.interfaces.telegram.handlers.servicios import crear_handlers_servicios
 from src.interfaces.telegram.handlers.tipos_tarifas import crear_handlers_tipos_tarifas
@@ -47,10 +48,10 @@ def _escenario() -> tuple[Any, Any, dict[str, ConversationHandler]]:
     return update, context, convs
 
 
-def test_los_siete_flujos_con_estado_estan_registrados() -> None:
+def test_los_ocho_flujos_con_estado_estan_registrados() -> None:
     assert FLUJOS == {
         "cfg": "cfg_flujo", "emp": "emp_flujo", "srv": "srv_flujo", "cat": "cat_flujo", "hp": "hp_flujo",
-        "rv": "rv_flujo", "ag": "ag_flujo",
+        "rv": "rv_flujo", "ag": "ag_flujo", "rp": "rp_flujo",  # SPEC-014: rango de fechas de los reportes
     }
 
 
@@ -123,6 +124,7 @@ def _crear() -> dict[str, ConversationHandler]:
         "hp": crear_handlers_horarios_puestos(m, m, m)[0],
         "rv": crear_handlers_reservas(m, m, m, m, None)[0],
         "ag": crear_handlers_agenda(m, m)[0],  # SPEC-007
+        "rp": crear_handlers_reportes(m, m)[0],  # SPEC-014
     }
 
 
@@ -250,5 +252,49 @@ def test_abrir_otra_fecha_conserva_su_propio_flujo_y_descarta_los_demas() -> Non
     assert context.user_data["ag_flujo"] == {"paso": "fecha"}  # el flujo recien abierto conserva su estado
     for nombre, clave in FLUJOS.items():
         if nombre != "ag":
+            assert clave not in context.user_data, nombre
+            assert CLAVE not in convs[nombre]._conversations
+
+
+# SPEC-014: "Rango de fechas" es un paso de texto propio (`rp`); sus botones pasan por el descarte central.
+@pytest.mark.ac("AC-014-17")
+@pytest.mark.parametrize("boton", ["rp:menu", "rp:p:hoy", "rp:rango", "rp:r:20261101:20261125:0"])
+@pytest.mark.parametrize("pendiente", [n for n in FLUJOS if n != "rp"])
+def test_abrir_reportes_descarta_los_flujos_de_texto_de_otras_conversaciones(boton: str, pendiente: str) -> None:
+    import asyncio
+    import re
+
+    m = MagicMock()
+    update, context, convs = _escenario()
+    conv = crear_handlers_reportes(m, m)[0]
+    h = next(x for x in conv.entry_points if re.match(x.pattern, boton))
+    update.callback_query = SimpleNamespace(data=boton, answer=AsyncMock())
+    update.effective_message = SimpleNamespace(reply_text=AsyncMock())
+    try:
+        asyncio.run(h.callback(update, context))
+    except Exception:  # casos de uso MagicMock
+        pass
+    assert FLUJOS[pendiente] not in context.user_data
+    assert CLAVE not in convs[pendiente]._conversations
+
+
+@pytest.mark.ac("AC-014-17")
+def test_abrir_rango_de_fechas_conserva_su_propio_flujo_y_descarta_los_demas() -> None:
+    import asyncio
+
+    from src.shared.contexto import Contexto, Rol
+
+    update, context, convs = _escenario()
+    m = MagicMock()
+    m.resolver_contexto = lambda tid, lav: Contexto(7, lav, Rol.ADMINISTRADOR)  # type: ignore[assignment]
+    update.callback_query = SimpleNamespace(data="rp:rango", answer=AsyncMock())
+    update.effective_message = SimpleNamespace(reply_text=AsyncMock())
+    context.user_data["lavadero_activo"] = "00000000-0000-0000-0000-000000000001"
+    conv = crear_handlers_reportes(m, m)[0]
+    h = next(x for x in conv.entry_points if x.pattern.match("rp:rango"))
+    asyncio.run(h.callback(update, context))
+    assert context.user_data["rp_flujo"] == {"paso": "rango"}
+    for nombre, clave in FLUJOS.items():
+        if nombre != "rp":
             assert clave not in context.user_data, nombre
             assert CLAVE not in convs[nombre]._conversations

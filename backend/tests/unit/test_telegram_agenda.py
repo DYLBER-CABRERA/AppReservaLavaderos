@@ -162,14 +162,14 @@ class Bot(BotBase):
 # ---------------------------------------------------------------- menu (reemplaza "proximamente")
 @pytest.mark.ac("AC-007-17")
 @pytest.mark.parametrize("rol", [Rol.EMPLEADO, Rol.ADMINISTRADOR])
-def test_el_menu_abre_la_agenda_real_y_reportes_sigue_proximamente(rol: Rol) -> None:
+def test_el_menu_abre_la_agenda_real_y_reportes_abre_su_pantalla(rol: Rol) -> None:
     kb = teclados.menu_por_rol(rol).inline_keyboard
     botones = {b.text: b.callback_data for f in kb for b in f}
     assert botones["Agenda del dia"] == "ag:hoy"
     if rol is Rol.EMPLEADO:
         assert botones["Atender reservas"] == "ag:hoy"
     else:
-        assert botones["Reportes (proximamente)"] == f"{teclados.CB_PROX}reportes"  # SPEC-014: no se toca
+        assert botones["Reportes"] == teclados.CB_RP_MENU  # SPEC-014 ya construido
     assert not [t for t in botones if "Agenda" in t and "proximamente" in t.lower()]
 
 

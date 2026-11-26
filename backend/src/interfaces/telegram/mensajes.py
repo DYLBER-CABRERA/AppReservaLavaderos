@@ -1,8 +1,11 @@
 """Textos de usuario (espanol, simples y cortos)."""
 from __future__ import annotations
 
+from typing import Any
+
 from src.modules.reservas.application import EstadoReserva
 from src.shared.contexto import Rol
+from src.shared.paginacion import paginar_texto
 
 PEDIR_NOMBRE = "Hola. Para registrarte escribe tu nombre."
 CANCELADO = "Listo, cancelado. Para empezar de nuevo usa el enlace del lavadero."
@@ -790,3 +793,81 @@ def aviso_cambio(lavadero: str, servicio: str, tipo: str, inicio: object) -> str
 
 def aviso_cancelacion(lavadero: str, servicio: str, tipo: str, inicio: object) -> str:
     return f"Tu reserva fue cancelada.\n{_aviso_datos(lavadero, servicio, tipo, inicio)}"
+
+
+# ---------------------------------------------------------------- Reportes (SPEC-014, administrador)
+RP_MENU = "Reportes. ¿De qué periodo quieres el resumen?"
+RP_PEDIR_RANGO = (
+    "Escribe el periodo como dd/mm/aaaa dd/mm/aaaa (máximo 366 días).\nEjemplo: 01/11/2026 30/11/2026"
+)
+RP_CANCELADO = "Listo, no se generó ningún reporte."
+RP_ERROR = "No pudimos generar el reporte. Toca Reintentar o Cancelar."
+RP_NO_VIGENTE = "Esta pantalla ya no está vigente. Abre Reportes de nuevo desde el menú."
+RP_SIN_RESERVAS = "Sin reservas en el periodo."
+RP_LIMITE_PAGINA = 3800  # BR-21: margen bajo los 4096 caracteres para la cabecera y el pie
+
+
+def rp_periodo_invalido(motivo: str) -> str:
+    return f"Periodo no válido: {motivo}.\n{RP_PEDIR_RANGO}"
+
+
+def formato_porcentaje(valor: object) -> str:
+    """50,0 % (un decimal, coma decimal)."""
+    return f"{valor:.1f}".replace(".", ",") + " %"  # type: ignore[str-format]
+
+
+def _rp_titulo(desde: object, hasta: object) -> str:
+    if desde == hasta:
+        return f"Reporte del {rv_fecha_larga(desde)}"
+    return f"Reporte del {rv_fecha_larga(desde)} al {rv_fecha_larga(hasta)}"
+
+
+def rp_resumen(rep: object) -> str:
+    """Pagina 1: las cuatro secciones del Resumen (AC-014-03). `rep` es un ReporteDto."""
+    r: Any = rep
+    lineas = [_rp_titulo(r.periodo.desde, r.periodo.hasta), f"Actualizado: {fecha_hora(r.generado_en)}"]
+    if r.sin_reservas:
+        lineas.append(RP_SIN_RESERVAS)
+    lineas += ["", "1. Reservas por periodo", f"Total: {r.total_reservas}"]
+    lineas += [f"- {mr_estado(e.estado)}: {e.cantidad}" for e in r.por_estado]
+    if not r.sin_reservas:
+        lineas.append("El detalle por día está en las páginas siguientes.")
+    lineas += ["", "2. Servicios más solicitados"]
+    if r.servicios_mas_solicitados:
+        lineas += [
+            f"{i}. {s.nombre[:80]}: {s.reservas} reserva{'s' if s.reservas != 1 else ''}"
+            for i, s in enumerate(r.servicios_mas_solicitados, start=1)
+        ]
+    else:
+        lineas.append("Sin reservas.")
+    o = r.ocupacion
+    lineas += ["", "3. Ocupación"]
+    if o.porcentaje is None:
+        lineas.append("Sin horario de atención en el periodo.")
+    else:
+        lineas.append(
+            f"{formato_porcentaje(o.porcentaje)} ({o.franjas_ocupadas} de {o.franjas_disponibles} "
+            "franjas de 30 min)"
+        )
+    c = r.cancelaciones
+    lineas += [
+        "", "4. Cancelaciones", f"Total: {c.total} ({formato_porcentaje(c.porcentaje)} de las reservas)",
+        f"- Por el cliente: {c.por_cliente}", f"- Por el negocio: {c.por_negocio}",
+    ]
+    if c.sin_responsable:
+        lineas.append(f"- Sin responsable registrado: {c.sin_responsable}")
+    return "\n".join(lineas)
+
+
+def rp_paginas(rep: object) -> list[str]:
+    """Pagina 1 = resumen; las siguientes = conteo de cada dia del periodo con `paginar_texto` (AC-014-01,
+    DEC-092). Se muestran todos los dias, tambien los de cero, para que la suma coincida con el total
+    (P14-06). Sin reservas no hay paginas de detalle."""
+    r: Any = rep
+    paginas = [rp_resumen(r)]
+    if r.sin_reservas:
+        return paginas
+    cabecera = f"Reservas por día ({r.total_reservas} en total):"
+    dias = [f"{rv_fecha_larga(d.dia)}: {d.cantidad}" for d in r.por_dia]
+    paginas += [f"{cabecera}\n{bloque}" for bloque in paginar_texto(dias, RP_LIMITE_PAGINA)]
+    return paginas

@@ -110,6 +110,10 @@ CB_AG_ALT = "ag:a:"  # + indice de la alternativa (hasta 5)
 CB_AG_MOK = "ag:mok:"  # + reserva_id + ":" + AAAAMMDDHHMM (inicio del resumen, BUG-004-01): 56 bytes
 CB_AG_CX = "ag:cx:"  # + reserva_id: "Cancelar esta reserva" (42 bytes)
 CB_AG_COK = "ag:cok:"  # + reserva_id: "Si, cancelar reserva" (43 bytes)
+CB_RP_MENU = "rp:menu"  # SPEC-014: Reportes (administrador)
+CB_RP_PERIODO = "rp:p:"  # + hoy | 7d | 30d | mes (OpcionPeriodo)
+CB_RP_RANGO = "rp:rango"  # periodo propio por texto dd/mm/aaaa dd/mm/aaaa
+CB_RP_VER = "rp:r:"  # + AAAAMMDD:AAAAMMDD:<pagina> (como maximo 5 + 17 + 1 + 6 = 29 bytes, DEC-092)
 
 
 _ENTRADAS = {  # clave del menu -> callback de la funcionalidad ya construida
@@ -122,6 +126,7 @@ _ENTRADAS = {  # clave del menu -> callback de la funcionalidad ya construida
     "mis_reservas": CB_MR_MENU,
     "agenda": CB_AG_HOY,  # SPEC-007: empleado y administrador
     "atencion": CB_AG_HOY,  # P07-06: "Atender reservas" abre la misma agenda
+    "reportes": CB_RP_MENU,  # SPEC-014: administrador
 }
 
 
@@ -576,3 +581,32 @@ def ag_cx_confirmar(reserva_id: str) -> InlineKeyboardMarkup:
 
 def ag_fin(lista_cb: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup([[_b("Volver a la agenda", lista_cb)]])
+
+
+# ---------------------------------------------------------------- Reportes (SPEC-014)
+def rp_ver_callback(desde: date, hasta: date, pagina: int) -> str:
+    """El periodo viaja en el boton (DEC-092): la pagina no depende del estado en memoria."""
+    return f"{CB_RP_VER}{desde:%Y%m%d}:{hasta:%Y%m%d}:{pagina}"
+
+
+def rp_menu() -> InlineKeyboardMarkup:
+    return _con_cancelar(
+        [_b("Hoy", f"{CB_RP_PERIODO}hoy")],
+        [_b("Últimos 7 días", f"{CB_RP_PERIODO}7d")],
+        [_b("Últimos 30 días", f"{CB_RP_PERIODO}30d")],
+        [_b("Este mes", f"{CB_RP_PERIODO}mes")],
+        [_b("Rango de fechas", CB_RP_RANGO)],
+    )
+
+
+def rp_reporte(desde: date, hasta: date, pagina: int, total_paginas: int) -> InlineKeyboardMarkup:
+    filas = []
+    nav = []
+    if pagina > 0:
+        nav.append(_b("◀ Anterior", rp_ver_callback(desde, hasta, pagina - 1)))
+    if pagina + 1 < total_paginas:
+        nav.append(_b("Siguiente ▶", rp_ver_callback(desde, hasta, pagina + 1)))
+    if nav:
+        filas.append(nav)
+    filas.append([_b("Actualizar", rp_ver_callback(desde, hasta, pagina)), _b("Otro periodo", CB_RP_MENU)])
+    return _con_cancelar(*filas)

@@ -32,7 +32,8 @@ NAV = "nav_cancelar"
 PRINCIPAL = "principal"
 # Datos en memoria de cada flujo del administrador; Cancelar los descarta todos (un texto posterior
 # a un flujo cancelado cae en "pantalla no vigente" en vez de seguir un paso viejo).
-FLUJOS = ("cfg_flujo", "emp_flujo", "srv_flujo", "cat_flujo", "hp_flujo", "ag_flujo", "mr_mod", "ag_mod")
+FLUJOS = ("cfg_flujo", "emp_flujo", "srv_flujo", "cat_flujo", "hp_flujo", "ag_flujo", "mr_mod", "ag_mod",
+          "rp_flujo")
 
 _RENDER: dict[str, Renderizador] = {}
 
@@ -58,6 +59,7 @@ CONVERSACIONES = {
     "hp": "hp_flujo",
     "rv": "rv_flujo",
     "ag": "ag_flujo",  # SPEC-007: "Otra fecha" de la agenda (texto dd/mm/aaaa)
+    "rp": "rp_flujo",  # SPEC-014: "Rango de fechas" de los reportes (texto dd/mm/aaaa dd/mm/aaaa)
 }
 
 
@@ -143,6 +145,8 @@ def padre(actual: str) -> str:
         return actual.split("|")[1]
     if actual.startswith("ag:ver|"):  # detalle de la agenda -> la agenda de la que vino
         return actual.split("|")[1]
+    if actual.startswith("rp:r:"):  # reporte -> elegir periodo (SPEC-014)
+        return "rp:menu"
     return PRINCIPAL  # cfg:menu, emp:menu, cat:menu y cualquier otra
 
 

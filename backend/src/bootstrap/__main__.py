@@ -19,6 +19,7 @@ def main() -> int:
     ejecutar_polling(
         token, app.identidad, app.cambiar_rol_demo, app.configuracion, app.catalogo, app.reservas, app.reloj,
         notificaciones=app.notificaciones,  # SPEC-005: avisos y job (P05-10)
+        consultas=app.consultas,  # SPEC-014: reportes
     )
     return 0
 
