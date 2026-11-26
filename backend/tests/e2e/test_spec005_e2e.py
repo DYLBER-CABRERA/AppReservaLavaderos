@@ -504,3 +504,98 @@ def test_e2e_las_filas_creadas_tienen_tipos_y_estados_validos_y_lavadero(esc, an
     assert {e for _, e, _ in filas} <= {"pendiente", "enviado", "fallido", "anulado"}
     assert {e for _, e, _ in filas} >= {"pendiente", "fallido", "anulado", "enviado"}
     assert {lav for *_, lav in filas} == {esc.lav}
+
+
+# ================================================================== pruebas anadidas por la verificacion por mutacion
+@pytest.mark.ac("AC-005-08")
+@pytest.mark.ac("AC-005-09")
+def test_e2e_si_falla_registrar_el_resultado_de_un_aviso_el_tick_sigue_con_los_demas(esc):
+    """Mutante N03 (bucle.py: `continue` -> `raise`): un fallo al registrar un resultado no corta el lote."""
+    c1, c2 = (nombrar(esc, esc.nuevo_usuario("cliente"), n) for n in ("Ana", "Beto"))
+    r1, r2 = reservar(bot_c(esc, c1), esc, 2, "1000"), reservar(bot_c(esc, c2), esc, 2, "1100")
+    real = notificaciones_de(esc)
+    llamadas = {"n": 0}
+
+    def registrar(aviso, resultado):
+        llamadas["n"] += 1
+        if llamadas["n"] == 1:
+            raise RuntimeError("base caida un instante")
+        return real.registrar_resultado(aviso, resultado)
+
+    tg = TelegramFalso()
+    tick(replace(real, registrar_resultado=registrar), tg)
+    assert sorted(c for c, _ in tg.enviados) == sorted([tg_de(esc, c1), tg_de(esc, c2)])
+    conf = sorted(next(a for a in avisos(esc, r) if a[0] == "confirmacion")[1] for r in (r1, r2))
+    assert conf == ["enviado", "pendiente"]  # el no registrado queda arrendado y se reintentara (al menos una vez)
+
+
+@pytest.mark.ac("AC-005-10")
+def test_e2e_si_no_se_puede_leer_la_reserva_tres_veces_la_fila_queda_fallida(esc, cliente):
+    """Mutante N06 (`intentos + 1 >= MAX_INTENTOS` -> `>`): la lectura de la reserva que falla cuenta como intento."""
+    rid = reservar(cliente, esc, 2, "1000")
+
+    def roto(*_a, **_k):
+        raise RuntimeError("lectura de la reserva caida")
+
+    rota = componer_notificaciones(esc.sf, esc.identidad, esc.configuracion,
+                                   replace(esc.reservas, obtener_para_aviso=roto), esc.reloj)
+    tg = TelegramFalso()
+    for _ in range(3):
+        tick(rota, tg)
+        esc.reloj.avanzar(timedelta(seconds=60))
+    conf = next(a for a in avisos(esc, rid) if a[0] == "confirmacion")
+    assert conf[1:4:2] == ("fallido", 3) and tg.enviados == []
+
+
+class _TelegramQueModificaAlEnviar(TelegramFalso):
+    """Mientras se envia el primer recordatorio, la clienta mueve la reserva (y se anulan sus pendientes); el envio
+    en curso termina con un error transitorio."""
+
+    def __init__(self, al_enviar) -> None:
+        super().__init__()
+        self.al_enviar = al_enviar
+
+    async def send_message(self, chat_id: int, text: str, **k) -> None:
+        if text.startswith("Recordatorio") and self.al_enviar is not None:
+            accion, self.al_enviar = self.al_enviar, None
+            accion()
+            raise TimedOut()
+        await super().send_message(chat_id, text, **k)
+
+
+@pytest.mark.ac("AC-005-04")
+@pytest.mark.ac("AC-005-07")
+def test_e2e_un_recordatorio_anulado_mientras_se_enviaba_no_revive_tras_un_error_transitorio(esc, ana, cliente):
+    """Mutante N07 (`solo_si_pendiente=True` -> `False`): el resultado del envio no pisa una fila ya `anulado`."""
+    from src.modules.reservas.application import ModificarReservaCmd
+
+    rid = reservar(cliente, esc, 2, "1000")
+    tick(notificaciones_de(esc), TelegramFalso())  # confirmacion
+    esc.reloj.fijar(local(2, 10) - H24)
+
+    def mover_ahora() -> None:
+        esc.reservas.confirmar_modificacion(ModificarReservaCmd(rid, local(3, 10)), ana)
+        notificaciones_de(esc).al_modificar(ana, rid)
+
+    tg = _TelegramQueModificaAlEnviar(mover_ahora)
+    tick(notificaciones_de(esc), tg)
+    assert fila(esc, rid)[1] == local(3, 10)
+    p = pendientes(esc, rid)  # falla si quedan dos `recordatorio_1` pendientes
+    assert p["recordatorio_1"] == local(3, 10) - H24
+    viejo = [a for a in avisos(esc, rid) if a[0] == "recordatorio_1" and a[2] != local(3, 10) - H24]
+    assert [(a[1], a[3]) for a in viejo] == [("anulado", 1)]  # el arrendado en vuelo sigue anulado
+
+
+@pytest.mark.ac("AC-005-12")
+def test_e2e_cada_tick_reclama_un_lote_de_20_y_el_resto_sale_en_el_siguiente(esc):
+    """Mutante N17 (LOTE 20 -> 19): DEC-083 fija lotes de 20 filas por tick."""
+    esc.sql("UPDATE lavadero SET puestos = 25 WHERE id = :l", l=esc.lav)
+    notif = notificaciones_de(esc)
+    for _ in range(21):
+        c = esc.nuevo_usuario("cliente")
+        notif.al_confirmar(c, esc.confirmar(local(2, 10), ctx=c).reserva.id)
+    tg = TelegramFalso()
+    tick(notif, tg)
+    assert len(tg.enviados) == 20
+    tick(notif, tg)
+    assert len(tg.enviados) == 21

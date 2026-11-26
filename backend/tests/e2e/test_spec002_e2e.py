@@ -408,3 +408,14 @@ def test_e2e_toda_hora_ofrecida_la_acepta_preparar_reserva_y_ninguna_otra(esc, a
             aceptada = False
         assert aceptada == (hh in ofrecidas), hh
     assert ofrecidas
+
+
+@pytest.mark.ac("AC-002-03")
+def test_e2e_si_la_ventana_solo_tiene_el_dia_consultado_y_esta_lleno_informa_sin_disponibilidad(esc, cliente):
+    """Mutante D07 (sin el retorno temprano cuando no hay otras fechas candidatas): no debe fallar."""
+    esc.sql("UPDATE lavadero SET max_anticipacion_dias = 1 WHERE id = :l", l=esc.lav)
+    esc.sql("DELETE FROM horario_atencion WHERE lavadero_id = :l AND dia_semana = :d", l=esc.lav, d=dia(1).weekday())
+    llenar(esc, 0, desde=10)
+    consultar(cliente, esc, 0)
+    assert cliente.texto == ("No hay horas libres para Lavado el lun 04/03/2030.\n"
+                             "No hay disponibilidad en los próximos 1 día.")

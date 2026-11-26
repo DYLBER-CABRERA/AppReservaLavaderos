@@ -392,3 +392,27 @@ def test_e2e_abrir_otra_pantalla_descarta_el_paso_de_texto_del_rango(esc, adm):
     assert admin.texto.startswith("Agenda del")
     assert not admin.hay_handler(texto="01/03/2030 04/03/2030")
     assert espia.llamadas == 0 and "rp_flujo" not in admin.data
+
+
+# ================================================================== BUG-014-01 (hallado por la verificacion por mutacion)
+@pytest.mark.ac("AC-014-10")
+@pytest.mark.ac("BUG-014-01")
+def test_e2e_bug_014_01_la_cancelacion_de_un_cliente_que_luego_pasa_a_empleado_cuenta_como_del_negocio(esc, admin, ana):
+    """Afirma el comportamiento ACTUAL (defecto): el desglose usa el rol VIGENTE de la membresia responsable, y
+    SPEC-013 convierte al cliente en empleado en la MISMA membresia (AC-013-01). Al corregirlo, esta prueba debe
+    esperar "Por el cliente: 1 / Por el negocio: 0". Tambien mata el mutante R03 (`is not CLIENTE` -> `is ADMINISTRADOR`)."""
+    rid = reserva(esc, ana, local(2, 10))
+    cliente = bot_c(esc, ana)
+    cliente.toca(f"{teclados.CB_MR_CX}{rid}")
+    cliente.toca(f"{teclados.CB_MR_COK}{rid}")  # la cancela ella, como cliente
+    rango(admin, "06/03/2030 06/03/2030")
+    assert "- Por el cliente: 1\n- Por el negocio: 0" in admin.texto
+    tid = esc.escalar("SELECT telegram_id FROM usuario WHERE id = :u", u=ana.usuario_id)
+    admin.toca(teclados.CB_EMP_MENU)
+    admin.toca(teclados.CB_EMP_VINCULAR)
+    admin.escribe(str(tid))
+    admin.toca(teclados.CB_EMP_SIN_NOMBRE)
+    admin.toca(teclados.CB_EMP_OK_VIN)  # SPEC-013: pasa a empleado en la misma membresia
+    assert esc.escalar("SELECT rol FROM membresia WHERE usuario_id = :u", u=ana.usuario_id) == "empleado"
+    admin.toca(ver(dia(2), dia(2)))  # Actualizar
+    assert "- Por el cliente: 0\n- Por el negocio: 1" in admin.texto  # DEFECTO: deberia seguir siendo del cliente
