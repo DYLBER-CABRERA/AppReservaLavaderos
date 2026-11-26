@@ -219,3 +219,32 @@ def mas_cercanos(
     """Hasta `maximo` inicios libres mas cercanos al pedido (empata el mas temprano), en orden cronologico."""
     candidatos = sorted((x for x in libres if x != pedido), key=lambda x: (abs(x - pedido), x))[:maximo]
     return tuple(sorted(candidatos))
+
+
+def fechas_con_atencion(
+    ahora: datetime, zona: ZoneInfo, horario: Horario, min_horas: int, max_dias: int
+) -> list[date]:
+    """DEC-095, AC-002-06: dias locales con atencion que tienen algun tramo dentro de la ventana de reservar
+    `[ahora + minimo, ahora + maximo]` (mismos limites que `ventana_valida`). En orden cronologico."""
+    minimo = ahora.astimezone(UTC) + timedelta(hours=min_horas)
+    maximo = ahora.astimezone(zona) + timedelta(days=max_dias)
+    dia, ultimo = minimo.astimezone(zona).date(), maximo.date()
+    fechas: list[date] = []
+    while dia <= ultimo:
+        tramos = unir_tramos(horario.get(dia.weekday(), ()))
+        if any(
+            datetime.combine(dia, c, tzinfo=zona) > minimo and datetime.combine(dia, a, tzinfo=zona) <= maximo
+            for a, c in tramos
+        ):
+            fechas.append(dia)
+        dia += timedelta(days=1)
+    return fechas
+
+
+def fechas_mas_cercanas(
+    referencia: date, fechas: Sequence[date], maximo: int = MAX_ALTERNATIVAS
+) -> tuple[date, ...]:
+    """Hasta `maximo` fechas distintas de la referencia, las mas cercanas (empate: la mas temprana), en orden
+    cronologico (AC-002-02)."""
+    candidatas = sorted((f for f in fechas if f != referencia), key=lambda f: (abs((f - referencia).days), f))
+    return tuple(sorted(candidatas[:maximo]))

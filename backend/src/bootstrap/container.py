@@ -72,6 +72,7 @@ from src.modules.reservas.application import (
     ConfirmarModificacion,
     ConfirmarReserva,
     ConsultarAgenda,
+    ConsultarDisponibilidadServicio,
     ConsultarFranjasLibres,
     ConsultarFranjasParaModificar,
     ConsultarSobrecupo,
@@ -83,6 +84,7 @@ from src.modules.reservas.application import (
     PrepararModificacion,
     PrepararReserva,
     ReservasApi,
+    SugerirFechasConCupo,
 )
 from src.modules.reservas.infrastructure.sql import ReservasUowSql
 from src.shared.clock import Clock, RelojSistema
@@ -211,6 +213,8 @@ def componer_reservas(
         preparar_cancelacion_negocio=PrepararCancelacion(*args, politica=admin),
         confirmar_cancelacion_negocio=ConfirmarCancelacion(*args, politica=admin),
         obtener_para_aviso=ObtenerReservaParaAviso(*args),
+        consultar_disponibilidad=ConsultarDisponibilidadServicio(*args),
+        sugerir_fechas_con_cupo=SugerirFechasConCupo(*args),
     )
 
 

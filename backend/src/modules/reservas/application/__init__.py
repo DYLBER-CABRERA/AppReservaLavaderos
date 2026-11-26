@@ -22,6 +22,10 @@ from src.modules.reservas.application.casos_uso_cambios import (
     PrepararCancelacion,
     PrepararModificacion,
 )
+from src.modules.reservas.application.casos_uso_disponibilidad import (
+    ConsultarDisponibilidadServicio,
+    SugerirFechasConCupo,
+)
 from src.modules.reservas.application.casos_uso_historial import (
     ListarMisReservas,
     ObtenerMiReserva,
@@ -34,6 +38,8 @@ from src.modules.reservas.application.dto import (
     ConsultarFranjasCmd,
     ConsultarFranjasModificarCmd,
     DetalleAgendaDto,
+    DisponibilidadDto,
+    FechasConCupoDto,
     FranjasLibresDto,
     FranjaSobrecupoDto,
     ItemAgendaDto,
@@ -101,22 +107,24 @@ class ReservasApi:
     confirmar_cancelacion_negocio: ConfirmarCancelacion = field(default=None)  # type: ignore[assignment]
     # SPEC-005: lectura interna para notificaciones (sin autorizacion de rol)
     obtener_para_aviso: ObtenerReservaParaAviso = field(default=None)  # type: ignore[assignment]
+    # SPEC-002: consulta de disponibilidad del cliente (sin tipo ni tarifa) y fechas sugeridas
+    consultar_disponibilidad: ConsultarDisponibilidadServicio = field(default=None)  # type: ignore[assignment]
+    sugerir_fechas_con_cupo: SugerirFechasConCupo = field(default=None)  # type: ignore[assignment]
 
 
 __all__ = [
     "ESTADOS_ACTIVOS", "OBSERVACIONES_MAX", "POLITICA_ADMINISTRADOR", "POLITICA_CLIENTE", "TAMANO_AGENDA",
-    "AgendaDto",
-    "CambiarEstadoReserva", "ConfirmarCancelacion", "ConfirmarModificacion", "ConfirmarReserva",
-    "ConfirmarReservaCmd", "ConsultarAgenda", "ConsultarFranjasCmd", "ConsultarFranjasLibres",
-    "ConsultarFranjasModificarCmd", "ConsultarFranjasParaModificar", "ConsultarSobrecupo", "DetalleAgendaDto",
-    "ErrorGuardado", "EstadoReserva", "FranjaSobrecupoDto", "FranjasLibresDto", "FueraDeHorario",
-    "FueraDeLimiteCambio", "FueraDeVentana", "InicioEnElPasado", "InicioNoAlineado", "ItemAgendaDto",
-    "ListarMisReservas", "ModificarReservaCmd", "ObservacionesInvalidas", "ObtenerMiReserva",
-    "ObtenerReservaDeAgenda", "ObtenerReservaParaAviso", "PoliticaCambio", "PrepararCancelacion",
-    "PrepararModificacion", "PrepararReserva", "PrepararReservaCmd", "ReservaDto", "ReservaNoActiva",
-    "ReservaNoModificable", "ReservaParaAvisoDto",
-    "ReservasApi", "ResultadoCambioEstadoDto", "ResultadoCancelacionDto", "ResultadoConfirmacionDto",
-    "ResultadoModificacionDto", "ResumenModificacionDto", "ResumenReservaDto", "ServicioInactivo",
-    "SinCambios", "SinCupo", "SinTarifa", "SobrecupoDto", "SolicitudInvalida", "TipoVehiculoInactivo",
-    "TransicionInvalida", "VistaReservas",
+    "AgendaDto", "CambiarEstadoReserva", "ConfirmarCancelacion", "ConfirmarModificacion", "ConfirmarReserva",
+    "ConfirmarReservaCmd", "ConsultarAgenda", "ConsultarDisponibilidadServicio", "ConsultarFranjasCmd",
+    "ConsultarFranjasLibres", "ConsultarFranjasModificarCmd", "ConsultarFranjasParaModificar",
+    "ConsultarSobrecupo", "DetalleAgendaDto", "DisponibilidadDto", "ErrorGuardado", "EstadoReserva",
+    "FechasConCupoDto", "FranjaSobrecupoDto", "FranjasLibresDto", "FueraDeHorario", "FueraDeLimiteCambio",
+    "FueraDeVentana", "InicioEnElPasado", "InicioNoAlineado", "ItemAgendaDto", "ListarMisReservas",
+    "ModificarReservaCmd", "ObservacionesInvalidas", "ObtenerMiReserva", "ObtenerReservaDeAgenda",
+    "ObtenerReservaParaAviso", "PoliticaCambio", "PrepararCancelacion", "PrepararModificacion",
+    "PrepararReserva", "PrepararReservaCmd", "ReservaDto", "ReservaNoActiva", "ReservaNoModificable",
+    "ReservaParaAvisoDto", "ReservasApi", "ResultadoCambioEstadoDto", "ResultadoCancelacionDto",
+    "ResultadoConfirmacionDto", "ResultadoModificacionDto", "ResumenModificacionDto", "ResumenReservaDto",
+    "ServicioInactivo", "SinCambios", "SinCupo", "SinTarifa", "SobrecupoDto", "SolicitudInvalida",
+    "SugerirFechasConCupo", "TipoVehiculoInactivo", "TransicionInvalida", "VistaReservas",
 ]

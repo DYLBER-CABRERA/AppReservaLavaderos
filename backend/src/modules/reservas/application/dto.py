@@ -84,6 +84,39 @@ class ReservaDto:
     observaciones: str | None
 
 
+@dataclass(frozen=True, slots=True)
+class DisponibilidadDto:
+    """SPEC-002: inicios libres de un dia para un servicio (sin tipo ni tarifa, DEC-094), en la zona del
+    lavadero. `sin_cupo`: la interfaz pide `sugerir_fechas_con_cupo` (AC-002-02)."""
+
+    fecha: date
+    zona_horaria: str
+    servicio_id: UUID
+    servicio_nombre: str
+    duracion_minutos: int
+    inicios: tuple[datetime, ...]
+
+    @property
+    def sin_cupo(self) -> bool:
+        return not self.inicios
+
+
+@dataclass(frozen=True, slots=True)
+class FechasConCupoDto:
+    """SPEC-002: hasta 5 otras fechas con cupo, en orden cronologico (AC-002-02). Sin fechas: "No hay
+    disponibilidad en los proximos N dias" con N = `dias_ventana` (AC-002-03)."""
+
+    servicio_id: UUID
+    servicio_nombre: str
+    fecha_referencia: date
+    fechas: tuple[date, ...]
+    dias_ventana: int
+
+    @property
+    def sin_disponibilidad(self) -> bool:
+        return not self.fechas
+
+
 class VistaReservas(StrEnum):
     """Vistas de "Mis reservas" (SPEC-006, DEC-052, DEC-053)."""
 
