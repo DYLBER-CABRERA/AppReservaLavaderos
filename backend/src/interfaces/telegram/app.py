@@ -84,7 +84,8 @@ def crear_aplicacion(
     if reservas is not None:  # SPEC-006 (cliente)
         for h in crear_handlers_mis_reservas(identidad, reservas, configuracion, reloj):  # + SPEC-004
             app.add_handler(h)
-        for h in crear_handlers_agenda(identidad, reservas):  # SPEC-007 (empleado y administrador)
+        # SPEC-007 (empleado y administrador) + SPEC-008 (gestion del administrador)
+        for h in crear_handlers_agenda(identidad, reservas, configuracion, reloj):
             app.add_handler(h)
     for h in crear_handlers_navegacion(identidad):  # Cancelar sin estado en memoria (P11-11)
         app.add_handler(h)

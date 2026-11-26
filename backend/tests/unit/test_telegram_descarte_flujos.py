@@ -200,6 +200,36 @@ def test_abrir_la_agenda_descarta_los_flujos_de_texto_de_otras_conversaciones(
     assert CLAVE not in convs[pendiente]._conversations
 
 
+@pytest.mark.ac("AC-008-14")
+@pytest.mark.parametrize(
+    "boton",
+    ["ag:mod:", "ag:cx:", "ag:cok:", "ag:mok:", "ag:md:2026-11-24", "ag:mdp:1", "ag:h:1030", "ag:hp:0", "ag:a:0"],
+)
+@pytest.mark.parametrize("pendiente", [n for n in FLUJOS if n != "ag"])
+def test_los_botones_de_gestion_del_administrador_descartan_los_flujos_de_texto(boton: str, pendiente: str) -> None:
+    """SPEC-008: modificar y cancelar desde la agenda pasan por el descarte central de la conversacion `ag`."""
+    import asyncio
+    import re
+    from uuid import uuid4
+
+    m = MagicMock()
+    update, context, convs = _escenario()
+    conv = crear_handlers_agenda(m, m, m, None)[0]
+    dato = f"{boton}{uuid4()}" if boton.endswith(":") else boton
+    if boton == "ag:mok:":
+        dato += ":202611241030"
+    h = next(x for x in conv.entry_points if re.match(x.pattern, dato))
+    assert getattr(h.callback, "propio", None) == "ag"
+    update.callback_query = SimpleNamespace(data=dato, answer=AsyncMock())
+    update.effective_message = SimpleNamespace(reply_text=AsyncMock())
+    try:
+        asyncio.run(h.callback(update, context))
+    except Exception:  # casos de uso MagicMock
+        pass
+    assert FLUJOS[pendiente] not in context.user_data
+    assert CLAVE not in convs[pendiente]._conversations
+
+
 @pytest.mark.ac("AC-007-17")
 def test_abrir_otra_fecha_conserva_su_propio_flujo_y_descarta_los_demas() -> None:
     import asyncio

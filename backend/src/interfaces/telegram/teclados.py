@@ -101,6 +101,15 @@ CB_AG_OTRA = "ag:otra"
 CB_AG_VER = "ag:ver:"  # + reserva_id (UUID, 36): 43 bytes
 CB_AG_INI = "ag:ini:"  # + reserva_id: iniciar atencion (43 bytes)
 CB_AG_FIN = "ag:fin:"  # + reserva_id: finalizar (43 bytes)
+CB_AG_MOD = "ag:mod:"  # SPEC-008 (administrador): + reserva_id, "Modificar fecha" (43 bytes)
+CB_AG_MFECHA = "ag:md:"  # + AAAA-MM-DD (la reserva viaja en el estado)
+CB_AG_MFECHA_PAG = "ag:mdp:"  # + pagina de fechas
+CB_AG_HORA = "ag:h:"  # + HHMM
+CB_AG_HORA_PAG = "ag:hp:"  # + pagina de horas
+CB_AG_ALT = "ag:a:"  # + indice de la alternativa (hasta 5)
+CB_AG_MOK = "ag:mok:"  # + reserva_id + ":" + AAAAMMDDHHMM (inicio del resumen, BUG-004-01): 56 bytes
+CB_AG_CX = "ag:cx:"  # + reserva_id: "Cancelar esta reserva" (42 bytes)
+CB_AG_COK = "ag:cok:"  # + reserva_id: "Si, cancelar reserva" (43 bytes)
 
 
 _ENTRADAS = {  # clave del menu -> callback de la funcionalidad ya construida
@@ -532,11 +541,38 @@ def ag_lista(
 
 
 def ag_detalle(
-    lista_cb: str, reserva_id: str, puede_iniciar: bool, puede_finalizar: bool
+    lista_cb: str, reserva_id: str, puede_iniciar: bool, puede_finalizar: bool, puede_gestionar: bool = False
 ) -> InlineKeyboardMarkup:
     acciones = []
     if puede_iniciar:
         acciones.append([_b("Iniciar atención", f"{CB_AG_INI}{reserva_id}")])
     if puede_finalizar:
         acciones.append([_b("Finalizar", f"{CB_AG_FIN}{reserva_id}")])
+    if puede_gestionar:  # SPEC-008: administrador y reserva confirmada (AC-008-18); el backend decide igual
+        acciones.append([_b("Modificar fecha", f"{CB_AG_MOD}{reserva_id}")])
+        acciones.append([_b("Cancelar esta reserva", f"{CB_AG_CX}{reserva_id}")])
     return _con_cancelar(*acciones, [_b("Volver a la agenda", lista_cb)])
+
+
+# ---------------------------------------------------------------- Gestion por el negocio (SPEC-008)
+def ag_mok_callback(reserva_id: str, inicio: datetime) -> str:
+    """Confirmar lleva la hora que muestra el resumen (BUG-004-01): un resumen viejo no ejecuta otra hora."""
+    return f"{CB_AG_MOK}{reserva_id}:{inicio:%Y%m%d%H%M}"
+
+
+def ag_mod_confirmar(reserva_id: str, inicio: datetime) -> InlineKeyboardMarkup:
+    return _con_cancelar([_b("Sí, mover reserva", ag_mok_callback(reserva_id, inicio))])
+
+
+def ag_mod_alternativas(horas: list[str]) -> InlineKeyboardMarkup:
+    """`horas`: HH:MM de cada alternativa; el callback lleva su indice. Siempre se puede elegir otra hora."""
+    botones = [_b(h, f"{CB_AG_ALT}{i}") for i, h in enumerate(horas)]
+    return _con_cancelar(*_rejilla(botones, 3), [_b("Elegir otra hora", f"{CB_AG_HORA_PAG}0")])
+
+
+def ag_cx_confirmar(reserva_id: str) -> InlineKeyboardMarkup:
+    return _con_cancelar([_b("Sí, cancelar reserva", f"{CB_AG_COK}{reserva_id}")])
+
+
+def ag_fin(lista_cb: str) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup([[_b("Volver a la agenda", lista_cb)]])

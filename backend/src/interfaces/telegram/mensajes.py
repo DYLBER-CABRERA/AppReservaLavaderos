@@ -717,3 +717,48 @@ def ag_detalle(
         f"Estado: {mr_estado(estado)}\nObservaciones: {observaciones or 'ninguna'}"
     )
     return texto if len(texto) <= 4096 else texto[:4095] + "…"
+
+
+# ---------------------------------------------------------------- Gestion por el negocio (SPEC-008)
+AG_DIAS_MODIFICAR = 60  # P08-06: el administrador elige entre los proximos 60 dias con atencion (interfaz)
+AG_MOD_SIN_FECHAS = "No hay días con atención en los próximos 60 días para mover la reserva."
+AG_MOD_HECHA = "Reserva modificada."
+AG_MOD_YA = "La reserva ya estaba modificada."
+AG_CX_HECHA = "Reserva cancelada. El horario quedó libre."
+AG_CX_YA = "La reserva ya estaba cancelada."
+AG_MOD_ERROR_GUARDADO = "No pudimos guardar el cambio. La reserva sigue igual. Toca Reintentar o Cancelar."
+AG_CX_ERROR_GUARDADO = "No pudimos cancelar la reserva. Sigue igual. Toca Reintentar o Cancelar."
+
+
+def ag_mod_elegir_fecha(cliente: str, servicio: str, inicio: object) -> str:
+    return (
+        f"Cliente: {cliente[:80]}\nServicio: {servicio[:80]}\nReserva actual: {fecha_hora(inicio)}\n"
+        "¿Para qué día quieres moverla?"
+    )
+
+
+def ag_mod_resumen(
+    cliente: str, servicio: str, tipo: str, antes: object, despues: object, precio: object
+) -> str:
+    return (
+        f"Vas a mover la reserva de {cliente[:80]}:\nServicio: {servicio[:80]}\nVehículo: {tipo[:80]}\n"
+        f"Antes: {fecha_hora(antes)}\nDespués: {fecha_hora(despues)}\n"
+        f"Precio: {formato_precio(precio)}\n¿Confirmas?"
+    )
+
+
+def ag_mod_hecha(servicio: str, inicio: object, fin: object, ya: bool) -> str:
+    titulo = AG_MOD_YA if ya else AG_MOD_HECHA
+    return f"{titulo}\nServicio: {servicio[:80]}\nInicio: {fecha_hora(inicio)}\nFin: {fecha_hora(fin)}"
+
+
+def ag_cx_resumen(cliente: str, servicio: str, tipo: str, inicio: object, precio: object) -> str:
+    return (
+        f"Vas a cancelar la reserva de {cliente[:80]}:\nServicio: {servicio[:80]}\nVehículo: {tipo[:80]}\n"
+        f"Fecha: {fecha_hora(inicio)}\nPrecio: {formato_precio(precio)}\n¿Confirmas?"
+    )
+
+
+def ag_cx_hecha(servicio: str, inicio: object, ya: bool) -> str:
+    titulo = AG_CX_YA if ya else AG_CX_HECHA
+    return f"{titulo}\nServicio: {servicio[:80]}\nFecha: {fecha_hora(inicio)}"
