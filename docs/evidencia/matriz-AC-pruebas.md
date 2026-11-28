@@ -2,6 +2,8 @@
 
 Generada con la skill `matriz-trazabilidad-pruebas`. Corrida: `cd backend && pytest -q --junitxml=../docs/evidencia/junit.xml` (rama `feat/lote-c`, PostgreSQL real en el puerto 5433), una sola corrida completa secuencial al cierre del QA del lote C (SPEC-008, SPEC-005, SPEC-014 y SPEC-002): **2327 pasadas, 0 falladas, 0 omitidas, 0 errores, sin xfail, 495 s (8 min 15 s)**. `ruff check .` limpio; `lint-imports`: 2 contratos kept, 0 broken. Las 10 pruebas mas lentas (`--durations=10`) van de 2.5 s a 5.3 s (rendimiento de SPEC-011, la tormenta de SPEC-007, rendimiento de SPEC-003/012/006/010/013, coherencia de SPEC-002 y dos e2e de SPEC-005). Las filas de SPEC-015 a SPEC-007 no cambian salvo AC-004-01, AC-004-06 y AC-004-19; los totales globales se recalcularon (ver Resumen).
 
+Actualización rama `feat/ui-emojis` (2026-11-27, qa-engineer): corrida completa única con `pytest -q --junitxml=../docs/evidencia/junit.xml --durations=10`: **2382 pasadas (2327 + 55 nuevas de interfaz), 0 falladas, 0 omitidas, sin xfail, 451.6 s**. Las filas de AC no cambian: las e2e que citan literales de la SPEC comparan con `tests/helpers_telegram.TextoVisible` (ignora emoji y acentos solo si el esperado no trae emoji) y siguen verificando el mismo comportamiento. Las 55 pruebas nuevas llevan la marca `interfaz` y no cubren AC (`tests/unit/test_telegram_ui_emojis.py`, `tests/e2e/test_ui_emojis_e2e.py`).
+
 ## SPEC-015 Identificacion y acceso por Telegram
 
 Abreviaturas: U = `tests/unit/test_identidad_acceso.py`, T = `tests/unit/test_telegram_identidad.py`, I = `tests/integration/test_identidad_acceso_sql.py`, E = `tests/e2e/test_spec015_e2e.py`, P = `tests/integration/test_rendimiento_spec015.py`.
