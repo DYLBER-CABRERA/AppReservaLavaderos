@@ -30,6 +30,7 @@ from src.modules.identidad_acceso.application import IniciarBotCmd, VincularEmpl
 from src.modules.identidad_acceso.domain.modelo import MembresiaDesactivada
 from src.shared.contexto import Rol
 from src.shared.errores import ErrorDominio
+from tests.helpers_telegram import TextoVisible
 
 TG = 960_000_000 + (uuid4().int % 1_000_000) * 1000
 
@@ -74,7 +75,7 @@ class Bot:
 
     @property
     def texto(self) -> str:
-        return self.msg.reply_text.call_args.args[0]
+        return TextoVisible(self.msg.reply_text.call_args.args[0])
 
     @property
     def botones(self) -> list[str]:

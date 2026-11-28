@@ -371,7 +371,7 @@ def test_e2e_modificar_con_un_segundo_menos_que_el_limite_se_rechaza(esc, client
     antes = snap(esc)
     cliente.toca(f"{MOD}{rid}")
     cliente.toca(f"{MD}{dia(1)}")
-    assert cliente.texto == mensajes.fuera_de_limite(2) == (
+    assert cliente.texto == mensajes.fuera_de_limite(2) and cliente.texto == (
         "Solo puedes modificar o cancelar una reserva con al menos 2 horas de anticipación.")
     sin_cambios(esc, antes)
 
@@ -815,7 +815,7 @@ def test_e2e_empleado_y_administrador_no_pueden_modificar_ni_cancelar_aunque_con
     antes = snap(esc)
     for cb in (f"{MOD}{r_cli}", f"{CX}{r_cli}", f"{COK}{r_cli}"):
         bot.toca(cb)
-        assert bot.texto == errores.NO_AUTORIZADO == "No puedes hacer esto con tu rol."
+        assert bot.texto == errores.NO_AUTORIZADO and bot.texto == "No puedes hacer esto con tu rol."
         assert not bot.botones or not any(b.startswith((MD, MOK, COK)) for b in bot.botones)
     sin_cambios(esc, antes)
     # incluso con un estado de modificacion forjado el backend deniega confirmar
@@ -862,7 +862,7 @@ def test_e2e_cancelar_en_cada_paso_de_modificar_aborta_y_vuelve_al_detalle_sin_c
     if paso == "resumen":
         cliente.toca(f"{MH}1400")
     cliente.toca(CANCELAR)
-    assert cliente.textos[0] == "Listo, no se hizo ningun cambio." == mensajes.CANCELADO_SIN_CAMBIOS  # P04-11
+    assert cliente.textos[0] == "Listo, no se hizo ningun cambio." and cliente.textos[0] == mensajes.CANCELADO_SIN_CAMBIOS  # P04-11
     assert (cliente.texto, cliente.botones) == detalle  # vuelve al detalle de la reserva
     sin_cambios(esc, antes)
     assert MOD_KEY not in cliente.data

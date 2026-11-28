@@ -31,6 +31,7 @@ from src.interfaces.telegram.handlers.mis_reservas import crear_handlers_mis_res
 from src.interfaces.telegram.handlers.navegacion import crear_handlers_navegacion
 from src.interfaces.telegram.handlers.servicios import crear_handlers_servicios
 from src.shared.contexto import Contexto
+from tests.helpers_telegram import TextoVisible, visibles
 from tests.spec003_helpers import Escenario
 
 END = ConversationHandler.END
@@ -155,11 +156,11 @@ class Bot:
     # ------------------------------------------------------------------ lectura de la ultima interaccion
     @property
     def texto(self) -> str:
-        return self.msg.reply_text.call_args.args[0]
+        return TextoVisible(self.msg.reply_text.call_args.args[0])
 
     @property
     def textos(self) -> list[str]:
-        return [c.args[0] for c in self.msg.reply_text.call_args_list]
+        return visibles(c.args[0] for c in self.msg.reply_text.call_args_list)
 
     def _mk(self) -> Any:
         return self.msg.reply_text.call_args.kwargs.get("reply_markup")
@@ -172,7 +173,7 @@ class Bot:
     @property
     def etiquetas(self) -> list[str]:
         mk = self._mk()
-        return [b.text for f in mk.inline_keyboard for b in f] if mk else []
+        return visibles(b.text for f in mk.inline_keyboard for b in f) if mk else []
 
     @property
     def respondio(self) -> bool:

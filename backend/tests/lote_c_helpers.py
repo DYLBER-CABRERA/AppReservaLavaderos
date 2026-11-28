@@ -35,6 +35,7 @@ from src.interfaces.telegram.handlers.reservas import crear_handlers_reservas
 from src.interfaces.telegram.handlers.servicios import crear_handlers_servicios
 from src.interfaces.telegram.handlers.tipos_tarifas import crear_handlers_tipos_tarifas
 from src.shared.contexto import Contexto
+from tests.helpers_telegram import TextoVisible
 from tests.lote_a_helpers import _Estados, tg_de
 from tests.lote_b_helpers import BotB
 from tests.spec003_helpers import Escenario
@@ -113,7 +114,7 @@ class TelegramFalso:
         cola = self.fallos.get(chat_id)
         if cola:
             raise cola.pop(0)
-        self.enviados.append((chat_id, text))
+        self.enviados.append((chat_id, TextoVisible(text)))
 
     def a(self, chat_id: int) -> list[str]:
         return [t for c, t in self.enviados if c == chat_id]

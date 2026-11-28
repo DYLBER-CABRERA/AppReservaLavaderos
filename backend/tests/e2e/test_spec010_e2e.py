@@ -38,6 +38,7 @@ from src.interfaces.telegram.handlers.servicios import (
     crear_handlers_servicios,
 )
 from src.modules.catalogo.domain.errores import ErrorGuardado
+from tests.helpers_telegram import TextoVisible, visibles
 
 TG = 980_000_000 + (uuid4().int % 1_000_000) * 1000
 _UUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
@@ -95,12 +96,12 @@ class Bot:
 
     @property
     def texto(self) -> str:
-        return self.msg.reply_text.call_args.args[0]
+        return TextoVisible(self.msg.reply_text.call_args.args[0])
 
     @property
     def textos(self) -> list[str]:
         """Todos los mensajes enviados en la ultima interaccion, en orden."""
-        return [c.args[0] for c in self.msg.reply_text.call_args_list]
+        return visibles(c.args[0] for c in self.msg.reply_text.call_args_list)
 
     @property
     def botones(self) -> list[str]:
@@ -110,7 +111,7 @@ class Bot:
     @property
     def etiquetas(self) -> list[str]:
         mk = self.msg.reply_text.call_args.kwargs.get("reply_markup")
-        return [b.text for fila in mk.inline_keyboard for b in fila] if mk else []
+        return visibles(b.text for fila in mk.inline_keyboard for b in fila) if mk else []
 
     def abrir(self) -> int:
         return self.toca(teclados.CB_SRV_MENU)
@@ -290,7 +291,7 @@ def test_e2e_editar_descripcion_con_guion_la_borra(mundo):
     bot.toca(f"{teclados.CB_SRV_EDITAR}{sid}")
     bot.toca(f"{teclados.CB_SRV_CAMPO}p")
     assert bot.escribe("-") == E_CONF
-    assert bot.texto == mensajes.srv_confirmar_editar("descripcion", "Algo", "sin descripcion")
+    assert bot.texto == mensajes.srv_confirmar_editar("descripción", "Algo", "sin descripción")
     assert fila(m.eng, sid)[1] == "Algo"  # todavia no
     assert bot.toca(teclados.CB_SRV_OK_EDITAR) == MENU
     assert fila(m.eng, sid)[:4] == ("Con desc", None, 45, True)  # NULL, no el texto "-"
@@ -323,7 +324,7 @@ def test_e2e_editar_solo_la_descripcion_borrada_se_puede_volver_a_poner(mundo):
     bot.toca(f"{teclados.CB_SRV_EDITAR}{sid}")
     bot.toca(f"{teclados.CB_SRV_CAMPO}p")
     bot.escribe("Nueva")
-    assert bot.texto == mensajes.srv_confirmar_editar("descripcion", "sin descripcion", "Nueva")
+    assert bot.texto == mensajes.srv_confirmar_editar("descripción", "sin descripción", "Nueva")
     bot.toca(teclados.CB_SRV_OK_EDITAR)
     assert fila(m.eng, sid)[1] == "Nueva"
 

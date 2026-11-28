@@ -31,6 +31,7 @@ from src.interfaces.telegram.handlers.admin import (
     ZONA,
     crear_handlers_admin,
 )
+from tests.helpers_telegram import TextoVisible
 
 TG = 940_000_000 + (uuid4().int % 1_000_000) * 10
 
@@ -77,7 +78,7 @@ class Bot:
 
     @property
     def texto(self) -> str:
-        return self.msg.reply_text.call_args.args[0]
+        return TextoVisible(self.msg.reply_text.call_args.args[0])
 
     def abrir(self) -> None:
         assert self.toca(teclados.CB_CFG_MENU) == MENU

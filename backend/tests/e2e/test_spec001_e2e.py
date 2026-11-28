@@ -243,14 +243,14 @@ def test_e2e_mas_de_10_servicios_se_paginan_de_a_10_con_anterior_y_siguiente(esc
     assert len(botones_de_servicio(cliente)) == 10
     assert cliente.etiquetas[0] == "S00" and cliente.etiquetas[9] == "S09"
     assert f"{TF_LISTA}1" in cliente.botones and f"{TF_LISTA}-1" not in cliente.botones
-    assert "◀ Anterior" not in cliente.etiquetas and "Siguiente ▶" in cliente.etiquetas
+    assert "◀️ Anterior" not in cliente.etiquetas and "Siguiente ▶️" in cliente.etiquetas
     assert "Página 1 de 3." in cliente.texto and len(cliente.texto) <= 4096
     cliente.toca(f"{TF_LISTA}1")
     assert cliente.etiquetas[0] == "S10" and "Página 2 de 3." in cliente.texto
     assert f"{TF_LISTA}0" in cliente.botones and f"{TF_LISTA}2" in cliente.botones
     cliente.toca(f"{TF_LISTA}2")
     assert len(botones_de_servicio(cliente)) == 5  # 25 = 10 + 10 + 5
-    assert cliente.etiquetas[0] == "S20" and "Siguiente ▶" not in cliente.etiquetas
+    assert cliente.etiquetas[0] == "S20" and "Siguiente ▶️" not in cliente.etiquetas
     assert "Página 3 de 3." in cliente.texto
     # pedir una pagina fuera de rango muestra la ultima
     cliente.toca(f"{TF_LISTA}99")

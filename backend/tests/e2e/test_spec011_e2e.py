@@ -25,7 +25,7 @@ from sqlalchemy.orm import sessionmaker
 from telegram.ext import ConversationHandler
 
 from src.bootstrap.container import componer_catalogo, componer_identidad
-from src.interfaces.telegram import errores, mensajes, teclados
+from src.interfaces.telegram import emojis, errores, mensajes, teclados
 from src.interfaces.telegram.handlers import comun
 from src.interfaces.telegram.handlers.navegacion import crear_handlers_navegacion
 from src.interfaces.telegram.handlers.tipos_tarifas import (
@@ -47,13 +47,14 @@ from src.interfaces.telegram.handlers.tipos_tarifas import (
 )
 from src.modules.catalogo.domain.errores import ErrorGuardado
 from src.shared.errores import NoEncontrado
+from tests.helpers_telegram import TextoVisible, visibles
 
 TG = 970_000_000 + (uuid4().int % 1_000_000) * 1000
 _UUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 _MOJIBAKE = re.compile("[ÃâÂ€�]")  # Ã â Â € y el caracter de reemplazo
 END = ConversationHandler.END
-ANTERIOR = "◀ Anterior"
-SIGUIENTE = "Siguiente ▶"
+ANTERIOR = "◀️ Anterior"
+SIGUIENTE = "Siguiente ▶️"
 PRECIO_MAX = 10_000_000
 
 
@@ -123,12 +124,12 @@ class Bot:
 
     @property
     def texto(self) -> str:
-        return self.msg.reply_text.call_args.args[0]
+        return TextoVisible(self.msg.reply_text.call_args.args[0])
 
     @property
     def textos(self) -> list[str]:
         """Todos los mensajes de la ultima interaccion, en orden."""
-        return [c.args[0] for c in self.msg.reply_text.call_args_list]
+        return visibles(c.args[0] for c in self.msg.reply_text.call_args_list)
 
     @property
     def botones(self) -> list[str]:
@@ -138,7 +139,7 @@ class Bot:
     @property
     def etiquetas(self) -> list[str]:
         mk = self.msg.reply_text.call_args.kwargs.get("reply_markup")
-        return [b.text for fila in mk.inline_keyboard for b in fila] if mk else []
+        return visibles(b.text for fila in mk.inline_keyboard for b in fila) if mk else []
 
 
 @pytest.fixture
@@ -1315,7 +1316,7 @@ def test_e2e_flechas_de_paginacion_se_envian_como_caracteres_correctos_no_como_m
     bot.toca(f"{teclados.CB_TIP_PAG}1")  # pagina intermedia: ambas flechas
     nav = [e for e in bot.etiquetas if "Anterior" in e or "Siguiente" in e]
     assert nav == [ANTERIOR, SIGUIENTE]
-    assert [ord(c) for c in ANTERIOR[0] + SIGUIENTE[-1]] == [0x25C0, 0x25B6]
+    assert [ord(c) for c in ANTERIOR[:2] + SIGUIENTE[-2:]] == [0x25C0, 0xFE0F, 0x25B6, 0xFE0F]
     bot.toca(f"{teclados.CB_TAR_SERV}{sid}")
     bot.toca(f"{teclados.CB_TAR_TPAG}1:{sid}")
     assert [e for e in bot.etiquetas if "Anterior" in e or "Siguiente" in e] == [ANTERIOR, SIGUIENTE]
@@ -1328,10 +1329,10 @@ def test_e2e_flechas_de_paginacion_se_envian_como_caracteres_correctos_no_como_m
     assert [e for e in sp.etiquetas if "Anterior" in e or "Siguiente" in e] == [ANTERIOR]
     # el fuente no contiene secuencias de mojibake (UTF-8 leido como cp1252)
     import inspect
-    for mod in (teclados, mensajes):
+    for mod in (teclados, mensajes, emojis):
         fuente = inspect.getsource(mod)
         assert _MOJIBAKE.search(fuente) is None, f"mojibake en {mod.__name__}"
-        assert "◀" in fuente or mod is mensajes
+        assert "◀" in fuente or mod is not emojis  # feat/ui-emojis: las flechas viven en emojis.py
 
 
 def test_e2e_mensajes_de_maxima_longitud_caben_en_un_mensaje(mundo):

@@ -20,6 +20,7 @@ from src.interfaces.telegram import errores, mensajes, teclados
 from src.interfaces.telegram.handlers import comun
 from src.modules.reservas.application import EstadoReserva
 from src.shared.contexto import Contexto, Rol
+from tests.helpers_telegram import TextoVisible, normalizar_texto, visibles
 from tests.lote_a_helpers import (
     Bot,
     bot_de,
@@ -117,12 +118,12 @@ def test_e2e_historial_pagina_de_a_5_con_anterior_siguiente_y_pagina_fuera_de_ra
     ver_historial(cliente)
     assert ids_en_pantalla(cliente) == esperado[:5]
     assert "Página 1 de 3." in cliente.texto and len(cliente.texto) <= 4096
-    assert f"{HIST}a:1" in cliente.botones and "◀ Anterior" not in cliente.etiquetas
+    assert f"{HIST}a:1" in cliente.botones and "◀️ Anterior" not in cliente.etiquetas
     cliente.toca(f"{HIST}a:1")
     assert ids_en_pantalla(cliente) == esperado[5:10] and "Página 2 de 3." in cliente.texto
     assert f"{HIST}a:0" in cliente.botones and f"{HIST}a:2" in cliente.botones
     cliente.toca(f"{HIST}a:2")
-    assert ids_en_pantalla(cliente) == esperado[10:] and "Siguiente ▶" not in cliente.etiquetas
+    assert ids_en_pantalla(cliente) == esperado[10:] and "Siguiente ▶️" not in cliente.etiquetas
     cliente.toca(f"{HIST}a:99")  # fuera de rango: la ultima
     assert ids_en_pantalla(cliente) == esperado[10:] and "Página 3 de 3." in cliente.texto
     assert f"{HIST}a:3" not in cliente.botones and f"{HIST}a:99" not in cliente.botones
@@ -325,7 +326,7 @@ def test_e2e_proximas_solo_activas_que_no_terminaron_por_inicio_ascendente(esc, 
     cliente.toca(f"{PROX}0")
     precios = [LINEA.match(x).group(6) for x in lineas(cliente)]
     assert precios == ["$12.000", "$16.000", "$11.000", "$17.000"]  # 07:30, 09:00, manana 10:00, +3 d
-    estados = [LINEA.match(x).group(5) for x in lineas(cliente)]
+    estados = visibles(LINEA.match(x).group(5) for x in lineas(cliente))
     assert estados == ["Confirmada", "En atención", "Confirmada", "Confirmada"]
     assert ids_en_pantalla(cliente) == [str(x) for x in (r_curso, r_atencion, r_manana, r_tres_dias)]
     for malo in ("$13.000", "$13.500", "$14.000", "$15.000", "$18.000"):
@@ -499,10 +500,10 @@ def test_e2e_los_cuatro_estados_se_imprimen_con_su_etiqueta_derivada_de_estado_r
     for i, est in enumerate(EstadoReserva):
         reserva(esc, esc.cliente, local(i + 1, 10), estado=est.value)
     ver_historial(cliente)
-    mostradas = {LINEA.match(x).group(5) for x in lineas(cliente)}
-    assert mostradas == set(esperado.values())
+    mostradas = {normalizar_texto(LINEA.match(x).group(5)) for x in lineas(cliente)}
+    assert mostradas == {normalizar_texto(v) for v in esperado.values()}
     for est, etiqueta in esperado.items():
-        assert mensajes.mr_estado(est.value) == etiqueta
+        assert TextoVisible(mensajes.mr_estado(est.value)) == etiqueta
     assert "en atencion" not in cliente.texto and "confirmada" not in cliente.texto  # nunca el valor crudo
 
 

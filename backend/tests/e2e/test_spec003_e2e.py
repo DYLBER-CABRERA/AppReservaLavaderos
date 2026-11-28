@@ -25,6 +25,7 @@ from src.interfaces.telegram import errores, mensajes, teclados
 from src.interfaces.telegram.handlers import comun
 from src.interfaces.telegram.handlers.navegacion import crear_handlers_navegacion
 from src.interfaces.telegram.handlers.reservas import FLUJO, OBS, PASO, crear_handlers_reservas
+from tests.helpers_telegram import TextoVisible, normalizar_texto, visibles
 from tests.spec003_helpers import AHORA, Escenario, crear_escenario, local
 
 END = ConversationHandler.END
@@ -93,11 +94,11 @@ class Bot:
 
     @property
     def texto(self) -> str:
-        return self.msg.reply_text.call_args.args[0]
+        return TextoVisible(self.msg.reply_text.call_args.args[0])
 
     @property
     def textos(self) -> list[str]:
-        return [c.args[0] for c in self.msg.reply_text.call_args_list]
+        return visibles(c.args[0] for c in self.msg.reply_text.call_args_list)
 
     def _mk(self):
         return self.msg.reply_text.call_args.kwargs.get("reply_markup")
@@ -110,7 +111,7 @@ class Bot:
     @property
     def etiquetas(self) -> list[str]:
         mk = self._mk()
-        return [b.text for fila in mk.inline_keyboard for b in fila] if mk else []
+        return visibles(b.text for fila in mk.inline_keyboard for b in fila) if mk else []
 
 
 # ------------------------------------------------------------------ fixtures y ayudas
@@ -264,7 +265,7 @@ def test_e2e_doble_toque_simultaneo_en_confirmar_crea_una_sola_reserva(esc):
     [h.join() for h in hilos]
     assert not errores_hilo, errores_hilo
     assert len(reservas_filas(esc)) == 1
-    titulos = sorted(b.texto.split("\n")[0] for b in bots)
+    titulos = sorted((b.texto.split("\n")[0] for b in bots), key=normalizar_texto)
     assert titulos == ["Reserva confirmada", "Tu reserva ya estaba registrada"]
 
 

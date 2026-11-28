@@ -28,6 +28,7 @@ from src.bootstrap.container import componer_notificaciones
 from src.interfaces.telegram import mensajes, teclados
 from src.interfaces.telegram.avisos import detener_avisos, iniciar_avisos
 from src.modules.notificaciones.application import INTERVALO_SEGUNDOS
+from tests.helpers_telegram import TextoVisible, normalizar_texto
 from tests.lote_a_helpers import reserva, tg_de
 from tests.lote_b_helpers import estado_de, fila, nombrar
 from tests.lote_c_helpers import (
@@ -187,7 +188,7 @@ def test_e2e_cita_exactamente_a_24_h_programa_el_recordatorio_1_para_ahora(esc, 
     assert p["recordatorio_1"] == AHORA and p["recordatorio_2"] == local(1, 7)
     tg = TelegramFalso()
     tick(notificaciones_de(esc), tg)
-    assert sorted(t.split("\n")[0] for t in tg.a(tg_de(esc, ana))) == ["Recordatorio de tu reserva.",
+    assert sorted((t.split("\n")[0] for t in tg.a(tg_de(esc, ana))), key=normalizar_texto) == ["Recordatorio de tu reserva.",
                                                                         "Tu reserva quedó confirmada."]
 
 
@@ -253,7 +254,7 @@ def test_e2e_cancelar_anula_los_recordatorios_y_avisa_la_cancelacion_aunque_lleg
     esc.reloj.avanzar(timedelta(hours=3))  # el job estuvo detenido: la cancelacion sale igual
     tg = TelegramFalso()
     tick(notificaciones_de(esc), tg)
-    textos = sorted(t.split("\n")[0] for t in tg.a(tg_de(esc, ana)))
+    textos = sorted((t.split("\n")[0] for t in tg.a(tg_de(esc, ana))), key=normalizar_texto)
     assert textos == ["Tu reserva fue cancelada.", "Tu reserva quedó confirmada."]
 
 
@@ -275,7 +276,7 @@ def test_e2e_cambio_y_cancelacion_del_administrador_llegan_al_cliente(esc, ana, 
     assert pendientes(esc, rid).keys() == {"confirmacion", "cambio", "cancelacion"}  # sin recordatorios pendientes
     tg = TelegramFalso()
     tick(notificaciones_de(esc), tg)
-    primeras = sorted(t.split("\n")[0] for t in tg.a(tg_de(esc, ana)))
+    primeras = sorted((t.split("\n")[0] for t in tg.a(tg_de(esc, ana))), key=normalizar_texto)
     assert primeras == ["Tu reserva cambió de fecha.", "Tu reserva fue cancelada.", "Tu reserva quedó confirmada."]
     assert [c for c, _ in tg.enviados] == [tg_de(esc, ana)] * 3
 
@@ -392,7 +393,7 @@ def test_e2e_tras_un_reinicio_se_anula_el_recordatorio_atrasado_y_se_envian_conf
     tg = TelegramFalso()
     tick(nuevo, tg)
     assert ("recordatorio_1", "anulado") in estados(esc, r1) and ("recordatorio_1", "enviado") not in estados(esc, r1)
-    primeras = sorted(t.split("\n")[0] for t in tg.a(tg_de(esc, ana)))
+    primeras = sorted((t.split("\n")[0] for t in tg.a(tg_de(esc, ana))), key=normalizar_texto)
     assert primeras == ["Tu reserva fue cancelada.", "Tu reserva quedó confirmada.", "Tu reserva quedó confirmada."]
 
 
@@ -556,7 +557,7 @@ class _TelegramQueModificaAlEnviar(TelegramFalso):
         self.al_enviar = al_enviar
 
     async def send_message(self, chat_id: int, text: str, **k) -> None:
-        if text.startswith("Recordatorio") and self.al_enviar is not None:
+        if TextoVisible(text).startswith("Recordatorio") and self.al_enviar is not None:
             accion, self.al_enviar = self.al_enviar, None
             accion()
             raise TimedOut()

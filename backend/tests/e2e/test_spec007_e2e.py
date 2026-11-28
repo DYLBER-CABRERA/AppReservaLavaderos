@@ -160,10 +160,10 @@ def test_e2e_la_agenda_se_pagina_de_a_8_y_cada_pagina_coincide_con_el_orden_de_l
     assert len(esperado) == 19
     empleado.toca(HOY)
     assert ids_en(empleado) == esperado[:8] and "Página 1 de 3." in empleado.texto
-    assert f"{DIA}{dia(0)}:1" in empleado.botones and "◀ Anterior" not in empleado.etiquetas
+    assert f"{DIA}{dia(0)}:1" in empleado.botones and "◀️ Anterior" not in empleado.etiquetas
     empleado.toca(f"{DIA}{dia(0)}:1")
     assert ids_en(empleado) == esperado[8:16] and "Página 2 de 3." in empleado.texto
-    assert "◀ Anterior" in empleado.etiquetas and "Siguiente ▶" in empleado.etiquetas
+    assert "◀️ Anterior" in empleado.etiquetas and "Siguiente ▶️" in empleado.etiquetas
     empleado.toca(f"{DIA}{dia(0)}:2")
     assert ids_en(empleado) == esperado[16:] and len(ids_en(empleado)) == 3
     empleado.toca(f"{DIA}{dia(0)}:99")  # pagina fuera de rango: la ultima
@@ -274,7 +274,7 @@ def test_e2e_iniciar_atencion_cambia_el_estado_registra_historial_y_la_reserva_s
     empleado.toca(HOY)
     empleado.toca(f"{VER}{rid}")
     empleado.toca(f"{INI}{rid}")
-    assert empleado.textos[0] == mensajes.AG_INICIADA == "Listo, la reserva quedó en atención."
+    assert empleado.textos[0] == mensajes.AG_INICIADA and empleado.textos[0] == "Listo, la reserva quedó en atención."
     assert "Estado: En atención" in empleado.textos[1]  # P07-11: el detalle se redibuja con el estado real
     assert f"{FIN}{rid}" in empleado.botones and f"{INI}{rid}" not in empleado.botones
     despues = fila(esc, rid)
@@ -292,7 +292,7 @@ def test_e2e_finalizar_cambia_el_estado_registra_historial_libera_el_cupo_y_sale
     rid = reserva_uc(esc, cliente_nombrado(esc, "Ana"), local(0, 10))
     empleado.toca(f"{INI}{rid}")
     empleado.toca(f"{FIN}{rid}")
-    assert empleado.textos[0] == mensajes.AG_FINALIZADA == "Listo, el servicio quedó finalizado."
+    assert empleado.textos[0] == mensajes.AG_FINALIZADA and empleado.textos[0] == "Listo, el servicio quedó finalizado."
     assert "Estado: Finalizada" in empleado.textos[1]
     assert not [b for b in empleado.botones if b.startswith((INI, FIN))]  # finalizada: sin acciones
     assert estado_de(esc, rid) == "finalizada"
@@ -437,7 +437,7 @@ def test_e2e_un_dia_sin_reservas_dice_no_hay_actividad_y_ofrece_los_botones_de_f
     reserva(esc, cliente_nombrado(esc, "Ana"), local(0, 10), estado="cancelada")
     empleado.toca(HOY)
     assert "No hay actividad para ese día." in empleado.texto and not ids_en(empleado)
-    assert {"◀ Ayer", "Mañana ▶", "Otra fecha", "Actualizar"} <= set(empleado.etiquetas)
+    assert {"◀️ Ayer", "Mañana ▶️", "🔁 Otra fecha", "🔄 Actualizar"} <= {str(e) for e in empleado.etiquetas}
     assert {agenda_cb(-1), agenda_cb(1), OTRA, agenda_cb(0)} <= set(empleado.botones)
 
 
@@ -448,7 +448,7 @@ def test_e2e_el_detalle_de_una_cancelada_dice_que_ya_no_esta_activa_sin_mostrar_
     otra = reserva(esc, cliente_nombrado(esc, "Beto"), local(0, 11))
     antes = snap(esc)
     empleado.toca(f"{VER}{rid}")  # boton viejo
-    assert empleado.textos[0] == mensajes.RESERVA_NO_ACTIVA == "La reserva ya no está activa."
+    assert empleado.textos[0] == mensajes.RESERVA_NO_ACTIVA and empleado.textos[0] == "La reserva ya no está activa."
     todo = "".join(empleado.textos)
     assert "Ana" not in todo and "secreto" not in todo and "Lavado" not in empleado.textos[0]
     assert ids_en(empleado) == [str(otra)]
@@ -474,8 +474,8 @@ def test_e2e_ayer_manana_y_actualizar_muestran_la_agenda_de_esa_fecha(esc, emple
     r_ayer, r_hoy, r_man = (reserva(esc, ana, local(d, 9)) for d in (-1, 0, 1))
     empleado.toca(HOY)
     assert ids_en(empleado) == [str(r_hoy)]
-    ayer = next(b for b, e in zip(empleado.botones, empleado.etiquetas, strict=True) if e == "◀ Ayer")
-    man = next(b for b, e in zip(empleado.botones, empleado.etiquetas, strict=True) if e == "Mañana ▶")
+    ayer = next(b for b, e in zip(empleado.botones, empleado.etiquetas, strict=True) if e == "◀️ Ayer")
+    man = next(b for b, e in zip(empleado.botones, empleado.etiquetas, strict=True) if e == "Mañana ▶️")
     assert ayer == agenda_cb(-1) and man == agenda_cb(1)
     empleado.toca(ayer)
     assert ids_en(empleado) == [str(r_ayer)] and "03/03/2030" in empleado.texto
@@ -580,7 +580,7 @@ def test_e2e_un_cliente_no_usa_los_callbacks_de_la_agenda_ni_de_atencion(esc):
     antes = snap(esc)
     for cb in (HOY, agenda_cb(0), f"{VER}{rid}", f"{INI}{rid}", f"{FIN}{rid}", OTRA):
         cli.toca(cb)
-        assert cli.texto == errores.NO_AUTORIZADO == "No puedes hacer esto con tu rol.", cb
+        assert cli.texto == errores.NO_AUTORIZADO and cli.texto == "No puedes hacer esto con tu rol.", cb
         assert not ids_en(cli)
     sin_cambios(esc, antes)
     assert not cli.hay_handler(texto="10/03/2030")
@@ -638,7 +638,7 @@ def test_e2e_doble_toque_en_iniciar_responde_ya_estaba_en_atencion_con_una_sola_
     assert empleado.textos[0] == mensajes.AG_INICIADA and n_historial(esc, rid) == 2
     foto = fila(esc, rid)
     empleado.toca(f"{INI}{rid}")  # el boton viejo sigue en el chat
-    assert empleado.textos[0] == mensajes.AG_YA_INICIADA == "La reserva ya estaba en atención."
+    assert empleado.textos[0] == mensajes.AG_YA_INICIADA and empleado.textos[0] == "La reserva ya estaba en atención."
     assert n_historial(esc, rid) == 2 and fila(esc, rid) == foto
 
 
@@ -650,7 +650,7 @@ def test_e2e_doble_toque_en_finalizar_responde_ya_estaba_finalizada_con_una_sola
     assert n_historial(esc, rid) == 3
     foto = fila(esc, rid)
     empleado.toca(f"{FIN}{rid}")
-    assert empleado.textos[0] == mensajes.AG_YA_FINALIZADA == "La reserva ya estaba finalizada."
+    assert empleado.textos[0] == mensajes.AG_YA_FINALIZADA and empleado.textos[0] == "La reserva ya estaba finalizada."
     assert n_historial(esc, rid) == 3 and fila(esc, rid) == foto
 
 
