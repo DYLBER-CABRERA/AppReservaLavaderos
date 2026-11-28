@@ -92,10 +92,10 @@ def test_sin_argumento_o_de_mas_responde_uso(args):
 @pytest.mark.parametrize(
     "error,fragmento",
     [
-        (RolInvalido("detalle interno"), "Rol no valido"),
+        (RolInvalido("detalle interno"), "Rol no válido"),
         (SinMembresiaDemo("detalle interno"), "No tienes perfil activo"),
-        (ModoDemoDesactivado("detalle interno"), "no esta activo"),
-        (LavaderoDemoNoConfigurado("detalle interno"), "no esta configurado"),
+        (ModoDemoDesactivado("detalle interno"), "no está activo"),
+        (LavaderoDemoNoConfigurado("detalle interno"), "no está configurado"),
     ],
 )
 def test_errores_se_traducen_sin_detalle_tecnico(error, fragmento):

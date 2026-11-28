@@ -87,7 +87,7 @@ def test_empleados_max_1_5s_con_50_usuarios_concurrentes_y_1000_reservas(carga, 
             upd = SimpleNamespace(effective_user=SimpleNamespace(id=TG), effective_message=msg, callback_query=q)
             ctx_tg = SimpleNamespace(args=[], user_data={comun.LAVADERO_ACTIVO: str(lav)})
             asyncio.run_coroutine_threadsafe(entrada.callback(upd, ctx_tg), loop).result()
-            assert "Empleados (pagina" in msg.reply_text.call_args.args[0]
+            assert "Empleados (página" in msg.reply_text.call_args.args[0]
 
         def usuario(i: int) -> list[tuple[str, float]]:
             lat = []

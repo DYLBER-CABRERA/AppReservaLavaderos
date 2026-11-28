@@ -53,6 +53,11 @@ SALUDO = "👋"  # mano
 ID = "🆔"
 MENU = "🏠"
 
+# ---------------------------------------------------------------- Roles (siempre que un texto nombre un rol)
+ROL_CLIENTE = "🚗"  # auto
+ROL_EMPLEADO = "🧽"  # esponja
+ROL_ADMINISTRADOR = "👑"  # corona
+
 # ---------------------------------------------------------------- Tipos de mensaje
 EXITO = "✅"
 ERROR = "⚠️"  # advertencia: errores y avisos de "ya estaba..."

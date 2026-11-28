@@ -276,14 +276,14 @@ def test_paginacion_de_a_10_y_limite_4096() -> None:
     fake.tipos = [tipo(i, nombre="N" * 120) for i in range(25)]
     bot = Bot(fake)
     bot.enviar(teclados.CB_TIP_LISTA)
-    assert "pagina 1 de 3" in bot.texto and bot.texto.count("\n") >= 10
+    assert "página 1 de 3" in bot.texto and bot.texto.count("\n") >= 10
     assert teclados.CB_TIP_PAG + "1" in bot.botones and teclados.CB_TIP_PAG + "-1" not in bot.botones
     assert len(bot.texto) <= 4096 and all(len(b.encode()) <= 64 for b in bot.botones)
     bot.enviar(teclados.CB_TIP_PAG + "1")
-    assert "pagina 2 de 3" in bot.texto
+    assert "página 2 de 3" in bot.texto
     assert teclados.CB_TIP_PAG + "0" in bot.botones and teclados.CB_TIP_PAG + "2" in bot.botones
     bot.enviar(teclados.CB_TIP_PAG + "2")
-    assert "pagina 3 de 3" in bot.texto and teclados.CB_TIP_PAG + "3" not in bot.botones
+    assert "página 3 de 3" in bot.texto and teclados.CB_TIP_PAG + "3" not in bot.botones
 
 
 @pytest.mark.ac("AC-011-07")
@@ -424,7 +424,7 @@ def test_tarifa_flujo_feliz_con_formato_de_miles() -> None:
     assert bot.enviar(cb(teclados.CB_TAR_SERV, s.id)) == R_TIPOS
     assert "Tipo 1 - Sin tarifa - activo" in bot.texto
     assert bot.enviar(cb(teclados.CB_TAR_TIPO, t.id)) == R_PRECIO
-    assert "15000" in bot.texto and "solo con numeros" in bot.texto
+    assert "15000" in bot.texto and "solo con números" in bot.texto
     assert bot.enviar(texto="15000") == R_CONF
     assert "$15.000" in bot.texto and fake.veces("definir") == 0
     assert bot.enviar(teclados.CB_TAR_OK) == MENU
@@ -523,16 +523,16 @@ def test_tarifas_paginan_servicios_y_tipos_de_a_10() -> None:
     fake = Fake(23, 12)
     bot = Bot(fake)
     bot.enviar(teclados.CB_TAR_MENU)
-    assert "pagina 1 de 2" in bot.texto and teclados.CB_TAR_SPAG + "1" in bot.botones
+    assert "página 1 de 2" in bot.texto and teclados.CB_TAR_SPAG + "1" in bot.botones
     bot.enviar(teclados.CB_TAR_SPAG + "1")
-    assert "pagina 2 de 2" in bot.texto
+    assert "página 2 de 2" in bot.texto
     s = fake.servicios[0]
     bot.enviar(cb(teclados.CB_TAR_SERV, s.id))
-    assert "pagina 1 de 3" in bot.texto
+    assert "página 1 de 3" in bot.texto
     assert f"{teclados.CB_TAR_TPAG}1:{s.id}" in bot.botones
     assert all(len(b.encode()) <= 64 for b in bot.botones)
     bot.enviar(f"{teclados.CB_TAR_TPAG}1:{s.id}")
-    assert "pagina 2 de 3" in bot.texto and "11. Tipo 10" in bot.texto
+    assert "página 2 de 3" in bot.texto and "11. Tipo 10" in bot.texto
 
 
 @pytest.mark.ac("AC-011-02")
@@ -744,7 +744,7 @@ def _botones_de(msg) -> list[str]:
 
 
 def _es_lista_de_tipos(bot: Bot) -> bool:
-    return "pagina 1 de 1" in bot.texto and teclados.CB_TIP_NUEVO in bot.botones
+    return "página 1 de 1" in bot.texto and teclados.CB_TIP_NUEVO in bot.botones
 
 
 @pytest.mark.parametrize("paso", ["nombre", "confirmar"])
@@ -807,7 +807,7 @@ def test_cancelar_al_definir_precio_desde_la_pagina_2_vuelve_a_esa_pagina() -> N
     bot.enviar(f"{teclados.CB_TAR_TPAG}1:{s.id}")
     bot.enviar(cb(teclados.CB_TAR_TIPO, fake.tipos[12].id))
     bot.enviar(teclados.CB_CANCELAR)
-    assert bot.previo == mensajes.CAT_CANCELADO and "pagina 2 de 2" in bot.texto
+    assert bot.previo == mensajes.CAT_CANCELADO and "página 2 de 2" in bot.texto
 
 
 def test_cada_cancelar_sube_un_nivel_en_tarifas() -> None:

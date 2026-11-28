@@ -345,7 +345,7 @@ def crear_handlers_servicios(identidad: IdentidadApi, catalogo: CatalogoApi) -> 
             return str(s["nombre"])
         if campo == "d":
             return f"{s['duracion']} min"
-        return str(s["descripcion"] or "sin descripcion")
+        return str(s["descripcion"] or "sin descripción")
 
     async def editar_valor(update: Update, context: Ctx) -> int:
         f = flujo(context)
@@ -373,7 +373,7 @@ def crear_handlers_servicios(identidad: IdentidadApi, catalogo: CatalogoApi) -> 
         if campo == "d":
             despues = f"{nuevo} min"
         else:
-            despues = "sin descripcion" if nuevo is None else str(nuevo)
+            despues = "sin descripción" if nuevo is None else str(nuevo)
         await responder(
             update,
             mensajes.srv_confirmar_editar(

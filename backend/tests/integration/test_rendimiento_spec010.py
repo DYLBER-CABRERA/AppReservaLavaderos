@@ -95,7 +95,7 @@ def test_catalogo_max_1_5s_con_50_usuarios_concurrentes_y_1000_reservas(carga, l
             ops = [
                 ("listar_p0", lambda: api.listar_servicios(ctx, 0, 10)),
                 ("listar_p2", lambda: api.listar_servicios(ctx, 2, 10)),
-                ("listar_telegram", lambda: por_telegram(teclados.CB_SRV_LISTA, "Servicios (pagina")),
+                ("listar_telegram", lambda: por_telegram(teclados.CB_SRV_LISTA, "Servicios (página")),
                 ("detalle_telegram", lambda: por_telegram(f"{teclados.CB_SRV_VER}{objetivo.id}", "Servicio:")),
                 ("crear", lambda: api.crear_servicio(CrearServicioCmd(f"Nuevo{i:02d}", 20, None), ctx)),
                 ("editar", lambda: api.editar_servicio(

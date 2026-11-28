@@ -10,6 +10,7 @@ from collections.abc import Callable
 from telegram import BotCommand, Update
 from telegram.ext import Application, CommandHandler, ContextTypes
 
+from src.interfaces.telegram import mensajes
 from src.modules.identidad_acceso.application.demo import CambioRolDemoDto
 from src.modules.identidad_acceso.domain.errores_demo import (
     LavaderoDemoNoConfigurado,
@@ -23,13 +24,13 @@ CambiarRolDemoFn = Callable[[int, str], CambioRolDemoDto]
 
 USO = (
     "Uso: /demo_rol <cliente|empleado|administrador>\n"
-    "Cambia tu rol en el lavadero de demostracion."
+    "Cambia tu rol en el lavadero de demostración."
 )
 
 _MENSAJES_ERROR: dict[type[ErrorDominio], str] = {
-    ModoDemoDesactivado: "El modo demo no esta activo.",
-    LavaderoDemoNoConfigurado: "El modo demo no esta configurado. Avisa al responsable.",
-    RolInvalido: "Rol no valido.\n" + USO,
+    ModoDemoDesactivado: "El modo demo no está activo.",
+    LavaderoDemoNoConfigurado: "El modo demo no está configurado. Avisa al responsable.",
+    RolInvalido: "Rol no válido.\n" + USO,
     SinMembresiaDemo: "No tienes perfil activo en el lavadero demo. Primero abre /start con su enlace.",
 }
 
@@ -54,9 +55,7 @@ def crear_handler_demo(cambiar_rol_demo: CambiarRolDemoFn) -> CommandHandler:
         except ErrorDominio as e:
             await update.message.reply_text(mensaje_error_demo(e))
             return
-        await update.message.reply_text(
-            f"Listo. Tu rol paso de {cambio.rol_anterior.value} a {cambio.rol_nuevo.value}."
-        )
+        await update.message.reply_text(mensajes.demo_rol_cambiado(cambio.rol_anterior, cambio.rol_nuevo))
 
     return CommandHandler("demo_rol", demo_rol)
 

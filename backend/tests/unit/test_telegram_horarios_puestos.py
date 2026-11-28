@@ -401,7 +401,7 @@ def test_horario_de_atencion_abre_y_guarda_con_el_flujo_de_spec009() -> None:
     assert "Horario actual" in bot.texto and teclados.CB_CFG_DIA + "0" in bot.botones
     bot.toca(f"{teclados.CB_CFG_DIA}0")
     bot.escribe("08:00-12:00, 14:00-18:00")
-    assert "quedara el horario" in bot.texto
+    assert "quedará el horario" in bot.texto
     bot.toca(teclados.CB_CFG_GUARDAR)
     assert fake.veces("horario") == 1
     cmd = next(ll for ll in fake.llamadas if ll[0] == "horario")[1]

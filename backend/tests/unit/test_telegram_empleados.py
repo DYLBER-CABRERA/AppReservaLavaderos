@@ -193,14 +193,14 @@ def test_paginacion_anterior_siguiente_tamano_10() -> None:
     bot = Bot(fake)
     bot.enviar(teclados.CB_EMP_LISTA)
     assert fake.llamadas[-1] == ("listar", 0, 10)
-    assert "pagina 1 de 3, 25 en total" in bot.texto
+    assert "página 1 de 3, 25 en total" in bot.texto
     assert f"{teclados.CB_EMP_PAG}1" in bot.botones and f"{teclados.CB_EMP_PAG}-1" not in bot.botones
     assert bot.texto.count("\n") == 10  # encabezado + 10 lineas
     bot.enviar(f"{teclados.CB_EMP_PAG}1")
-    assert "pagina 2 de 3" in bot.texto and "11. " in bot.texto
+    assert "página 2 de 3" in bot.texto and "11. " in bot.texto
     assert f"{teclados.CB_EMP_PAG}0" in bot.botones and f"{teclados.CB_EMP_PAG}2" in bot.botones
     bot.enviar(f"{teclados.CB_EMP_PAG}2")
-    assert "pagina 3 de 3" in bot.texto and "21. " in bot.texto
+    assert "página 3 de 3" in bot.texto and "21. " in bot.texto
     assert f"{teclados.CB_EMP_PAG}3" not in bot.botones
     assert len(bot.texto) < 4096
 
@@ -235,9 +235,9 @@ def test_varias_membresias_pide_start_con_id() -> None:
 @pytest.mark.parametrize(
     ("accion", "esperado"),
     [
-        ("crear", "quedo vinculado como empleado"),
-        ("cambiar_rol", "era cliente y ahora es empleado. Se conserva su historial"),
-        ("reactivar", "vuelve a ser empleado"),
+        ("crear", "quedó vinculado como 🧽 empleado"),
+        ("cambiar_rol", "era 🚗 cliente y ahora es 🧽 empleado. Se conserva su historial"),
+        ("reactivar", "vuelve a ser 🧽 empleado"),
     ],
 )
 def test_vincular_muestra_resultado_segun_accion(accion: str, esperado: str) -> None:
@@ -287,7 +287,7 @@ def test_error_ya_vinculado() -> None:
     bot = Bot(fake)
     vincular_hasta_confirmar(bot)
     assert bot.enviar(teclados.CB_EMP_OK_VIN) == MENU
-    assert bot.texto == errores.YA_VINCULADO and "ya esta vinculado" in bot.texto
+    assert bot.texto == errores.YA_VINCULADO and "ya está vinculado" in bot.texto
 
 
 def test_error_vinculacion_no_permitida() -> None:
@@ -522,7 +522,7 @@ def test_cancelar_en_vincular_desde_la_lista_vuelve_a_la_lista() -> None:
     bot.enviar(teclados.CB_EMP_LISTA)
     bot.enviar(teclados.CB_EMP_VINCULAR)
     bot.enviar(teclados.CB_CANCELAR)
-    assert bot.previo == mensajes.EMP_CANCELADO and bot.texto.startswith("👥 Empleados (pagina 1 de 1")
+    assert bot.previo == mensajes.EMP_CANCELADO and bot.texto.startswith("👥 Empleados (página 1 de 1")
 
 
 def test_cancelar_al_confirmar_desactivacion_vuelve_a_la_lista() -> None:
@@ -531,7 +531,7 @@ def test_cancelar_al_confirmar_desactivacion_vuelve_a_la_lista() -> None:
     bot.enviar(teclados.CB_EMP_LISTA)
     bot.enviar(f"{teclados.CB_EMP_DESACT}{fake.empleados[0].usuario_id}")
     bot.enviar(teclados.CB_CANCELAR)
-    assert bot.previo == mensajes.EMP_CANCELADO and bot.texto.startswith("👥 Empleados (pagina 1 de 1")
+    assert bot.previo == mensajes.EMP_CANCELADO and bot.texto.startswith("👥 Empleados (página 1 de 1")
     assert fake.veces("desactivar") == 0
 
 
@@ -550,7 +550,7 @@ def test_cancelar_en_la_lista_sube_al_menu_de_empleados_y_luego_al_principal() -
 def test_cancelar_en_la_pagina_2_de_la_lista_sube_al_menu() -> None:
     bot = Bot(Fake(15))
     bot.enviar(f"{teclados.CB_EMP_PAG}1")
-    assert "pagina 2 de 2" in bot.texto
+    assert "página 2 de 2" in bot.texto
     bot.enviar(teclados.CB_CANCELAR)
     assert bot.texto == mensajes.EMP_MENU
 

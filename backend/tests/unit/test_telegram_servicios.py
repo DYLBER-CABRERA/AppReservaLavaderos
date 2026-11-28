@@ -209,14 +209,14 @@ def test_paginacion_de_a_10_y_limite_4096() -> None:
     bot = Bot(fake)
     bot.enviar(teclados.CB_SRV_LISTA)
     assert fake.llamadas[-1] == ("listar", 0, 10)
-    assert "pagina 1 de 3, 25 en total" in bot.texto
+    assert "página 1 de 3, 25 en total" in bot.texto
     assert f"{teclados.CB_SRV_PAG}1" in bot.botones and f"{teclados.CB_SRV_PAG}-1" not in bot.botones
     assert len(bot.texto) < 4096  # BR-21 con el peor caso (nombres de 120 caracteres)
     bot.enviar(f"{teclados.CB_SRV_PAG}1")
-    assert "pagina 2 de 3" in bot.texto and "11. " in bot.texto
+    assert "página 2 de 3" in bot.texto and "11. " in bot.texto
     assert f"{teclados.CB_SRV_PAG}0" in bot.botones and f"{teclados.CB_SRV_PAG}2" in bot.botones
     bot.enviar(f"{teclados.CB_SRV_PAG}2")
-    assert "pagina 3 de 3" in bot.texto and f"{teclados.CB_SRV_PAG}3" not in bot.botones
+    assert "página 3 de 3" in bot.texto and f"{teclados.CB_SRV_PAG}3" not in bot.botones
 
 
 def test_detalle_sin_id_y_con_botones_segun_estado() -> None:
@@ -251,7 +251,7 @@ def test_crear_sin_descripcion_por_boton() -> None:
     bot = Bot(fake)
     crear_hasta_descripcion(bot)
     assert bot.enviar(teclados.CB_SRV_SIN_DESC) == C_CONF
-    assert "sin descripcion" in bot.texto
+    assert "sin descripción" in bot.texto
     bot.enviar(teclados.CB_SRV_OK_CREAR)
     assert next(ll for ll in fake.llamadas if ll[0] == "crear")[1].descripcion is None
 
@@ -379,7 +379,7 @@ def test_editar_descripcion_con_guion_la_borra() -> None:
     editar_hasta_valor(bot, s, "p")
     assert "-" in bot.texto
     bot.enviar(texto="-")
-    assert "sin descripcion" in bot.texto
+    assert "sin descripción" in bot.texto
     bot.enviar(teclados.CB_SRV_OK_EDITAR)
     cmd = next(ll for ll in fake.llamadas if ll[0] == "editar")[1]
     assert cmd.descripcion is None and cmd.nombre == s.nombre and cmd.duracion_min == s.duracion_min
@@ -415,7 +415,7 @@ def test_desactivar_muestra_aviso_dec016_y_pide_confirmacion() -> None:
     s = fake.servicios[0]
     bot = Bot(fake)
     assert bot.enviar(f"{teclados.CB_SRV_DESACTIVAR}{s.id}") == CONF_DES
-    assert "reservas ya hechas no se afectan" in bot.texto and "dejara de poder reservarse" in bot.texto
+    assert "reservas ya hechas no se afectan" in bot.texto and "dejará de poder reservarse" in bot.texto
     assert fake.veces("desactivar") == 0
     assert bot.enviar(teclados.CB_SRV_OK_DES) == MENU
     assert fake.veces("desactivar") == 1
@@ -555,7 +555,7 @@ def test_cancelar_al_crear_vuelve_a_la_pantalla_de_origen(origen: str) -> None:
     if origen == "menu":
         assert bot.texto == mensajes.SRV_MENU
     else:
-        assert _texto_inicio(bot.texto, "🧽 Servicios (pagina 1 de 1")
+        assert _texto_inicio(bot.texto, "🧽 Servicios (página 1 de 1")
     assert fake.veces("crear") == 0
 
 
@@ -596,7 +596,7 @@ def test_cancelar_en_detalle_lista_y_menu_sube_un_nivel_cada_vez() -> None:
     bot.enviar(teclados.CB_SRV_LISTA)
     bot.enviar(f"{teclados.CB_SRV_VER}{fake.servicios[0].id}")
     bot.enviar(teclados.CB_CANCELAR)  # detalle -> lista
-    assert _texto_inicio(bot.texto, "🧽 Servicios (pagina 1 de 1") and bot.msg.reply_text.call_count == 1
+    assert _texto_inicio(bot.texto, "🧽 Servicios (página 1 de 1") and bot.msg.reply_text.call_count == 1
     bot.enviar(teclados.CB_CANCELAR)  # lista -> menu de Servicios
     assert bot.texto == mensajes.SRV_MENU and bot.msg.reply_text.call_count == 1
     # desde el menu de Servicios sube a "Servicios y tarifas": ver test_telegram_tipos_tarifas.py

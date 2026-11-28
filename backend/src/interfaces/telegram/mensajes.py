@@ -10,21 +10,34 @@ from src.shared.paginacion import paginar_texto
 
 PEDIR_NOMBRE = f"{E.SALUDO} Hola. Para registrarte escribe tu nombre."
 CANCELADO = f"{E.SIN_CAMBIOS} Listo, cancelado. Para empezar de nuevo usa el enlace del lavadero."
-CANCELADO_SIN_CAMBIOS = f"{E.SIN_CAMBIOS} Listo, no se hizo ningun cambio."
-MENU_PRINCIPAL = f"{E.MENU} Menu principal. Elige una opcion:"
-PROXIMAMENTE = f"{E.PRONTO} Esta opcion estara disponible pronto."
+CANCELADO_SIN_CAMBIOS = f"{E.SIN_CAMBIOS} Listo, no se hizo ningún cambio."
+MENU_PRINCIPAL = f"{E.MENU} Menú principal. Elige una opción:"
+PROXIMAMENTE = f"{E.PRONTO} Esta opción estará disponible pronto."
 SIN_ENLACE = f"{E.AVISO} Usa el enlace del lavadero para empezar."
 NOMBRE_NO_TEXTO = f"{E.ERROR} Escribe tu nombre con texto, por favor."
 SERVICIO_NO_DISPONIBLE = (
-    f"{E.ERROR} El servicio no esta disponible en este momento. Intenta de nuevo en unos "
+    f"{E.ERROR} El servicio no está disponible en este momento. Intenta de nuevo en unos "
     "minutos."
 )
 REINTENTAR_NOMBRE = (
-    f"{E.ERROR} No pudimos registrarte por un problema temporal. Envia tu nombre para "
+    f"{E.ERROR} No pudimos registrarte por un problema temporal. Envía tu nombre para "
     "reintentar."
 )
 
-_ROLES = {Rol.CLIENTE: "cliente", Rol.EMPLEADO: "empleado", Rol.ADMINISTRADOR: "administrador"}
+_ROLES = {  # nombre visible del rol, siempre con su emoji (solo presentacion; el valor del Enum no cambia)
+    Rol.CLIENTE: E.con(E.ROL_CLIENTE, "cliente"),
+    Rol.EMPLEADO: E.con(E.ROL_EMPLEADO, "empleado"),
+    Rol.ADMINISTRADOR: E.con(E.ROL_ADMINISTRADOR, "administrador"),
+}
+ROL_CLIENTE = _ROLES[Rol.CLIENTE]
+ROL_EMPLEADO = _ROLES[Rol.EMPLEADO]
+ROL_ADMINISTRADOR = _ROLES[Rol.ADMINISTRADOR]
+
+
+def rol_texto(rol: Rol) -> str:
+    """'🚗 cliente', '🧽 empleado' o '👑 administrador'."""
+    return _ROLES[rol]
+
 
 MENU: dict[Rol, list[tuple[str, str]]] = {
     Rol.CLIENTE: [
@@ -34,13 +47,13 @@ MENU: dict[Rol, list[tuple[str, str]]] = {
         ("disponibilidad", "Ver disponibilidad"),  # SPEC-002
     ],
     Rol.EMPLEADO: [
-        ("agenda", "Agenda del dia"),
+        ("agenda", "Agenda del día"),
         ("atencion", "Atender reservas"),
     ],
     Rol.ADMINISTRADOR: [
-        ("agenda", "Agenda del dia"),
+        ("agenda", "Agenda del día"),
         ("servicios", "Servicios y tarifas"),
-        ("configuracion", "Configuracion"),
+        ("configuracion", "Configuración"),
         ("horarios", "Horarios y puestos"),
         ("empleados", "Empleados"),
         ("reportes", "Reportes"),
@@ -55,21 +68,21 @@ def bienvenida(nombre: str | None, rol: Rol, nuevo: bool = False) -> str:
         saludo = f"{E.SALUDO} Hola, {nombre}."
     else:
         saludo = f"{E.SALUDO} Hola."
-    return f"{saludo} Tu rol en este lavadero es {_ROLES[rol]}. Elige una opcion:"
+    return f"{saludo} Tu rol en este lavadero es {_ROLES[rol]}. Elige una opción:"
 
 
 def mi_id(telegram_id: int) -> str:
     return (
         f"{E.ID} Tu ID de Telegram es: {telegram_id}\n"
-        "Entregalo al administrador del lavadero si te va a vincular como empleado."
+        f"Entrégalo al administrador del lavadero si te va a vincular como {ROL_EMPLEADO}."
     )
 
 
 # ---------------------------------------------------------------- Configuracion (SPEC-009)
-DIAS_SEMANA = ["Lunes", "Martes", "Miercoles", "Jueves", "Viernes", "Sabado", "Domingo"]
+DIAS_SEMANA = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
 
-CFG_MENU = f"{E.CONFIGURACION} Configuracion del lavadero. Que quieres hacer?"
-CFG_CANCELADO = f"{E.SIN_CAMBIOS} Listo, no se guardo ningun cambio."
+CFG_MENU = f"{E.CONFIGURACION} Configuración del lavadero. ¿Qué quieres hacer?"
+CFG_CANCELADO = f"{E.SIN_CAMBIOS} Listo, no se guardó ningún cambio."
 # Literal de AC-012-11 (SPEC-012) para Cancelar el horario abierto desde "Horarios y puestos".
 HORARIO_CANCELADO = f"{E.SIN_CAMBIOS} Listo, no se hizo ningún cambio."
 CFG_GUARDADO_DATOS = f"{E.EXITO} Datos guardados."
@@ -77,32 +90,32 @@ CFG_GUARDADO_HORARIO = f"{E.EXITO} Horario guardado."
 CFG_GUARDADO_REGLAS = f"{E.EXITO} Reglas guardadas."
 CFG_ERROR_GUARDADO = f"{E.ERROR} No pudimos guardar los cambios. Toca Guardar para reintentar o Cancelar."
 CFG_SESION_PERDIDA = (
-    f"{E.ERROR} Esta pantalla ya no esta vigente. Abre de nuevo la configuracion desde el "
-    "menu."
+    f"{E.ERROR} Esta pantalla ya no está vigente. Abre de nuevo la configuración desde el "
+    "menú."
 )
 CFG_PEDIR_NOMBRE = f"{E.EDITAR} Escribe el nuevo nombre del lavadero."
 CFG_PEDIR_ZONA = f"{E.EDITAR} Escribe la zona horaria, por ejemplo America/Bogota."
-CFG_ELEGIR_DIA = f"{E.AGENDA} Que dia quieres editar? Los demas dias se conservan."
+CFG_ELEGIR_DIA = f"{E.AGENDA} ¿Qué día quieres editar? Los demás días se conservan."
 CFG_PEDIR_TRAMOS = (
-    f"{E.HORARIOS} Escribe los tramos de atencion en formato HH:MM-HH:MM, separados por coma.\n"
+    f"{E.HORARIOS} Escribe los tramos de atención en formato HH:MM-HH:MM, separados por coma.\n"
     "Ejemplo: 08:00-12:00, 14:00-18:00\n"
-    "O toca Dia cerrado."
+    "O toca Día cerrado."
 )
 CFG_TRAMOS_FORMATO = (
-    f"{E.ERROR} No entendi los tramos. Usa HH:MM-HH:MM, por ejemplo 08:00-12:00, "
+    f"{E.ERROR} No entendí los tramos. Usa HH:MM-HH:MM, por ejemplo 08:00-12:00, "
     "14:00-18:00."
 )
 CFG_BOTON_OBSOLETO = (
-    f"{E.ERROR} Ese boton es de una pantalla anterior. Usa los botones del ultimo mensaje o toca Cancelar."
+    f"{E.ERROR} Ese botón es de una pantalla anterior. Usa los botones del último mensaje o toca Cancelar."
 )
-CFG_ELEGIR_REGLA = f"{E.REGLAS} Que regla quieres cambiar?"
-CFG_NUMERO_INVALIDO = f"{E.ERROR} Escribe solo un numero entero, por ejemplo 2."
+CFG_ELEGIR_REGLA = f"{E.REGLAS} ¿Qué regla quieres cambiar?"
+CFG_NUMERO_INVALIDO = f"{E.ERROR} Escribe solo un número entero, por ejemplo 2."
 CFG_NO_TEXTO = f"{E.ERROR} Escribe el valor con texto, por favor."
 
 REGLAS: dict[str, tuple[str, str]] = {
-    "min": ("min_anticipacion_horas", "Anticipacion minima (horas)"),
-    "max": ("max_anticipacion_dias", "Anticipacion maxima (dias)"),
-    "lim": ("limite_cambio_horas", "Limite para modificar o cancelar (horas)"),
+    "min": ("min_anticipacion_horas", "Anticipación mínima (horas)"),
+    "max": ("max_anticipacion_dias", "Anticipación máxima (días)"),
+    "lim": ("limite_cambio_horas", "Límite para modificar o cancelar (horas)"),
     "a1": ("aviso_1_horas", "Aviso 1 (horas antes de la cita)"),
     "a2": ("aviso_2_horas", "Aviso 2 (horas antes de la cita)"),
 }
@@ -140,23 +153,23 @@ def reglas_texto(valores: dict[str, int], nuevo: tuple[str, int] | None = None) 
 
 
 # ---------------------------------------------------------------- Empleados (SPEC-013)
-EMP_MENU = f"{E.EMPLEADOS} Empleados del lavadero. Que quieres hacer?"
-EMP_CANCELADO = f"{E.SIN_CAMBIOS} Listo, no se hizo ningun cambio."
-EMP_SESION_PERDIDA = f"{E.ERROR} Esta pantalla ya no esta vigente. Abre de nuevo Empleados desde el menu."
-EMP_SIN_EMPLEADOS = f"{E.VACIO} Todavia no hay empleados vinculados."
+EMP_MENU = f"{E.EMPLEADOS} Empleados del lavadero. ¿Qué quieres hacer?"
+EMP_CANCELADO = f"{E.SIN_CAMBIOS} Listo, no se hizo ningún cambio."
+EMP_SESION_PERDIDA = f"{E.ERROR} Esta pantalla ya no está vigente. Abre de nuevo Empleados desde el menú."
+EMP_SIN_EMPLEADOS = f"{E.VACIO} Todavía no hay empleados vinculados."
 EMP_PEDIR_ID = (
-    f"{E.ID} Escribe el ID numerico de Telegram del empleado. "
+    f"{E.ID} Escribe el ID numérico de Telegram del empleado. "
     "El empleado lo obtiene escribiendo /miid al bot."
 )
 EMP_ID_INVALIDO = (
-    f"{E.ERROR} El ID debe ser un numero entero positivo, por ejemplo 123456789. "
-    "Escribelo de nuevo o toca Cancelar."
+    f"{E.ERROR} El ID debe ser un número entero positivo, por ejemplo 123456789. "
+    "Escríbelo de nuevo o toca Cancelar."
 )
 EMP_PEDIR_NOMBRE = (
     f"{E.EDITAR} Escribe el nombre del empleado (opcional). Si ya tiene perfil se conserva el "
     "suyo."
 )
-EMP_ERROR_GUARDADO = f"{E.ERROR} No pudimos completar la operacion. Toca el boton para reintentar o Cancelar."
+EMP_ERROR_GUARDADO = f"{E.ERROR} No pudimos completar la operación. Toca el botón para reintentar o Cancelar."
 
 
 def emp_linea(n: int, nombre: str, telegram_id: int, activo: bool) -> str:
@@ -164,28 +177,31 @@ def emp_linea(n: int, nombre: str, telegram_id: int, activo: bool) -> str:
 
 
 def emp_lista(lineas: list[str], pagina: int, total_paginas: int, total: int) -> str:
-    cabecera = f"{E.EMPLEADOS} Empleados (pagina {pagina + 1} de {total_paginas}, {total} en total):"
+    cabecera = f"{E.EMPLEADOS} Empleados (página {pagina + 1} de {total_paginas}, {total} en total):"
     return "\n".join([cabecera, *lineas])
 
 
 def emp_confirmar_vincular(telegram_id: str, nombre: str | None) -> str:
     return (
-        f"{E.PREGUNTA} Vas a vincular como empleado a:\n"
+        f"{E.PREGUNTA} Vas a vincular como {ROL_EMPLEADO} a:\n"
         f"{E.ID} ID de Telegram: {telegram_id}\n"
-        f"Nombre: {nombre or 'sin nombre (se usara el de su perfil, si existe)'}"
+        f"Nombre: {nombre or 'sin nombre (se usará el de su perfil, si existe)'}"
     )
 
 
 def emp_confirmar_desactivar(nombre: str) -> str:
-    return f"{E.PREGUNTA} Vas a desactivar a {nombre}. Perdera el acceso de inmediato. Confirmas?"
+    return f"{E.PREGUNTA} Vas a desactivar a {nombre}. Perderá el acceso de inmediato. ¿Confirmas?"
 
 
 def emp_vinculado(accion: str, nombre: str) -> str:
     if accion == "cambiar_rol":
-        return f"{E.EXITO} Listo. {nombre} era cliente y ahora es empleado. Se conserva su historial."
+        return (
+            f"{E.EXITO} Listo. {nombre} era {ROL_CLIENTE} y ahora es {ROL_EMPLEADO}. Se conserva su "
+            "historial."
+        )
     if accion == "reactivar":
-        return f"{E.EXITO} Listo. {nombre} estaba desactivado y vuelve a ser empleado."
-    return f"{E.EXITO} Listo. {nombre} quedo vinculado como empleado."
+        return f"{E.EXITO} Listo. {nombre} estaba desactivado y vuelve a ser {ROL_EMPLEADO}."
+    return f"{E.EXITO} Listo. {nombre} quedó vinculado como {ROL_EMPLEADO}."
 
 
 def emp_desactivado(nombre: str) -> str:
@@ -193,26 +209,26 @@ def emp_desactivado(nombre: str) -> str:
 
 
 # ---------------------------------------------------------------- Servicios (SPEC-010)
-SRV_MENU = f"{E.SERVICIO} Servicios del lavadero. Que quieres hacer?"
-SRV_CANCELADO = f"{E.SIN_CAMBIOS} Listo, no se hizo ningun cambio."
-SRV_SESION_PERDIDA = f"{E.ERROR} Esta pantalla ya no esta vigente. Abre de nuevo Servicios desde el menu."
-SRV_SIN_SERVICIOS = f"{E.VACIO} Todavia no hay servicios. Crea el primero."
-SRV_PEDIR_NOMBRE = f"{E.EDITAR} Escribe el nombre del servicio (maximo 120 caracteres)."
-SRV_PEDIR_DURACION = f"{E.DURACION} Escribe la duracion en minutos, como numero entero. Ejemplo: 45"
+SRV_MENU = f"{E.SERVICIO} Servicios del lavadero. ¿Qué quieres hacer?"
+SRV_CANCELADO = f"{E.SIN_CAMBIOS} Listo, no se hizo ningún cambio."
+SRV_SESION_PERDIDA = f"{E.ERROR} Esta pantalla ya no está vigente. Abre de nuevo Servicios desde el menú."
+SRV_SIN_SERVICIOS = f"{E.VACIO} Todavía no hay servicios. Crea el primero."
+SRV_PEDIR_NOMBRE = f"{E.EDITAR} Escribe el nombre del servicio (máximo 120 caracteres)."
+SRV_PEDIR_DURACION = f"{E.DURACION} Escribe la duración en minutos, como número entero. Ejemplo: 45"
 SRV_PEDIR_DESCRIPCION = (
-    f"{E.NOTA} Escribe una descripcion (opcional, maximo 1000 caracteres) o toca Sin "
-    "descripcion."
+    f"{E.NOTA} Escribe una descripción (opcional, máximo 1000 caracteres) o toca Sin "
+    "descripción."
 )
 SRV_PEDIR_DESCRIPCION_EDIT = (
-    f"{E.NOTA} Escribe la nueva descripcion (maximo 1000 caracteres). Para borrarla escribe "
+    f"{E.NOTA} Escribe la nueva descripción (máximo 1000 caracteres). Para borrarla escribe "
     "-"
 )
-SRV_ELEGIR_CAMPO = f"{E.EDITAR} Que quieres cambiar?"
-SRV_ERROR_GUARDADO = f"{E.ERROR} No pudimos guardar el cambio. Toca el boton para reintentar o Cancelar."
+SRV_ELEGIR_CAMPO = f"{E.EDITAR} ¿Qué quieres cambiar?"
+SRV_ERROR_GUARDADO = f"{E.ERROR} No pudimos guardar el cambio. Toca el botón para reintentar o Cancelar."
 SRV_NO_TEXTO = f"{E.ERROR} Escribe el valor con texto, por favor."
 SRV_BORRAR_DESCRIPCION = "-"
 
-CAMPOS_SERVICIO = {"n": "nombre", "d": "duracion", "p": "descripcion"}
+CAMPOS_SERVICIO = {"n": "nombre", "d": "duración", "p": "descripción"}
 _PEDIR_CAMPO = {"n": SRV_PEDIR_NOMBRE, "d": SRV_PEDIR_DURACION, "p": SRV_PEDIR_DESCRIPCION_EDIT}
 
 
@@ -229,15 +245,15 @@ def srv_linea(n: int, nombre: str, duracion_min: int, activo: bool) -> str:
 
 
 def srv_lista(lineas: list[str], pagina: int, total_paginas: int, total: int) -> str:
-    cabecera = f"{E.SERVICIO} Servicios (pagina {pagina + 1} de {total_paginas}, {total} en total):"
+    cabecera = f"{E.SERVICIO} Servicios (página {pagina + 1} de {total_paginas}, {total} en total):"
     return "\n".join([cabecera, *lineas, "Toca un servicio para ver, editar o cambiar su estado."])
 
 
 def srv_detalle(nombre: str, duracion_min: int, descripcion: str | None, activo: bool) -> str:
     return (
         f"{E.SERVICIO} Servicio: {nombre}\n"
-        f"{E.DURACION} Duracion: {duracion_min} min\n"
-        f"{E.NOTA} Descripcion: {descripcion or 'sin descripcion'}\n"
+        f"{E.DURACION} Duración: {duracion_min} min\n"
+        f"{E.NOTA} Descripción: {descripcion or 'sin descripción'}\n"
         f"Estado: {'activo' if activo else 'inactivo'}"
     )
 
@@ -246,8 +262,8 @@ def srv_confirmar_crear(nombre: str, duracion_min: int, descripcion: str | None)
     return (
         f"{E.PREGUNTA} Vas a crear este servicio:\n"
         f"{E.SERVICIO} Nombre: {nombre}\n"
-        f"{E.DURACION} Duracion: {duracion_min} min\n"
-        f"{E.NOTA} Descripcion: {descripcion or 'sin descripcion'}"
+        f"{E.DURACION} Duración: {duracion_min} min\n"
+        f"{E.NOTA} Descripción: {descripcion or 'sin descripción'}"
     )
 
 
@@ -256,56 +272,56 @@ def srv_confirmar_editar(campo: str, antes: str, despues: str) -> str:
 
 
 def srv_confirmar_activar(nombre: str) -> str:
-    return f"{E.PREGUNTA} Vas a activar {nombre}. Volvera a ofrecerse para nuevas reservas. Confirmas?"
+    return f"{E.PREGUNTA} Vas a activar {nombre}. Volverá a ofrecerse para nuevas reservas. ¿Confirmas?"
 
 
 def srv_confirmar_desactivar(nombre: str) -> str:
     return (
         f"{E.PREGUNTA} Vas a desactivar {nombre}. Las reservas ya hechas no se afectan; "
-        "solo dejara de poder reservarse. Confirmas?"
+        "solo dejará de poder reservarse. ¿Confirmas?"
     )
 
 
 def srv_creado(nombre: str) -> str:
-    return f"{E.EXITO} Listo. El servicio {nombre} quedo creado y activo."
+    return f"{E.EXITO} Listo. El servicio {nombre} quedó creado y activo."
 
 
 def srv_editado(nombre: str) -> str:
-    return f"{E.EXITO} Listo. El servicio {nombre} quedo actualizado."
+    return f"{E.EXITO} Listo. El servicio {nombre} quedó actualizado."
 
 
 def srv_activado(nombre: str) -> str:
-    return f"{E.EXITO} Listo. {nombre} esta activo y se puede reservar."
+    return f"{E.EXITO} Listo. {nombre} está activo y se puede reservar."
 
 
 def srv_desactivado(nombre: str) -> str:
-    return f"{E.EXITO} Listo. {nombre} esta desactivado. Las reservas ya hechas se mantienen."
+    return f"{E.EXITO} Listo. {nombre} está desactivado. Las reservas ya hechas se mantienen."
 
 
-# ---------------------------------------------------------------- Tipos de vehiculo y tarifas (SPEC-011)
-CAT_MENU = f"{E.TARIFAS} Servicios y tarifas. Que quieres gestionar?"
-CAT_CANCELADO = f"{E.SIN_CAMBIOS} Listo, no se hizo ningun cambio."
+# ---------------------------------------------------------------- Tipos de vehículo y tarifas (SPEC-011)
+CAT_MENU = f"{E.TARIFAS} Servicios y tarifas. ¿Qué quieres gestionar?"
+CAT_CANCELADO = f"{E.SIN_CAMBIOS} Listo, no se hizo ningún cambio."
 CAT_SESION_PERDIDA = (
-    f"{E.ERROR} Esta pantalla ya no esta vigente. Abre de nuevo Servicios y tarifas desde el "
-    "menu."
+    f"{E.ERROR} Esta pantalla ya no está vigente. Abre de nuevo Servicios y tarifas desde el "
+    "menú."
 )
-CAT_ERROR_GUARDADO = f"{E.ERROR} No pudimos guardar el cambio. Toca el boton para reintentar o Cancelar."
-TIP_SIN_TIPOS = f"{E.VACIO} Todavia no hay tipos de vehiculo. Crea el primero."
-TIP_PEDIR_NOMBRE = f"{E.EDITAR} Escribe el nombre del tipo de vehiculo (maximo 120 caracteres). Ejemplo: Moto"
-TIP_PEDIR_NOMBRE_EDIT = f"{E.EDITAR} Escribe el nuevo nombre del tipo de vehiculo (maximo 120 caracteres)."
+CAT_ERROR_GUARDADO = f"{E.ERROR} No pudimos guardar el cambio. Toca el botón para reintentar o Cancelar."
+TIP_SIN_TIPOS = f"{E.VACIO} Todavía no hay tipos de vehículo. Crea el primero."
+TIP_PEDIR_NOMBRE = f"{E.EDITAR} Escribe el nombre del tipo de vehículo (máximo 120 caracteres). Ejemplo: Moto"
+TIP_PEDIR_NOMBRE_EDIT = f"{E.EDITAR} Escribe el nuevo nombre del tipo de vehículo (máximo 120 caracteres)."
 TIP_AVISO_DESACTIVAR = (
     "Las reservas ya hechas se atienden normalmente. "
-    "El tipo dejara de ofrecerse para nuevas reservas."
+    "El tipo dejará de ofrecerse para nuevas reservas."
 )
-TAR_SIN_SERVICIOS = f"{E.VACIO} Todavia no hay servicios. Crea uno desde Servicios para definir sus tarifas."
+TAR_SIN_SERVICIOS = f"{E.VACIO} Todavía no hay servicios. Crea uno desde Servicios para definir sus tarifas."
 TAR_SIN_TIPOS = (
-    f"{E.VACIO} Todavia no hay tipos de vehiculo. Crea uno desde Tipos de vehiculo para definir "
+    f"{E.VACIO} Todavía no hay tipos de vehículo. Crea uno desde Tipos de vehículo para definir "
     "tarifas."
 )
 TAR_ELEGIR_SERVICIO_PIE = "Toca un servicio para ver y definir sus tarifas."
-TAR_ELEGIR_TIPO_PIE = "Toca un tipo de vehiculo para definir o cambiar su precio."
+TAR_ELEGIR_TIPO_PIE = "Toca un tipo de vehículo para definir o cambiar su precio."
 TAR_PEDIR_PRECIO = (
-    f"{E.EDITAR} Escribe el precio en pesos, solo con numeros, sin puntos, comas ni simbolos. Ejemplo: 15000"
+    f"{E.EDITAR} Escribe el precio en pesos, solo con números, sin puntos, comas ni símbolos. Ejemplo: 15000"
 )
 
 
@@ -323,16 +339,16 @@ def tip_linea(n: int, nombre: str, activo: bool) -> str:
 
 
 def tip_lista(lineas: list[str], pagina: int, total_paginas: int, total: int) -> str:
-    cabecera = f"{E.VEHICULO} Tipos de vehiculo (pagina {pagina + 1} de {total_paginas}, {total} en total):"
+    cabecera = f"{E.VEHICULO} Tipos de vehículo (página {pagina + 1} de {total_paginas}, {total} en total):"
     return "\n".join([cabecera, *lineas, "Toca un tipo para ver, editar o cambiar su estado."])
 
 
 def tip_detalle(nombre: str, activo: bool) -> str:
-    return f"{E.VEHICULO} Tipo de vehiculo: {nombre}\nEstado: {estado_texto(activo)}"
+    return f"{E.VEHICULO} Tipo de vehículo: {nombre}\nEstado: {estado_texto(activo)}"
 
 
 def tip_confirmar_crear(nombre: str) -> str:
-    return f"{E.PREGUNTA} Vas a crear este tipo de vehiculo:\n{E.VEHICULO} Nombre: {nombre}"
+    return f"{E.PREGUNTA} Vas a crear este tipo de vehículo:\n{E.VEHICULO} Nombre: {nombre}"
 
 
 def tip_confirmar_editar(antes: str, despues: str) -> str:
@@ -340,27 +356,27 @@ def tip_confirmar_editar(antes: str, despues: str) -> str:
 
 
 def tip_confirmar_activar(nombre: str) -> str:
-    return f"{E.PREGUNTA} Vas a activar {nombre}. Volvera a ofrecerse para nuevas reservas. Confirmas?"
+    return f"{E.PREGUNTA} Vas a activar {nombre}. Volverá a ofrecerse para nuevas reservas. ¿Confirmas?"
 
 
 def tip_confirmar_desactivar(nombre: str) -> str:
-    return f"{E.PREGUNTA} Vas a desactivar {nombre}. {TIP_AVISO_DESACTIVAR} Confirmas?"
+    return f"{E.PREGUNTA} Vas a desactivar {nombre}. {TIP_AVISO_DESACTIVAR} ¿Confirmas?"
 
 
 def tip_creado(nombre: str) -> str:
-    return f"{E.EXITO} Listo. El tipo de vehiculo {nombre} quedo creado y activo."
+    return f"{E.EXITO} Listo. El tipo de vehículo {nombre} quedó creado y activo."
 
 
 def tip_editado(nombre: str) -> str:
-    return f"{E.EXITO} Listo. El tipo de vehiculo ahora se llama {nombre}."
+    return f"{E.EXITO} Listo. El tipo de vehículo ahora se llama {nombre}."
 
 
 def tip_activado(nombre: str) -> str:
-    return f"{E.EXITO} Listo. {nombre} esta activo y se puede ofrecer en nuevas reservas."
+    return f"{E.EXITO} Listo. {nombre} está activo y se puede ofrecer en nuevas reservas."
 
 
 def tip_desactivado(nombre: str) -> str:
-    return f"{E.EXITO} Listo. {nombre} esta desactivado. Las reservas ya hechas se atienden normalmente."
+    return f"{E.EXITO} Listo. {nombre} está desactivado. Las reservas ya hechas se atienden normalmente."
 
 
 def tar_servicio_linea(n: int, nombre: str, activo: bool) -> str:
@@ -368,7 +384,7 @@ def tar_servicio_linea(n: int, nombre: str, activo: bool) -> str:
 
 
 def tar_servicios_lista(lineas: list[str], pagina: int, total_paginas: int, total: int) -> str:
-    cabecera = f"{E.TARIFAS} Elige un servicio (pagina {pagina + 1} de {total_paginas}, {total} en total):"
+    cabecera = f"{E.TARIFAS} Elige un servicio (página {pagina + 1} de {total_paginas}, {total} en total):"
     return "\n".join([cabecera, *lineas, TAR_ELEGIR_SERVICIO_PIE])
 
 
@@ -380,10 +396,10 @@ def tar_tipo_linea(n: int, nombre: str, activo: bool, precio: object | None) -> 
 def tar_tipos_lista(
     servicio: str, lineas: list[str], pagina: int, total_paginas: int, total: int, activo: bool
 ) -> str:
-    inactivo = f"{E.AVISO} Este servicio esta inactivo: las tarifas se guardan pero no se ofrece."
+    inactivo = f"{E.AVISO} Este servicio está inactivo: las tarifas se guardan pero no se ofrece."
     aviso = [] if activo else [inactivo]
     cabecera = (
-        f"{E.TARIFAS} Tarifas de {servicio[:120]} (pagina {pagina + 1} de {total_paginas}, {total} tipos):"
+        f"{E.TARIFAS} Tarifas de {servicio[:120]} (página {pagina + 1} de {total_paginas}, {total} tipos):"
     )
     return "\n".join([cabecera, *aviso, *lineas, TAR_ELEGIR_TIPO_PIE])
 
@@ -391,7 +407,7 @@ def tar_tipos_lista(
 def tar_pedir_precio(servicio: str, tipo: str, actual: object | None) -> str:
     vigente = "Sin tarifa definida." if actual is None else f"Precio actual: {formato_precio(actual)}."
     return (
-        f"{E.SERVICIO} Servicio: {servicio}\n{E.VEHICULO} Tipo de vehiculo: {tipo}\n"
+        f"{E.SERVICIO} Servicio: {servicio}\n{E.VEHICULO} Tipo de vehículo: {tipo}\n"
         f"{E.PRECIO} {vigente}\n{TAR_PEDIR_PRECIO}"
     )
 
@@ -400,7 +416,7 @@ def tar_confirmar(servicio: str, tipo: str, actual: object | None, nuevo: object
     antes = "sin tarifa" if actual is None else formato_precio(actual)
     return (
         f"{E.PREGUNTA} Vas a guardar esta tarifa:\n"
-        f"{E.SERVICIO} Servicio: {servicio}\n{E.VEHICULO} Tipo de vehiculo: {tipo}\n"
+        f"{E.SERVICIO} Servicio: {servicio}\n{E.VEHICULO} Tipo de vehículo: {tipo}\n"
         f"{E.PRECIO} Antes: {antes}\n{E.PRECIO} Ahora: {formato_precio(nuevo)}\n"
         "Las reservas ya hechas conservan su precio."
     )
@@ -885,6 +901,11 @@ def aviso_cambio(lavadero: str, servicio: str, tipo: str, inicio: object) -> str
 
 def aviso_cancelacion(lavadero: str, servicio: str, tipo: str, inicio: object) -> str:
     return f"{E.CANCELADA} Tu reserva fue cancelada.\n{_aviso_datos(lavadero, servicio, tipo, inicio)}"
+
+
+# ---------------------------------------------------------------- Demo (/demo_rol)
+def demo_rol_cambiado(anterior: Rol, nuevo: Rol) -> str:
+    return f"{E.EXITO} Listo. Tu rol pasó de {rol_texto(anterior)} a {rol_texto(nuevo)}."
 
 
 # ---------------------------------------------------------------- Reportes (SPEC-014, administrador)

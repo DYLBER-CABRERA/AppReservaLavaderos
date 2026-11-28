@@ -185,7 +185,7 @@ def de(fake: Fake, nombre: str) -> list[tuple]:
 
 @pytest.mark.ac("AC-009-01")
 def test_menu_admin_tiene_configuracion_y_los_otros_roles_no():
-    assert "Configuracion" in [t for _, t in mensajes.MENU[Rol.ADMINISTRADOR]]
+    assert "Configuración" in [t for _, t in mensajes.MENU[Rol.ADMINISTRADOR]]
     assert "configuracion" not in [c for c, _ in mensajes.MENU[Rol.CLIENTE]]
     assert "configuracion" not in [c for c, _ in mensajes.MENU[Rol.EMPLEADO]]
     kb = teclados.menu_por_rol(Rol.ADMINISTRADOR).inline_keyboard
@@ -195,7 +195,7 @@ def test_menu_admin_tiene_configuracion_y_los_otros_roles_no():
 def test_menu_configuracion_opciones_y_ver():
     f = Fake()
     b = abrir(f)
-    assert b.botones == ["📋 Ver configuracion", "✏️ Editar datos", "🕒 Editar horario", "📏 Editar reglas", "❌ Cancelar"]
+    assert b.botones == ["📋 Ver configuración", "✏️ Editar datos", "🕒 Editar horario", "📏 Editar reglas", "❌ Cancelar"]
     assert b.toca(teclados.CB_CFG_VER) == MENU
     assert "Lavadero Sol" in b.texto and "America/Bogota" in b.texto
     assert "Lunes: 08:00-12:00, 14:00-18:00" in b.texto
@@ -322,7 +322,7 @@ def test_editar_un_dia_conserva_los_demas():
     assert b.botones[:7] == mensajes.DIAS_SEMANA
     assert b.toca(f"{teclados.CB_CFG_DIA}2") == TRAMOS  # miercoles, hoy cerrado
     assert b.escribe("07:00-11:00, 13:00-17:00") == CONF_HORARIO
-    assert "Miercoles: 07:00-11:00, 13:00-17:00" in b.texto
+    assert "Miércoles: 07:00-11:00, 13:00-17:00" in b.texto
     assert "Lunes: 08:00-12:00, 14:00-18:00" in b.texto  # el resto se muestra
     assert not de(f, "horario")
     assert b.toca(teclados.CB_CFG_GUARDAR) == MENU
@@ -378,7 +378,7 @@ def test_tocar_otro_dia_mientras_se_esperan_tramos_cambia_de_dia():
     assert mensajes.CFG_PEDIR_TRAMOS in b.texto
     assert b.escribe("10:00-11:00") == CONF_HORARIO
     assert "> Lunes: 10:00-11:00" in b.texto
-    assert "Miercoles: Cerrado" in b.texto  # el dia abandonado no cambia
+    assert "Miércoles: Cerrado" in b.texto  # el dia abandonado no cambia
 
 
 def test_cambiar_de_dia_desde_la_confirmacion_descarta_lo_escrito():
@@ -398,8 +398,8 @@ def test_resumen_de_un_dia_cerrado_tiene_una_sola_linea_y_siete_dias_en_orden():
     b = abrir(f)
     b.toca(teclados.CB_CFG_HORARIO)
     b.toca(f"{teclados.CB_CFG_DIA}2")
-    assert b.texto.startswith("Miercoles: ahora Cerrado.\n" + mensajes.CFG_PEDIR_TRAMOS)
-    assert b.texto.count("Miercoles") == 1  # sin copiar la lista de la semana
+    assert b.texto.startswith("Miércoles: ahora Cerrado.\n" + mensajes.CFG_PEDIR_TRAMOS)
+    assert b.texto.count("Miércoles") == 1  # sin copiar la lista de la semana
     b.toca(f"{teclados.CB_CFG_DIA}1")
     assert b.texto.startswith("Martes: ahora 08:00-18:00.\n")
     assert b.texto.count("Martes") == 1
@@ -498,7 +498,7 @@ def test_reglas_invalidas_muestran_mensaje_del_backend_y_piden_otro_valor():
     f.err["reglas"] = ReglasInvalidas("la anticipacion minima (horas) debe ser positivo")
     assert b.toca(teclados.CB_CFG_GUARDAR) == VALOR
     assert "debe ser positivo" in b.texto
-    assert b.texto.startswith("⚠️ Reglas no validas")
+    assert b.texto.startswith("⚠️ Reglas no válidas")
     assert de(f, "reglas")[0][1].min_anticipacion_horas == 0
 
 
@@ -597,7 +597,7 @@ def test_cancelar_en_el_menu_de_configuracion_sube_al_menu_principal() -> None:
     b = abrir(f)
     assert b.toca(teclados.CB_CANCELAR) == ConversationHandler.END
     assert b.texto == mensajes.MENU_PRINCIPAL and b.msg.reply_text.call_count == 1  # sin aviso: no habia flujo
-    assert "⚙️ Configuracion" in b.botones
+    assert "⚙️ Configuración" in b.botones
 
 
 def test_cancelar_en_ver_configuracion_sube_al_menu_principal() -> None:

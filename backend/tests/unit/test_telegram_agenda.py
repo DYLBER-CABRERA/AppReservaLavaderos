@@ -165,7 +165,7 @@ class Bot(BotBase):
 def test_el_menu_abre_la_agenda_real_y_reportes_abre_su_pantalla(rol: Rol) -> None:
     kb = teclados.menu_por_rol(rol).inline_keyboard
     botones = {b.text: b.callback_data for f in kb for b in f}
-    assert botones["📅 Agenda del dia"] == "ag:hoy"
+    assert botones["📅 Agenda del día"] == "ag:hoy"
     if rol is Rol.EMPLEADO:
         assert botones["🧽 Atender reservas"] == "ag:hoy"
     else:

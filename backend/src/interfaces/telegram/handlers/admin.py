@@ -319,7 +319,7 @@ def crear_handlers_admin(identidad: IdentidadApi, config: ConfiguracionApi) -> l
         }
         await responder(
             update,
-            f"Asi quedara el horario (solo cambia {mensajes.DIAS_SEMANA[dia]}):\n"
+            f"Así quedará el horario (solo cambia {mensajes.DIAS_SEMANA[dia]}):\n"
             f"{mensajes.semana_texto(nueva, marcar=dia)}",
             teclados.guardar_o_cancelar(),
         )
@@ -397,7 +397,7 @@ def crear_handlers_admin(identidad: IdentidadApi, config: ConfiguracionApi) -> l
         campo, etiqueta = mensajes.REGLAS[clave]
         flujo(context)["campo"] = campo
         await responder(
-            update, f"{etiqueta}\nEscribe el nuevo valor (numero entero).", teclados.cancelar()
+            update, f"{etiqueta}\nEscribe el nuevo valor (número entero).", teclados.cancelar()
         )
         return VALOR
 
@@ -437,7 +437,7 @@ def crear_handlers_admin(identidad: IdentidadApi, config: ConfiguracionApi) -> l
                 await responder(update, mensaje_de_error(exc), teclados.guardar_o_cancelar())
                 return CONF_REGLAS
             if exc.codigo == "reglas_invalidas":  # se vuelve a pedir el valor
-                await responder(update, f"{mensaje_de_error(exc)}\nEscribe otro valor (numero entero).",
+                await responder(update, f"{mensaje_de_error(exc)}\nEscribe otro valor (número entero).",
                                 teclados.cancelar())
                 return VALOR
             return await falla(update, context, exc)

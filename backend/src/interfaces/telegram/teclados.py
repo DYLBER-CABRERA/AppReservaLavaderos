@@ -153,7 +153,7 @@ def _boton_menu(clave: str, texto: str) -> InlineKeyboardButton:
     etiqueta = E.con(E.MENU_PRINCIPAL[clave], texto) if clave in E.MENU_PRINCIPAL else texto
     if clave in _ENTRADAS:
         return InlineKeyboardButton(etiqueta, callback_data=_ENTRADAS[clave])
-    return InlineKeyboardButton(f"{etiqueta} (proximamente)", callback_data=f"{CB_PROX}{clave}")
+    return InlineKeyboardButton(f"{etiqueta} (próximamente)", callback_data=f"{CB_PROX}{clave}")
 
 
 def menu_por_rol(rol: Rol) -> InlineKeyboardMarkup:
@@ -187,7 +187,7 @@ def _con_cancelar(*filas: list[InlineKeyboardButton]) -> InlineKeyboardMarkup:
 def menu_configuracion() -> InlineKeyboardMarkup:
     return _con_cancelar(
         [
-            _b(E.con(E.VER, "Ver configuracion"), CB_CFG_VER),
+            _b(E.con(E.VER, "Ver configuración"), CB_CFG_VER),
             _b(E.con(E.EDITAR, "Editar datos"), CB_CFG_DATOS),
         ],
         [
@@ -206,7 +206,7 @@ def elegir_dia() -> InlineKeyboardMarkup:
 
 
 def dia_cerrado() -> InlineKeyboardMarkup:
-    return _con_cancelar([_b(E.con(E.CERRADO, "Dia cerrado"), CB_CFG_CERRADO)])
+    return _con_cancelar([_b(E.con(E.CERRADO, "Día cerrado"), CB_CFG_CERRADO)])
 
 
 def elegir_regla() -> InlineKeyboardMarkup:
@@ -293,14 +293,14 @@ def detalle_servicio(servicio_id: str, activo: bool) -> InlineKeyboardMarkup:
 
 
 def sin_descripcion() -> InlineKeyboardMarkup:
-    return _con_cancelar([_b(E.con(E.OMITIR, "Sin descripcion"), CB_SRV_SIN_DESC)])
+    return _con_cancelar([_b(E.con(E.OMITIR, "Sin descripción"), CB_SRV_SIN_DESC)])
 
 
 def elegir_campo_servicio() -> InlineKeyboardMarkup:
     return _con_cancelar(
         [_b(E.con(E.EDITAR, "Nombre"), f"{CB_SRV_CAMPO}n")],
-        [_b(E.con(E.DURACION, "Duracion"), f"{CB_SRV_CAMPO}d")],
-        [_b(E.con(E.NOTA, "Descripcion"), f"{CB_SRV_CAMPO}p")],
+        [_b(E.con(E.DURACION, "Duración"), f"{CB_SRV_CAMPO}d")],
+        [_b(E.con(E.NOTA, "Descripción"), f"{CB_SRV_CAMPO}p")],
     )
 
 
@@ -313,7 +313,7 @@ def menu_catalogo() -> InlineKeyboardMarkup:
     return _con_cancelar(
         [
             _b(E.con(E.SERVICIO, "Servicios"), CB_SRV_MENU),
-            _b(E.con(E.VEHICULO, "Tipos de vehiculo"), CB_TIP_LISTA),
+            _b(E.con(E.VEHICULO, "Tipos de vehículo"), CB_TIP_LISTA),
         ],
         [_b(E.con(E.PRECIO, "Tarifas"), CB_TAR_MENU)],
     )

@@ -9,22 +9,25 @@ from src.shared.errores import ErrorDominio
 
 log = logging.getLogger(__name__)
 
-ENLACE_INVALIDO = f"{E.ERROR} El enlace no es valido. Usa el enlace del lavadero para empezar."
+ENLACE_INVALIDO = f"{E.ERROR} El enlace no es válido. Usa el enlace del lavadero para empezar."
 SIN_PERFIL = f"{E.ERROR} No tienes acceso a este lavadero. Usa el enlace del lavadero para registrarte."
-DESACTIVADO = f"{E.ERROR} Tu acceso a este lavadero esta desactivado. Habla con el administrador."
+DESACTIVADO = f"{E.ERROR} Tu acceso a este lavadero está desactivado. Habla con el administrador."
 NO_AUTORIZADO = f"{E.ERROR} No puedes hacer esto con tu rol."
 NO_ENCONTRADO = f"{E.ERROR} No encontramos lo que buscas."
 
-YA_VINCULADO = f"{E.ERROR} Ese usuario ya esta vinculado como empleado. No se hizo ningun cambio."
+YA_VINCULADO = (
+    f"{E.ERROR} Ese usuario ya está vinculado como {mensajes.ROL_EMPLEADO}. No se hizo ningún "
+    "cambio."
+)
 VINCULACION_NO_PERMITIDA = (
-    f"{E.ERROR} No se puede vincular a ese usuario como empleado: es administrador de este lavadero "
-    "o su cuenta de cliente esta desactivada."
+    f"{E.ERROR} No se puede vincular a ese usuario como {mensajes.ROL_EMPLEADO}: es "
+    f"{mensajes.ROL_ADMINISTRADOR} de este lavadero o su cuenta de {mensajes.ROL_CLIENTE} está desactivada."
 )
 
 _VALIDACION_CONFIG = {
-    "datos_lavadero_invalidos": f"{E.ERROR} Datos no validos: ",
-    "horario_invalido": f"{E.ERROR} Horario no valido: ",
-    "reglas_invalidas": f"{E.ERROR} Reglas no validas: ",
+    "datos_lavadero_invalidos": f"{E.ERROR} Datos no válidos: ",
+    "horario_invalido": f"{E.ERROR} Horario no válido: ",
+    "reglas_invalidas": f"{E.ERROR} Reglas no válidas: ",
 }
 
 _RESERVAS = {

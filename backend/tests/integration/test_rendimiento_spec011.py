@@ -105,8 +105,8 @@ def test_tipos_y_tarifas_max_1_5s_con_50_usuarios_concurrentes_y_1000_reservas(c
             ops = [
                 ("listar_tipos_p0", lambda: api.listar_tipos(ctx, 0, 10)),
                 ("listar_tipos_p2", lambda: api.listar_tipos(ctx, 2, 10)),
-                ("listar_tipos_telegram", lambda: por_telegram(teclados.CB_TIP_LISTA, "Tipos de vehiculo (pagina")),
-                ("detalle_tipo_telegram", lambda: por_telegram(f"{teclados.CB_TIP_VER}{objetivo.id}", "Tipo de vehiculo:")),
+                ("listar_tipos_telegram", lambda: por_telegram(teclados.CB_TIP_LISTA, "Tipos de vehículo (página")),
+                ("detalle_tipo_telegram", lambda: por_telegram(f"{teclados.CB_TIP_VER}{objetivo.id}", "Tipo de vehículo:")),
                 ("servicios_tarifas_telegram", lambda: por_telegram(teclados.CB_TAR_MENU, "Elige un servicio")),
                 ("tarifas_servicio_telegram", lambda: por_telegram(f"{teclados.CB_TAR_SERV}{srv}", "Tarifas de")),
                 ("consultar_tarifas", lambda: api.consultar_tarifas_servicio(srv, ctx, 1, 10)),
