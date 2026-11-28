@@ -12,6 +12,11 @@ CONNECT_TIMEOUT_S = 2
 _resultado: dict[str, str | None] = {}  # "error": None si disponible; texto si fallo
 
 
+def pytest_configure(config: pytest.Config) -> None:
+    config.addinivalue_line(
+        "markers", "interfaz: prueba de presentacion en Telegram fuera de SPEC (sin AC; rama feat/ui-emojis)")
+
+
 def url_pruebas() -> str:
     """Misma base que la config, con 127.0.0.1 en lugar de localhost (evita demoras IPv6)."""
     url = make_url(cargar_config().database_url)
