@@ -93,6 +93,7 @@
     Institución & Universidad de Caldas, Ingeniería de Software 3 \\
     Fecha & 29 de noviembre de 2026 \\
     Versión & 1.0 \\
+    Bot & ReservaLavaderoApp (ID numérico de Telegram: 5255330973) \\
     \bottomrule
   \end{tabular}
   \vfill
@@ -176,18 +177,22 @@ El prototipo cubre:
 
 \begin{enumerate}
   \item Abre Telegram en tu celular o en el computador.
-  \item Busca el bot \usuariobot{} o abre el \textbf{enlace del lavadero} que te compartió el administrador. Ese
+  \item Busca el bot por su nombre de usuario, \usuariobot{} (se llama \textbf{ReservaLavaderoApp}), o abre el \textbf{enlace del lavadero} que te compartió el administrador. Ese
         enlace lleva el identificador del lavadero y equivale a enviar \texttt{/start <identificador\_del\_lavadero>}.
   \item Toca \textbf{Iniciar} (o envía \texttt{/start}).
 \end{enumerate}
 
 Si el administrador te compartió el enlace, úsalo la primera vez: así el bot sabe en qué lavadero te registras.
 
+\textbf{Datos del bot:} el nombre del bot es \textbf{ReservaLavaderoApp} y su ID numérico de Telegram es
+\textbf{5255330973}. El ID numérico identifica al bot, pero para encontrarlo en Telegram se busca por su nombre
+de usuario (\usuariobot{}), no por el ID.
+
 \begin{figure}[htbp]
   \centering
-  % TODO captura: img/inicio-start.png
-  \IfFileExists{img/inicio-start.png}{\includegraphics[width=0.45\textwidth]{img/inicio-start.png}}{\capturapendiente{img/inicio-start.png}}
-  \caption{Bienvenida después de /start}
+  % TODO captura: img/2.1.png
+  \IfFileExists{img/2.1.png}{\includegraphics[width=0.42\textwidth,height=11cm,keepaspectratio]{img/2.1.png}}{\capturapendiente{img/2.1.png}}
+  \caption{Bienvenida de /start con el menú del cliente}
   \label{fig:inicio-start}
 \end{figure}
 
@@ -235,8 +240,8 @@ Un usuario tiene un solo rol en cada lavadero. Si abres el enlace de otro lavade
 
 \begin{figure}[htbp]
   \centering
-  % TODO captura: img/cliente-menu.png
-  \IfFileExists{img/cliente-menu.png}{\includegraphics[width=0.45\textwidth]{img/cliente-menu.png}}{\capturapendiente{img/cliente-menu.png}}
+  % TODO captura: img/2.2.png
+  \IfFileExists{img/2.2.png}{\includegraphics[width=0.42\textwidth,height=11cm,keepaspectratio]{img/2.2.png}}{\capturapendiente{img/2.2.png}}
   \caption{Menú del cliente}
   \label{fig:cliente-menu}
 \end{figure}
@@ -268,7 +273,7 @@ Telegram muestra un botón de menú junto al campo de texto con los comandos del
   \endhead
   /start & Iniciar: te registra o te reconoce y muestra el menú de tu rol. \\
   /miid & Ver mi ID de Telegram: muestra tu número de ID para que el administrador te vincule como empleado. \\
-  /demo\_rol & Demo: cambiar mi rol. Solo existe cuando el bot está en modo de demostración. \\
+  /demo\_rol & Demo: cambiar mi rol. Muestra tres botones de rol. Solo existe cuando el bot está en modo de demostración. \\
   \bottomrule
 \end{longtable}
 
@@ -283,31 +288,36 @@ Entrégalo al administrador del lavadero si te va a vincular como empleado.
 \section{Cambiar de rol en la demostración: /demo\_rol}\label{sec:demo}
 
 \texttt{/demo\_rol} es una herramienta \textbf{solo para pruebas y demostraciones}. No forma parte del producto:
-solo funciona si el bot se inició con el modo demo activado, y solo en el lavadero de demostración.
+solo existe cuando el bot se inició con el modo demo activado (si no está activo, el comando no aparece en el menú y
+el bot responde ``El modo demo no está activo.''), y solo actúa en el lavadero de demostración.
 
 \begin{enumerate}
   \item Asegúrate de tener perfil en el lavadero de demostración (abre antes su enlace con \texttt{/start}).
-  \item Escribe el comando con el rol que quieres:
+  \item Envía \texttt{/demo\_rol} sin nada más. El bot responde con tres botones de rol, uno por fila:
 \begin{mensaje}
-/demo_rol administrador
+Elige el rol que quieres probar en el lavadero de demostración:
 \end{mensaje}
-        Los roles válidos son \texttt{cliente}, \texttt{empleado} y \texttt{administrador}.
-  \item El bot confirma:
+        \boton{Cliente}, \boton{Empleado} y \boton{Administrador}.
+  \item Toca el botón del rol que quieres. El mensaje se edita con el resultado y los botones desaparecen:
 \begin{mensaje}
-Listo. Tu rol pasó de cliente a administrador.
+Listo. Tu rol pasó de cliente a empleado.
 \end{mensaje}
+        Si tocas el rol que ya tienes, el bot responde igual: ``Tu rol pasó de X a X''.
   \item \textbf{Envía \texttt{/start}} para ver el menú del nuevo rol. El menú no cambia solo.
 \end{enumerate}
 
-Si escribes el comando sin rol o con un rol que no existe, el bot muestra el uso: ``Uso: /demo\_rol
-<cliente|empleado|administrador>''. Otros mensajes posibles: ``El modo demo no está activo.'' y ``No tienes perfil
-activo en el lavadero demo. Primero abre /start con su enlace.''
+\textbf{Atajo:} también puedes escribir el rol directamente, por ejemplo \texttt{/demo\_rol administrador}. Los roles
+válidos son \texttt{cliente}, \texttt{empleado} y \texttt{administrador}. Si escribes un rol que no existe, el bot
+responde ``Rol no válido.'' y muestra el uso: ``Uso: /demo\_rol <cliente|empleado|administrador>''.
+
+Otros mensajes posibles: ``Este botón ya no está disponible. Envía /demo\_rol de nuevo.'' (tocaste un botón viejo),
+``El modo demo no está activo.'' y ``No tienes perfil activo en el lavadero demo. Primero abre /start con su enlace.''
 
 \begin{figure}[htbp]
   \centering
-  % TODO captura: img/demo-rol.png
-  \IfFileExists{img/demo-rol.png}{\includegraphics[width=0.45\textwidth]{img/demo-rol.png}}{\capturapendiente{img/demo-rol.png}}
-  \caption{Cambio de rol con /demo\_rol}
+  % TODO captura: img/3.2.png
+  \IfFileExists{img/3.2.png}{\includegraphics[width=0.42\textwidth,height=11cm,keepaspectratio]{img/3.2.png}}{\capturapendiente{img/3.2.png}}
+  \caption{Cambio de rol con /demo\_rol y menú del nuevo rol con /start}
   \label{fig:demo-rol}
 \end{figure}
 
@@ -356,15 +366,15 @@ Si intentas algo que tu rol no permite, el bot responde ``No puedes hacer esto c
 \begin{figure}[htbp]
   \centering
   % TODO captura: img/empleado-menu.png
-  \IfFileExists{img/empleado-menu.png}{\includegraphics[width=0.45\textwidth]{img/empleado-menu.png}}{\capturapendiente{img/empleado-menu.png}}
+  \IfFileExists{img/empleado-menu.png}{\includegraphics[width=0.42\textwidth,height=11cm,keepaspectratio]{img/empleado-menu.png}}{\capturapendiente{img/empleado-menu.png}}
   \caption{Menú del empleado}
   \label{fig:empleado-menu}
 \end{figure}
 
 \begin{figure}[htbp]
   \centering
-  % TODO captura: img/admin-menu.png
-  \IfFileExists{img/admin-menu.png}{\includegraphics[width=0.45\textwidth]{img/admin-menu.png}}{\capturapendiente{img/admin-menu.png}}
+  % TODO captura: img/2.3.png
+  \IfFileExists{img/2.3.png}{\includegraphics[width=0.42\textwidth,height=11cm,keepaspectratio]{img/2.3.png}}{\capturapendiente{img/2.3.png}}
   \caption{Menú del administrador}
   \label{fig:admin-menu}
 \end{figure}
@@ -407,9 +417,9 @@ posible reservarlo.'' Si el lavadero no tiene servicios activos, verás ``No hay
 
 \begin{figure}[htbp]
   \centering
-  % TODO captura: img/cliente-tarifas.png
-  \IfFileExists{img/cliente-tarifas.png}{\includegraphics[width=0.45\textwidth]{img/cliente-tarifas.png}}{\capturapendiente{img/cliente-tarifas.png}}
-  \caption{Detalle de un servicio con sus precios}
+  % TODO captura: img/4.1.png
+  \IfFileExists{img/4.1.png}{\includegraphics[width=0.42\textwidth,height=11cm,keepaspectratio]{img/4.1.png}}{\capturapendiente{img/4.1.png}}
+  \caption{Lista de servicios del lavadero}
   \label{fig:cliente-tarifas}
 \end{figure}
 
@@ -457,16 +467,16 @@ valida de nuevo al confirmar.
 
 \begin{figure}[htbp]
   \centering
-  % TODO captura: img/cliente-disponibilidad.png
-  \IfFileExists{img/cliente-disponibilidad.png}{\includegraphics[width=0.45\textwidth]{img/cliente-disponibilidad.png}}{\capturapendiente{img/cliente-disponibilidad.png}}
-  \caption{Horas libres de un servicio}
+  % TODO captura: img/4.2.png
+  \IfFileExists{img/4.2.png}{\includegraphics[width=0.42\textwidth,height=11cm,keepaspectratio]{img/4.2.png}}{\capturapendiente{img/4.2.png}}
+  \caption{Elegir el servicio para ver su disponibilidad}
   \label{fig:cliente-disponibilidad}
 \end{figure}
 
 \begin{figure}[htbp]
   \centering
   % TODO captura: img/cliente-disponibilidad-sugeridas.png
-  \IfFileExists{img/cliente-disponibilidad-sugeridas.png}{\includegraphics[width=0.45\textwidth]{img/cliente-disponibilidad-sugeridas.png}}{\capturapendiente{img/cliente-disponibilidad-sugeridas.png}}
+  \IfFileExists{img/cliente-disponibilidad-sugeridas.png}{\includegraphics[width=0.42\textwidth,height=11cm,keepaspectratio]{img/cliente-disponibilidad-sugeridas.png}}{\capturapendiente{img/cliente-disponibilidad-sugeridas.png}}
   \caption{Fechas sugeridas cuando no hay cupo}
   \label{fig:cliente-disponibilidad-sugeridas}
 \end{figure}
@@ -518,22 +528,6 @@ registrada'' con los datos de la misma reserva.
 El precio y la duración quedan guardados en tu reserva. Si el lavadero cambia la tarifa después, tu reserva conserva
 el precio con el que la hiciste.
 
-\begin{figure}[htbp]
-  \centering
-  % TODO captura: img/cliente-reservar-resumen.png
-  \IfFileExists{img/cliente-reservar-resumen.png}{\includegraphics[width=0.45\textwidth]{img/cliente-reservar-resumen.png}}{\capturapendiente{img/cliente-reservar-resumen.png}}
-  \caption{Resumen de la reserva antes de confirmar}
-  \label{fig:cliente-reservar-resumen}
-\end{figure}
-
-\begin{figure}[htbp]
-  \centering
-  % TODO captura: img/cliente-reserva-confirmada.png
-  \IfFileExists{img/cliente-reserva-confirmada.png}{\includegraphics[width=0.45\textwidth]{img/cliente-reserva-confirmada.png}}{\capturapendiente{img/cliente-reserva-confirmada.png}}
-  \caption{Reserva confirmada}
-  \label{fig:cliente-reserva-confirmada}
-\end{figure}
-
 \section{Mis reservas}\label{sec:misreservas}
 
 \begin{enumerate}
@@ -572,15 +566,15 @@ servicios realizados.''
 \begin{figure}[htbp]
   \centering
   % TODO captura: img/cliente-mis-reservas.png
-  \IfFileExists{img/cliente-mis-reservas.png}{\includegraphics[width=0.45\textwidth]{img/cliente-mis-reservas.png}}{\capturapendiente{img/cliente-mis-reservas.png}}
+  \IfFileExists{img/cliente-mis-reservas.png}{\includegraphics[width=0.42\textwidth,height=11cm,keepaspectratio]{img/cliente-mis-reservas.png}}{\capturapendiente{img/cliente-mis-reservas.png}}
   \caption{Lista de próximas reservas}
   \label{fig:cliente-mis-reservas}
 \end{figure}
 
 \begin{figure}[htbp]
   \centering
-  % TODO captura: img/cliente-detalle-reserva.png
-  \IfFileExists{img/cliente-detalle-reserva.png}{\includegraphics[width=0.45\textwidth]{img/cliente-detalle-reserva.png}}{\capturapendiente{img/cliente-detalle-reserva.png}}
+  % TODO captura: img/4.7.png
+  \IfFileExists{img/4.7.png}{\includegraphics[width=0.42\textwidth,height=11cm,keepaspectratio]{img/4.7.png}}{\capturapendiente{img/4.7.png}}
   \caption{Detalle de una reserva confirmada}
   \label{fig:cliente-detalle-reserva}
 \end{figure}
@@ -625,8 +619,8 @@ En este flujo, \boton{Cancelar} vuelve directamente al detalle de la reserva sin
 
 \begin{figure}[htbp]
   \centering
-  % TODO captura: img/cliente-modificar-resumen.png
-  \IfFileExists{img/cliente-modificar-resumen.png}{\includegraphics[width=0.45\textwidth]{img/cliente-modificar-resumen.png}}{\capturapendiente{img/cliente-modificar-resumen.png}}
+  % TODO captura: img/4.8.png
+  \IfFileExists{img/4.8.png}{\includegraphics[width=0.42\textwidth,height=11cm,keepaspectratio]{img/4.8.png}}{\capturapendiente{img/4.8.png}}
   \caption{Resumen de modificación}
   \label{fig:cliente-modificar-resumen}
 \end{figure}
@@ -673,14 +667,6 @@ Si tocas \boton{Sí, cancelar reserva} dos veces, el bot responde ``Tu reserva y
 Los valores de 2 horas y 30 días son los de fábrica; el administrador puede cambiarlos en \boton{Configuración}
 \flecha{} \boton{Editar reglas}.
 
-\begin{figure}[htbp]
-  \centering
-  % TODO captura: img/cliente-cancelar-resumen.png
-  \IfFileExists{img/cliente-cancelar-resumen.png}{\includegraphics[width=0.45\textwidth]{img/cliente-cancelar-resumen.png}}{\capturapendiente{img/cliente-cancelar-resumen.png}}
-  \caption{Resumen de cancelación}
-  \label{fig:cliente-cancelar-resumen}
-\end{figure}
-
 \section{Avisos que recibes}\label{sec:avisos}
 
 El bot te envía avisos automáticos sobre tus reservas. El sistema los revisa cada 30 segundos, así que pueden tardar
@@ -725,7 +711,7 @@ Reglas de los recordatorios:
 \begin{figure}[htbp]
   \centering
   % TODO captura: img/aviso-recordatorio.png
-  \IfFileExists{img/aviso-recordatorio.png}{\includegraphics[width=0.45\textwidth]{img/aviso-recordatorio.png}}{\capturapendiente{img/aviso-recordatorio.png}}
+  \IfFileExists{img/aviso-recordatorio.png}{\includegraphics[width=0.42\textwidth,height=11cm,keepaspectratio]{img/aviso-recordatorio.png}}{\capturapendiente{img/aviso-recordatorio.png}}
   \caption{Recordatorio recibido}
   \label{fig:aviso-recordatorio}
 \end{figure}
@@ -755,8 +741,8 @@ actividad para ese día.''
 
 \begin{figure}[htbp]
   \centering
-  % TODO captura: img/empleado-agenda.png
-  \IfFileExists{img/empleado-agenda.png}{\includegraphics[width=0.45\textwidth]{img/empleado-agenda.png}}{\capturapendiente{img/empleado-agenda.png}}
+  % TODO captura: img/5.1.png
+  \IfFileExists{img/5.1.png}{\includegraphics[width=0.42\textwidth,height=11cm,keepaspectratio]{img/5.1.png}}{\capturapendiente{img/5.1.png}}
   \caption{Agenda del día}
   \label{fig:empleado-agenda}
 \end{figure}
@@ -797,8 +783,8 @@ Detalles:
 
 \begin{figure}[htbp]
   \centering
-  % TODO captura: img/empleado-detalle.png
-  \IfFileExists{img/empleado-detalle.png}{\includegraphics[width=0.45\textwidth]{img/empleado-detalle.png}}{\capturapendiente{img/empleado-detalle.png}}
+  % TODO captura: img/5.2.png
+  \IfFileExists{img/5.2.png}{\includegraphics[width=0.42\textwidth,height=11cm,keepaspectratio]{img/5.2.png}}{\capturapendiente{img/5.2.png}}
   \caption{Detalle de una reserva para el empleado}
   \label{fig:empleado-detalle}
 \end{figure}
@@ -822,8 +808,8 @@ recibe avisos.
 
 \begin{figure}[htbp]
   \centering
-  % TODO captura: img/admin-agenda-detalle.png
-  \IfFileExists{img/admin-agenda-detalle.png}{\includegraphics[width=0.45\textwidth]{img/admin-agenda-detalle.png}}{\capturapendiente{img/admin-agenda-detalle.png}}
+  % TODO captura: img/6.1.png
+  \IfFileExists{img/6.1.png}{\includegraphics[width=0.42\textwidth,height=11cm,keepaspectratio]{img/6.1.png}}{\capturapendiente{img/6.1.png}}
   \caption{Detalle de una reserva para el administrador}
   \label{fig:admin-agenda-detalle}
 \end{figure}
@@ -870,8 +856,8 @@ de ofrecerse para reservas nuevas.
 
 \begin{figure}[htbp]
   \centering
-  % TODO captura: img/admin-servicios-tarifas.png
-  \IfFileExists{img/admin-servicios-tarifas.png}{\includegraphics[width=0.45\textwidth]{img/admin-servicios-tarifas.png}}{\capturapendiente{img/admin-servicios-tarifas.png}}
+  % TODO captura: img/6.2.png
+  \IfFileExists{img/6.2.png}{\includegraphics[width=0.42\textwidth,height=11cm,keepaspectratio]{img/6.2.png}}{\capturapendiente{img/6.2.png}}
   \caption{Menú de servicios y tarifas}
   \label{fig:admin-servicios-tarifas}
 \end{figure}
@@ -936,8 +922,8 @@ y \boton{Editar reglas}.
 
 \begin{figure}[htbp]
   \centering
-  % TODO captura: img/admin-configuracion.png
-  \IfFileExists{img/admin-configuracion.png}{\includegraphics[width=0.45\textwidth]{img/admin-configuracion.png}}{\capturapendiente{img/admin-configuracion.png}}
+  % TODO captura: img/6.3.png
+  \IfFileExists{img/6.3.png}{\includegraphics[width=0.42\textwidth,height=11cm,keepaspectratio]{img/6.3.png}}{\capturapendiente{img/6.3.png}}
   \caption{Menú de configuración}
   \label{fig:admin-configuracion}
 \end{figure}
@@ -1021,9 +1007,9 @@ Las reservas existentes no se cancelan ni se modifican.
 
 \begin{figure}[htbp]
   \centering
-  % TODO captura: img/admin-horarios-puestos.png
-  \IfFileExists{img/admin-horarios-puestos.png}{\includegraphics[width=0.45\textwidth]{img/admin-horarios-puestos.png}}{\capturapendiente{img/admin-horarios-puestos.png}}
-  \caption{Horarios y puestos con advertencia de sobrecupo}
+  % TODO captura: img/6.4.png
+  \IfFileExists{img/6.4.png}{\includegraphics[width=0.42\textwidth,height=11cm,keepaspectratio]{img/6.4.png}}{\capturapendiente{img/6.4.png}}
+  \caption{Menú de Horarios y puestos}
   \label{fig:admin-horarios-puestos}
 \end{figure}
 
@@ -1051,8 +1037,8 @@ desactivado, vuelve a ser empleado. No puedes vincular al administrador del lava
 
 \begin{figure}[htbp]
   \centering
-  % TODO captura: img/admin-empleados.png
-  \IfFileExists{img/admin-empleados.png}{\includegraphics[width=0.45\textwidth]{img/admin-empleados.png}}{\capturapendiente{img/admin-empleados.png}}
+  % TODO captura: img/6.5.png
+  \IfFileExists{img/6.5.png}{\includegraphics[width=0.42\textwidth,height=11cm,keepaspectratio]{img/6.5.png}}{\capturapendiente{img/6.5.png}}
   \caption{Lista de empleados}
   \label{fig:admin-empleados}
 \end{figure}
@@ -1112,8 +1098,8 @@ periodo, la ocupación dice ``Sin horario de atención en el periodo.''
 
 \begin{figure}[htbp]
   \centering
-  % TODO captura: img/admin-reporte.png
-  \IfFileExists{img/admin-reporte.png}{\includegraphics[width=0.45\textwidth]{img/admin-reporte.png}}{\capturapendiente{img/admin-reporte.png}}
+  % TODO captura: img/6.6.png
+  \IfFileExists{img/6.6.png}{\includegraphics[width=0.42\textwidth,height=11cm,keepaspectratio]{img/6.6.png}}{\capturapendiente{img/6.6.png}}
   \caption{Resumen de un reporte}
   \label{fig:admin-reporte}
 \end{figure}
@@ -1214,7 +1200,8 @@ consulta. En los pasos de guardar, el reintento se hace tocando de nuevo el bot�
   El ID debe ser un número entero positivo, por ejemplo 123456789. Escríbelo de nuevo o toca Cancelar. & El ID de Telegram no es válido. & Pide a la persona su ID con \texttt{/miid}. \\
   Ese usuario ya está vinculado como empleado. No se hizo ningún cambio. & El ID ya es empleado activo. & No hace falta hacer nada. \\
   No pudimos guardar los cambios. Toca Guardar para reintentar o Cancelar. & Falla técnica al guardar la configuración. & Toca \boton{Guardar} de nuevo. \\
-  El modo demo no está activo. & El bot no está en modo de demostración. & \texttt{/demo\_rol} solo funciona en la demo. \\
+  El modo demo no está activo. & El bot no está en modo de demostración; \texttt{/demo\_rol} solo existe en modo demo. & Usa el bot normal; \texttt{/demo\_rol} solo funciona en la demo. \\
+  Este botón ya no está disponible. Envía /demo\_rol de nuevo. & Tocaste un botón viejo de \texttt{/demo\_rol}. & Envía \texttt{/demo\_rol} de nuevo y toca el rol. \\
 \end{longtable}
 }
 
@@ -1247,8 +1234,9 @@ No. Al modificar solo cambian la fecha y la hora. Cancela la reserva y haz una n
 No. El bot reconoce el segundo toque y responde ``Tu reserva ya estaba registrada''.
 
 \textbf{¿Cómo cambio de rol en la demo?}\\
-Escribe \texttt{/demo\_rol cliente}, \texttt{/demo\_rol empleado} o \texttt{/demo\_rol administrador} y luego envía
-\texttt{/start} para ver el nuevo menú. Solo funciona en el lavadero de demostración y con el modo demo activo.
+Envía \texttt{/demo\_rol}, toca el botón del rol (\boton{Cliente}, \boton{Empleado} o \boton{Administrador}) y luego envía
+\texttt{/start} para ver el nuevo menú. También puedes escribir el rol directamente, por ejemplo \texttt{/demo\_rol cliente}.
+\texttt{/demo\_rol} solo existe en modo demo y solo actúa en el lavadero de demostración.
 
 \textbf{¿Cómo consigo mi ID para que me vinculen como empleado?}\\
 Escribe \texttt{/miid} al bot y entrega el número al administrador.
@@ -1305,7 +1293,7 @@ Estas limitaciones están registradas en \texttt{docs/MEJORAS-PENDIENTES.md}:
   Franja & Bloque de 30 minutos en que se divide el horario. Un servicio ocupa tantas franjas como necesite su duración. \\
   ID de Telegram & Número que identifica tu cuenta de Telegram. Se consulta con \texttt{/miid}. \\
   Lavadero & Establecimiento que usa el bot. Sus datos están separados de los de otros lavaderos. \\
-  Modo demo & Configuración de demostración que habilita \texttt{/demo\_rol}. \\
+  Modo demo & Configuración de demostración que habilita \texttt{/demo\_rol}, el comando que muestra los botones \boton{Cliente}, \boton{Empleado} y \boton{Administrador} para cambiar de rol. Fuera de ese modo el comando no existe. \\
   Ocupación & Porcentaje de franjas ocupadas sobre las disponibles en un periodo. \\
   Puestos & Cantidad de vehículos que el lavadero puede atender al mismo tiempo. \\
   Recordatorio & Aviso antes de la cita; por defecto, 24 horas y 1 hora antes. \\
@@ -1340,7 +1328,7 @@ de Telegram (\texttt{backend/src/interfaces/telegram/}). Las pruebas de cada cri
   2.1 y 2.2 Abrir el bot y registrarte & SPEC-015: AC-015-01, AC-015-02, AC-015-03, AC-015-05 & \texttt{handlers/comun.py}, \texttt{mensajes.py}, \texttt{errores.py} \\
   2.4 El botón Cancelar & AC-001-14, AC-006-14, AC-012-11, AC-014-17 & \texttt{handlers/navegacion.py} \\
   2.5 Menú de comandos (\texttt{/miid}) & SPEC-013: AC-013-04 & \texttt{app.py}, \texttt{handlers/comun.py} \\
-  2.6 \texttt{/demo\_rol} & Fuera de las SPEC (\texttt{docs/DEMO.md}) & \texttt{handlers/demo.py} \\
+  2.6 \texttt{/demo\_rol} (botones de rol) & Fuera de las SPEC (\texttt{docs/DEMO.md}) & \texttt{handlers/demo.py}, \texttt{teclados.demo\_roles()} \\
   3 Roles y permisos & BR-05, BR-06; AC-001-10, AC-002-10, AC-004-14, AC-006-09, AC-007-10, AC-008-10, AC-014-12, AC-015-04 & \texttt{mensajes.py} (\texttt{MENU}), \texttt{teclados.py} (\texttt{menu\_por\_rol}) \\
   4.1 Ver servicios y tarifas & SPEC-001: AC-001-01 a AC-001-14 & \texttt{handlers/consulta\_tarifas.py} \\
   4.2 Ver disponibilidad & SPEC-002: AC-002-01, AC-002-02, AC-002-03, AC-002-06, AC-002-12, AC-002-13 & \texttt{handlers/disponibilidad.py} \\
