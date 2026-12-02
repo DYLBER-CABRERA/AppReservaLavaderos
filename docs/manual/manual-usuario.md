@@ -8,6 +8,7 @@
 | **Institución** | Universidad de Caldas, Ingeniería de Software 3 |
 | **Fecha** | 29 de noviembre de 2026 |
 | **Versión** | 1.0 |
+| **Bot** | ReservaLavaderoApp (ID numérico de Telegram: 5255330973) |
 
 > **Nota para el autor:** el nombre de usuario exacto del bot no aparece en el repositorio (README, `.env.example` ni `docs/`). En este manual se escribe como **@<usuario_del_bot>**. Reemplázalo por el nombre real antes de entregar.
 
@@ -68,12 +69,14 @@ El prototipo cubre:
 ### 2.1 Abrir el bot en Telegram
 
 1. Abre Telegram en tu celular o en el computador.
-2. Busca el bot **@<usuario_del_bot>** o abre el **enlace del lavadero** que te compartió el administrador. Ese enlace lleva el identificador del lavadero y equivale a enviar `/start <identificador_del_lavadero>`.
+2. Busca el bot por su nombre de usuario, **@<usuario_del_bot>** (se llama **ReservaLavaderoApp**), o abre el **enlace del lavadero** que te compartió el administrador. Ese enlace lleva el identificador del lavadero y equivale a enviar `/start <identificador_del_lavadero>`.
 3. Toca **Iniciar** (o envía `/start`).
 
 > Si el administrador te compartió el enlace, úsalo la primera vez: así el bot sabe en qué lavadero te registras.
 
-![Bienvenida después de /start](img/inicio-start.png)
+> **Datos del bot:** el nombre del bot es **ReservaLavaderoApp** y su ID numérico de Telegram es **5255330973**. El ID numérico identifica al bot, pero para encontrarlo en Telegram se busca por su nombre de usuario (**@<usuario_del_bot>**), no por el ID.
+
+![Bienvenida de /start con el menú del cliente](img/2.1.png)
 
 ### 2.2 Registrarte con /start
 
@@ -106,7 +109,7 @@ Si envías algo que no es texto (una foto, un sticker), el bot responde "⚠️ 
 - Las acciones importantes (reservar, modificar, cancelar, guardar) siempre muestran un resumen y esperan tu confirmación. Si no confirmas, no se guarda nada.
 - Usa siempre los botones del **último** mensaje. Un botón de una pantalla vieja puede responder "Esta pantalla ya no está vigente..." o no responder (ver [Limitaciones](#10-limitaciones-conocidas-del-prototipo)).
 
-![Menú del cliente](img/cliente-menu.png)
+![Menú del cliente](img/2.2.png)
 
 ### 2.4 El botón Cancelar
 
@@ -128,7 +131,7 @@ Telegram muestra un botón de menú junto al campo de texto con los comandos del
 |---|---|
 | `/start` | Iniciar: te registra o te reconoce y muestra el menú de tu rol. |
 | `/miid` | Ver mi ID de Telegram: muestra tu número de ID para que el administrador te vincule como empleado. |
-| `/demo_rol` | Demo: cambiar mi rol. Solo existe cuando el bot está en modo de demostración. |
+| `/demo_rol` | Demo: cambiar mi rol. Muestra tres botones de rol. Solo existe cuando el bot está en modo de demostración. |
 
 Además, `/cancelar` funciona en cualquier momento aunque no aparezca en el menú.
 
@@ -140,23 +143,26 @@ Entrégalo al administrador del lavadero si te va a vincular como 🧽 empleado.
 
 ### 2.6 Cambiar de rol en la demostración: /demo_rol
 
-`/demo_rol` es una herramienta **solo para pruebas y demostraciones**. No forma parte del producto: solo funciona si el bot se inició con el modo demo activado, y solo en el lavadero de demostración.
+`/demo_rol` es una herramienta **solo para pruebas y demostraciones**. No forma parte del producto: solo existe cuando el bot se inició con el modo demo activado (si no está activo, el comando no aparece en el menú y el bot responde "El modo demo no está activo."), y solo actúa en el lavadero de demostración.
 
 1. Asegúrate de tener perfil en el lavadero de demostración (abre antes su enlace con `/start`).
-2. Escribe el comando con el rol que quieres:
+2. Envía `/demo_rol` sin nada más. El bot responde con tres botones de rol, uno por fila:
    ```
-   /demo_rol administrador
+   Elige el rol que quieres probar en el lavadero de demostración:
    ```
-   Los roles válidos son `cliente`, `empleado` y `administrador`.
-3. El bot confirma:
+   **[🚗 Cliente]**, **[🧽 Empleado]** y **[👑 Administrador]**.
+3. Toca el botón del rol que quieres. El mensaje se edita con el resultado y los botones desaparecen:
    ```
-   ✅ Listo. Tu rol pasó de 🚗 cliente a 👑 administrador.
+   ✅ Listo. Tu rol pasó de 🚗 cliente a 🧽 empleado.
    ```
+   Si tocas el rol que ya tienes, el bot responde igual: "Tu rol pasó de X a X".
 4. **Envía `/start`** para ver el menú del nuevo rol. El menú no cambia solo.
 
-Si escribes el comando sin rol o con un rol que no existe, el bot muestra el uso: "Uso: /demo_rol <cliente|empleado|administrador>". Otros mensajes posibles: "El modo demo no está activo." y "No tienes perfil activo en el lavadero demo. Primero abre /start con su enlace."
+**Atajo:** también puedes escribir el rol directamente, por ejemplo `/demo_rol administrador`. Los roles válidos son `cliente`, `empleado` y `administrador`. Si escribes un rol que no existe, el bot responde "Rol no válido." y muestra el uso: "Uso: /demo_rol <cliente|empleado|administrador>".
 
-![Cambio de rol con /demo_rol](img/demo-rol.png)
+Otros mensajes posibles: "Este botón ya no está disponible. Envía /demo_rol de nuevo." (tocaste un botón viejo), "El modo demo no está activo." y "No tienes perfil activo en el lavadero demo. Primero abre /start con su enlace."
+
+![Cambio de rol con /demo_rol y menú del nuevo rol con /start](img/3.2.png)
 
 ---
 
@@ -191,7 +197,7 @@ Si intentas algo que tu rol no permite, el bot responde "⚠️ No puedes hacer 
 
 ![Menú del empleado](img/empleado-menu.png)
 
-![Menú del administrador](img/admin-menu.png)
+![Menú del administrador](img/2.3.png)
 
 ---
 
@@ -226,7 +232,7 @@ Consulta qué servicios ofrece el lavadero, cuánto duran y cuánto cuestan para
 
 Si un tipo de vehículo no tiene precio para ese servicio, verás "⚠️ Lavado completo no está disponible para Moto. No es posible reservarlo." Si el lavadero no tiene servicios activos, verás "📭 No hay servicios disponibles en este momento."
 
-![Detalle de un servicio con sus precios](img/cliente-tarifas.png)
+![Lista de servicios del lavadero](img/4.1.png)
 
 ### 4.2 Ver disponibilidad
 
@@ -261,7 +267,7 @@ Toca una fecha sugerida para ver sus horas, o **[🔁 Otra fecha]**. Si ningún 
 
 > Ver disponibilidad no aparta el cupo. Otra persona puede reservar la misma hora antes que tú; la reserva siempre se valida de nuevo al confirmar.
 
-![Horas libres de un servicio](img/cliente-disponibilidad.png)
+![Elegir el servicio para ver su disponibilidad](img/4.2.png)
 
 ![Fechas sugeridas cuando no hay cupo](img/cliente-disponibilidad-sugeridas.png)
 
@@ -303,10 +309,6 @@ Unos segundos después recibes además el aviso de confirmación (ver [4.7 Aviso
 
 > El precio y la duración quedan guardados en tu reserva. Si el lavadero cambia la tarifa después, tu reserva conserva el precio con el que la hiciste.
 
-![Resumen de la reserva antes de confirmar](img/cliente-reservar-resumen.png)
-
-![Reserva confirmada](img/cliente-reserva-confirmada.png)
-
 ### 4.4 Mis reservas
 
 1. En el menú, toca **[📋 Mis reservas]**. El bot pregunta "📋 Mis reservas. ¿Qué quieres ver?".
@@ -336,7 +338,7 @@ Mensajes cuando no hay datos: "📭 Aún no tienes reservas.", "📭 No tienes r
 
 ![Lista de próximas reservas](img/cliente-mis-reservas.png)
 
-![Detalle de una reserva confirmada](img/cliente-detalle-reserva.png)
+![Detalle de una reserva confirmada](img/4.7.png)
 
 ### 4.5 Modificar la fecha de una reserva
 
@@ -370,7 +372,7 @@ Si la nueva hora ya no tiene cupo, el bot ofrece hasta 5 horas libres del mismo 
 
 En este flujo, **[❌ Cancelar]** vuelve directamente al detalle de la reserva sin cambiar nada.
 
-![Resumen de modificación](img/cliente-modificar-resumen.png)
+![Resumen de modificación](img/4.8.png)
 
 ### 4.6 Cancelar una reserva
 
@@ -401,8 +403,6 @@ Si tocas **[✅ Sí, cancelar reserva]** dos veces, el bot responde "⚠️ Tu r
 | Cancelar | Reserva confirmada, a 2 horas o más de la cita | Reserva confirmada, sin límite de 2 horas |
 
 Los valores de 2 horas y 30 días son los de fábrica; el administrador puede cambiarlos en **[⚙️ Configuración]** → **[📏 Editar reglas]**.
-
-![Resumen de cancelación](img/cliente-cancelar-resumen.png)
 
 ### 4.7 Avisos que recibes
 
@@ -453,7 +453,7 @@ Reglas de los recordatorios:
 
 Las reservas finalizadas y canceladas no aparecen en la agenda. Si no hay reservas activas ese día, verás "📭 No hay actividad para ese día."
 
-![Agenda del día](img/empleado-agenda.png)
+![Agenda del día](img/5.1.png)
 
 ### 5.2 Atender reservas: iniciar y finalizar
 
@@ -481,7 +481,7 @@ Detalles:
 - Si tocas el botón dos veces, el bot responde "⚠️ La reserva ya estaba en atención." o "⚠️ La reserva ya estaba finalizada." sin error.
 - Una reserva cancelada no muestra datos: "⚠️ La reserva ya no está activa."
 
-![Detalle de una reserva para el empleado](img/empleado-detalle.png)
+![Detalle de una reserva para el empleado](img/5.2.png)
 
 ---
 
@@ -497,7 +497,7 @@ El administrador abre **[📅 Agenda del día]** igual que el empleado (ver [5.1
 
 El cliente siempre recibe el aviso de cambio o de cancelación. El administrador ve el resultado en pantalla y no recibe avisos.
 
-![Detalle de una reserva para el administrador](img/admin-agenda-detalle.png)
+![Detalle de una reserva para el administrador](img/6.1.png)
 
 #### 6.1.1 Modificar la fecha a nombre del cliente
 
@@ -530,7 +530,7 @@ En el menú, toca **[💲 Servicios y tarifas]**. El bot pregunta "💲 Servicio
 
 > Los servicios, tipos y tarifas no se borran: se desactivan. Desactivar no cancela las reservas ya hechas; solo deja de ofrecerse para reservas nuevas.
 
-![Menú de servicios y tarifas](img/admin-servicios-tarifas.png)
+![Menú de servicios y tarifas](img/6.2.png)
 
 #### 6.2.1 Servicios
 
@@ -572,7 +572,7 @@ Las reservas ya hechas conservan su precio. Puedes definir la tarifa de un servi
 
 En el menú, toca **[⚙️ Configuración]**. Verás **[📋 Ver configuración]**, **[✏️ Editar datos]**, **[🕒 Editar horario]** y **[📏 Editar reglas]**.
 
-![Menú de configuración](img/admin-configuracion.png)
+![Menú de configuración](img/6.3.png)
 
 #### 6.3.1 Datos del lavadero
 
@@ -626,7 +626,7 @@ Los **puestos** son cuántos vehículos se pueden atender al mismo tiempo. El d�
 3. **[🕒 Horario de atención]** abre el mismo flujo de [6.3.2 Horario](#632-horario).
 4. **[⏱️ Duración de servicios]** abre la lista de servicios; la duración se edita como en [6.2.1 Servicios](#621-servicios).
 
-![Horarios y puestos con advertencia de sobrecupo](img/admin-horarios-puestos.png)
+![Menú de Horarios y puestos](img/6.4.png)
 
 ### 6.5 Empleados
 
@@ -642,7 +642,7 @@ Los **puestos** son cuántos vehículos se pueden atender al mismo tiempo. El d�
 
 Si vinculas a alguien que ya es cliente del lavadero, pasa a ser empleado y conserva su historial. Si estaba desactivado, vuelve a ser empleado. No puedes vincular al administrador del lavadero.
 
-![Lista de empleados](img/admin-empleados.png)
+![Lista de empleados](img/6.5.png)
 
 ### 6.6 Reportes
 
@@ -680,7 +680,7 @@ Total: 12
 
 Si no hubo reservas, el resumen muestra ceros y "📭 Sin reservas en el periodo." Si el lavadero no tiene horario en el periodo, la ocupación dice "Sin horario de atención en el periodo."
 
-![Resumen de un reporte](img/admin-reporte.png)
+![Resumen de un reporte](img/6.6.png)
 
 ---
 
@@ -758,7 +758,8 @@ Cuando una consulta falla por un problema técnico, el bot ofrece el botón **[�
 | ⚠️ El ID debe ser un número entero positivo, por ejemplo 123456789. Escríbelo de nuevo o toca Cancelar. | El ID de Telegram no es válido. | Pide a la persona su ID con `/miid`. |
 | ⚠️ Ese usuario ya está vinculado como 🧽 empleado. No se hizo ningún cambio. | El ID ya es empleado activo. | No hace falta hacer nada. |
 | ⚠️ No pudimos guardar los cambios. Toca Guardar para reintentar o Cancelar. | Falla técnica al guardar la configuración. | Toca **[✅ Guardar]** de nuevo. |
-| El modo demo no está activo. | El bot no está en modo de demostración. | `/demo_rol` solo funciona en la demo. |
+| El modo demo no está activo. | El bot no está en modo de demostración; `/demo_rol` solo existe en modo demo. | Usa el bot normal; `/demo_rol` solo funciona en la demo. |
+| Este botón ya no está disponible. Envía /demo_rol de nuevo. | Tocaste un botón viejo de `/demo_rol`. | Envía `/demo_rol` de nuevo y toca el rol. |
 
 ---
 
@@ -783,7 +784,7 @@ No. Al modificar solo cambian la fecha y la hora. Cancela la reserva y haz una n
 No. El bot reconoce el segundo toque y responde "⚠️ Tu reserva ya estaba registrada".
 
 **¿Cómo cambio de rol en la demo?**
-Escribe `/demo_rol cliente`, `/demo_rol empleado` o `/demo_rol administrador` y luego envía `/start` para ver el nuevo menú. Solo funciona en el lavadero de demostración y con el modo demo activo.
+Envía `/demo_rol`, toca el botón del rol (**[🚗 Cliente]**, **[🧽 Empleado]** o **[👑 Administrador]**) y luego envía `/start` para ver el nuevo menú. También puedes escribir el rol directamente, por ejemplo `/demo_rol cliente`. `/demo_rol` solo existe en modo demo y solo actúa en el lavadero de demostración.
 
 **¿Cómo consigo mi ID para que me vinculen como empleado?**
 Escribe `/miid` al bot y entrega el número al administrador.
@@ -831,7 +832,7 @@ Estas limitaciones están registradas en `docs/MEJORAS-PENDIENTES.md`:
 | Franja | Bloque de 30 minutos en que se divide el horario. Un servicio ocupa tantas franjas como necesite su duración. |
 | ID de Telegram | Número que identifica tu cuenta de Telegram. Se consulta con `/miid`. |
 | Lavadero | Establecimiento que usa el bot. Sus datos están separados de los de otros lavaderos. |
-| Modo demo | Configuración de demostración que habilita `/demo_rol`. |
+| Modo demo | Configuración de demostración que habilita `/demo_rol`, el comando que muestra los botones **[🚗 Cliente]**, **[🧽 Empleado]** y **[👑 Administrador]** para cambiar de rol. Fuera de ese modo el comando no existe. |
 | Ocupación | Porcentaje de franjas ocupadas sobre las disponibles en un periodo. |
 | Puestos | Cantidad de vehículos que el lavadero puede atender al mismo tiempo. |
 | Recordatorio | Aviso antes de la cita; por defecto, 24 horas y 1 hora antes. |
@@ -855,7 +856,7 @@ Relación entre cada sección del manual, la especificación (SPEC y criterios d
 | 2.1 y 2.2 Abrir el bot y registrarte | SPEC-015: AC-015-01, AC-015-02, AC-015-03, AC-015-05 | `handlers/comun.py`, `mensajes.py`, `errores.py` |
 | 2.4 El botón Cancelar | AC-001-14, AC-006-14, AC-012-11, AC-014-17 | `handlers/navegacion.py` |
 | 2.5 Menú de comandos (`/miid`) | SPEC-013: AC-013-04 | `app.py`, `handlers/comun.py` |
-| 2.6 `/demo_rol` | Fuera de las SPEC (`docs/DEMO.md`) | `handlers/demo.py` |
+| 2.6 `/demo_rol` (botones de rol) | Fuera de las SPEC (`docs/DEMO.md`) | `handlers/demo.py`, `teclados.demo_roles()` |
 | 3 Roles y permisos | BR-05, BR-06; AC-001-10, AC-002-10, AC-004-14, AC-006-09, AC-007-10, AC-008-10, AC-014-12, AC-015-04 | `mensajes.py` (`MENU`), `teclados.py` (`menu_por_rol`) |
 | 4.1 Ver servicios y tarifas | SPEC-001: AC-001-01 a AC-001-14 | `handlers/consulta_tarifas.py` |
 | 4.2 Ver disponibilidad | SPEC-002: AC-002-01, AC-002-02, AC-002-03, AC-002-06, AC-002-12, AC-002-13 | `handlers/disponibilidad.py` |
