@@ -13,9 +13,9 @@ DEMO_LAVADERO_ID=<uuid del lavadero demo>
 Con `DEMO_MODE=false` (o ausente) el caso de uso no se compone y el comando `/demo_rol` no existe: ni se registra, ni aparece en `/ayuda` ni en los comandos del bot.
 
 ## Uso
-`/demo_rol <cliente|empleado|administrador>`
+`/demo_rol` (con botones) o `/demo_rol <cliente|empleado|administrador>`
 
-Sin argumento, con mas de uno o con un rol invalido, el bot responde con el uso. Siempre actua sobre quien escribe (su `telegram_id`); no acepta ids ajenos.
+Sin argumento, el bot muestra tres botones (Cliente, Empleado, Administrador); al tocar uno se aplica el cambio con el mismo caso de uso y se responde "Listo. Tu rol paso de ... a ...". Con mas de un argumento, el bot responde con el uso; con un rol invalido, responde que no es valido y el uso. Siempre actua sobre quien escribe (su `telegram_id`); no acepta ids ajenos. Los botones usan `callback_data` `dm:<rol>`; un boton viejo con el modo apagado responde que el modo demo no esta activo.
 
 ## Alcance
 - Solo la membresia **propia** y **activa** del usuario.
