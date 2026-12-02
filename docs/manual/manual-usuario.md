@@ -162,7 +162,7 @@ Entrégalo al administrador del lavadero si te va a vincular como 🧽 empleado.
 
 Otros mensajes posibles: "Este botón ya no está disponible. Envía /demo_rol de nuevo." (tocaste un botón viejo), "El modo demo no está activo." y "No tienes perfil activo en el lavadero demo. Primero abre /start con su enlace."
 
-![Cambio de rol con /demo_rol y menú del nuevo rol con /start](img/3.2.png)
+![Menú de /demo_rol con los botones Cliente, Empleado y Administrador](img/2.3.png)
 
 ---
 
@@ -195,9 +195,9 @@ Si intentas algo que tu rol no permite, el bot responde "⚠️ No puedes hacer 
 | 🧽 Empleado | **[📅 Agenda del día]** **[🧽 Atender reservas]** |
 | 👑 Administrador | **[📅 Agenda del día]** **[💲 Servicios y tarifas]** **[⚙️ Configuración]** **[🕒 Horarios y puestos]** **[👥 Empleados]** **[📊 Reportes]** |
 
-![Menú del empleado](img/empleado-menu.png)
+![Menú del empleado](img/3.1.png)
 
-![Menú del administrador](img/2.3.png)
+![Menú del administrador](img/3.2.png)
 
 ---
 
@@ -267,9 +267,9 @@ Toca una fecha sugerida para ver sus horas, o **[🔁 Otra fecha]**. Si ningún 
 
 > Ver disponibilidad no aparta el cupo. Otra persona puede reservar la misma hora antes que tú; la reserva siempre se valida de nuevo al confirmar.
 
-![Elegir el servicio para ver su disponibilidad](img/4.2.png)
+![Elegir el día y ver las horas libres de un servicio](img/4.2.png)
 
-![Fechas sugeridas cuando no hay cupo](img/cliente-disponibilidad-sugeridas.png)
+![Fechas sugeridas cuando no hay cupo](img/4.3.png)
 
 ### 4.3 Reservar turno
 
@@ -309,6 +309,10 @@ Unos segundos después recibes además el aviso de confirmación (ver [4.7 Aviso
 
 > El precio y la duración quedan guardados en tu reserva. Si el lavadero cambia la tarifa después, tu reserva conserva el precio con el que la hiciste.
 
+![Resumen "Revisa tu reserva" con Confirmar y Cancelar](img/4.4.png)
+
+![Reserva confirmada y aviso de confirmación](img/4.5.png)
+
 ### 4.4 Mis reservas
 
 1. En el menú, toca **[📋 Mis reservas]**. El bot pregunta "📋 Mis reservas. ¿Qué quieres ver?".
@@ -336,7 +340,7 @@ Unos segundos después recibes además el aviso de confirmación (ver [4.7 Aviso
 
 Mensajes cuando no hay datos: "📭 Aún no tienes reservas.", "📭 No tienes reservas próximas." y "📭 Aún no tienes servicios realizados."
 
-![Lista de próximas reservas](img/cliente-mis-reservas.png)
+![Mis reservas: Próximas, Historial y lista de reservas](img/4.6.png)
 
 ![Detalle de una reserva confirmada](img/4.7.png)
 
@@ -404,6 +408,8 @@ Si tocas **[✅ Sí, cancelar reserva]** dos veces, el bot responde "⚠️ Tu r
 
 Los valores de 2 horas y 30 días son los de fábrica; el administrador puede cambiarlos en **[⚙️ Configuración]** → **[📏 Editar reglas]**.
 
+![Resumen "Vas a cancelar esta reserva", reserva cancelada y aviso](img/4.9.png)
+
 ### 4.7 Avisos que recibes
 
 El bot te envía avisos automáticos sobre tus reservas. El sistema los revisa cada 30 segundos, así que pueden tardar unos segundos en llegar.
@@ -432,7 +438,7 @@ Reglas de los recordatorios:
 - Un recordatorio solo se envía si la reserva sigue confirmada y la cita no ha pasado. Si el bot estuvo detenido y el recordatorio lleva más de 15 minutos de retraso, ya no se envía. La confirmación, el cambio y la cancelación sí se envían aunque lleguen tarde.
 - Si bloqueaste el bot en Telegram, no recibirás avisos.
 
-![Recordatorio recibido](img/aviso-recordatorio.png)
+![Recordatorio recibido](img/4.10.png)
 
 ---
 
