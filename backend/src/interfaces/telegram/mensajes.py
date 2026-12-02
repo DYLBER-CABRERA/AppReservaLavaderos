@@ -904,6 +904,9 @@ def aviso_cancelacion(lavadero: str, servicio: str, tipo: str, inicio: object) -
 
 
 # ---------------------------------------------------------------- Demo (/demo_rol)
+DEMO_ELEGIR_ROL = "Elige el rol que quieres probar en el lavadero de demostración:"
+DEMO_BOTON_VIEJO = "Este botón ya no está disponible. Envía /demo_rol de nuevo."
+DEMO_NO_ACTIVO = "El modo demo no está activo."
 def demo_rol_cambiado(anterior: Rol, nuevo: Rol) -> str:
     return f"{E.EXITO} Listo. Tu rol pasó de {rol_texto(anterior)} a {rol_texto(nuevo)}."
 

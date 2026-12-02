@@ -8,9 +8,9 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from telegram import BotCommand, Update
-from telegram.ext import Application, CommandHandler, ContextTypes
+from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes
 
-from src.interfaces.telegram import mensajes
+from src.interfaces.telegram import mensajes, teclados
 from src.modules.identidad_acceso.application.demo import CambioRolDemoDto
 from src.modules.identidad_acceso.domain.errores_demo import (
     LavaderoDemoNoConfigurado,
@@ -47,6 +47,9 @@ def crear_handler_demo(cambiar_rol_demo: CambiarRolDemoFn) -> CommandHandler:
         if update.effective_user is None or update.message is None:
             return
         args = context.args or []
+        if not args:  # sin argumento: botones por rol
+            await update.message.reply_text(mensajes.DEMO_ELEGIR_ROL, reply_markup=teclados.demo_roles())
+            return
         if len(args) != 1:
             await update.message.reply_text(USO)
             return
@@ -60,8 +63,36 @@ def crear_handler_demo(cambiar_rol_demo: CambiarRolDemoFn) -> CommandHandler:
     return CommandHandler("demo_rol", demo_rol)
 
 
+def crear_handler_demo_boton(cambiar_rol_demo: CambiarRolDemoFn | None) -> CallbackQueryHandler:
+    """Botones dm:<rol>. Con el modo apagado (None) solo avisa; no cambia nada."""
+
+    async def boton(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        query = update.callback_query
+        if query is None:
+            return
+        if update.effective_user is None or cambiar_rol_demo is None:
+            await query.answer(mensajes.DEMO_NO_ACTIVO, show_alert=True)
+            return
+        rol = (query.data or "")[len(teclados.CB_DEMO):]
+        try:
+            cambio = cambiar_rol_demo(update.effective_user.id, rol)
+        except ErrorDominio as e:
+            await query.answer()
+            texto = mensajes.DEMO_BOTON_VIEJO if isinstance(e, RolInvalido) else mensaje_error_demo(e)
+            await query.edit_message_text(texto)
+            return
+        await query.answer()
+        await query.edit_message_text(mensajes.demo_rol_cambiado(cambio.rol_anterior, cambio.rol_nuevo))
+
+    return CallbackQueryHandler(boton, pattern=f"^{teclados.CB_DEMO}")
+
+
 def registrar_demo(application: Application, cambiar_rol_demo: CambiarRolDemoFn | None) -> bool:
-    """Registra /demo_rol solo si el modo demo esta compuesto. Devuelve si se registro."""
+    """Registra /demo_rol solo si el modo demo esta compuesto. Devuelve si se registro.
+
+    Con el modo apagado el comando no existe, pero un boton viejo dm:* recibe un aviso.
+    """
+    application.add_handler(crear_handler_demo_boton(cambiar_rol_demo))
     if cambiar_rol_demo is None:
         return False
     application.add_handler(crear_handler_demo(cambiar_rol_demo))

@@ -10,6 +10,7 @@ from src.interfaces.telegram.mensajes import DIAS_SEMANA, MENU, REGLAS
 from src.shared.contexto import Rol
 
 CB_CANCELAR = "cancelar"
+CB_DEMO = "dm:"  # + rol (cliente|empleado|administrador): maximo 16 bytes
 CB_PROX = "prox:"
 CB_CFG_MENU = "cfg:menu"
 CB_CFG_VER = "cfg:ver"
@@ -695,3 +696,13 @@ def dp_sugerencias(servicio_id: str, fechas: list[tuple[str, date]]) -> InlineKe
 def dp_sin_disponibilidad(servicio_id: str, fecha: date) -> InlineKeyboardMarkup:
     """Sin ningun dia con cupo: sin botones de fecha (AC-002-03)."""
     return _con_cancelar([_b(ACTUALIZAR, dp_dia_callback(servicio_id, fecha))])
+
+
+def demo_roles() -> InlineKeyboardMarkup:
+    """/demo_rol sin argumento: un boton por rol (modo demo)."""
+    roles = ((E.ROL_CLIENTE, "Cliente", Rol.CLIENTE), (E.ROL_EMPLEADO, "Empleado", Rol.EMPLEADO),
+             (E.ROL_ADMINISTRADOR, "Administrador", Rol.ADMINISTRADOR))
+    return InlineKeyboardMarkup(
+        [[InlineKeyboardButton(E.con(emoji, nombre), callback_data=f"{CB_DEMO}{rol.value}")]
+         for emoji, nombre, rol in roles]
+    )
