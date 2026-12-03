@@ -27,7 +27,7 @@ source .venv/Scripts/activate     # Git Bash en Windows
 python -m src.bootstrap           # arranca el bot; se detiene con Ctrl + C
 ```
 
-En PowerShell activa el entorno con `.venvScriptsActivate.ps1`; en CMD, con `.venvScriptsctivate.bat`.
+En PowerShell activa el entorno con `.venv\Scripts\Activate.ps1`; en CMD, con `.venv\Scripts\activate.bat`.
 Después abre tu bot en Telegram y envía `/start`. Si cambias de rama o de código, detén el bot y vuelve a arrancarlo.
 
 ## Requisitos
