@@ -1,0 +1,112 @@
+{
+  "escenas": [
+    {
+      "id": "cli-inicio",
+      "rol": "cliente",
+      "titulo": "Primer ingreso con /start",
+      "duracion": 10.0
+    },
+    {
+      "id": "cli-tarifas",
+      "rol": "cliente",
+      "titulo": "Ver servicios y tarifas",
+      "duracion": 17.0
+    },
+    {
+      "id": "cli-disponibilidad",
+      "rol": "cliente",
+      "titulo": "Ver disponibilidad",
+      "duracion": 20.0
+    },
+    {
+      "id": "cli-reservar",
+      "rol": "cliente",
+      "titulo": "Reservar un turno",
+      "duracion": 38.0
+    },
+    {
+      "id": "cli-doble-toque",
+      "rol": "cliente",
+      "titulo": "Doble toque en Confirmar: no se duplica",
+      "duracion": 8.0
+    },
+    {
+      "id": "cli-aviso",
+      "rol": "cliente",
+      "titulo": "Aviso de confirmación",
+      "duracion": 5.0
+    },
+    {
+      "id": "cli-recordatorio",
+      "rol": "cliente",
+      "titulo": "Recordatorio antes de la cita",
+      "duracion": 6.0
+    },
+    {
+      "id": "cli-mis-reservas",
+      "rol": "cliente",
+      "titulo": "Mis reservas y detalle",
+      "duracion": 19.0
+    },
+    {
+      "id": "cli-modificar",
+      "rol": "cliente",
+      "titulo": "Modificar la fecha",
+      "duracion": 22.0
+    },
+    {
+      "id": "cli-cancelar",
+      "rol": "cliente",
+      "titulo": "Cancelar la reserva",
+      "duracion": 31.0
+    },
+    {
+      "id": "emp-agenda",
+      "rol": "empleado",
+      "titulo": "Agenda del día y detalle",
+      "duracion": 18.0
+    },
+    {
+      "id": "emp-atencion",
+      "rol": "empleado",
+      "titulo": "Iniciar y finalizar la atención",
+      "duracion": 17.0
+    },
+    {
+      "id": "adm-menu",
+      "rol": "administrador",
+      "titulo": "Menú del administrador",
+      "duracion": 6.0
+    },
+    {
+      "id": "adm-horarios",
+      "rol": "administrador",
+      "titulo": "Horarios y puestos",
+      "duracion": 20.0
+    },
+    {
+      "id": "adm-tarifas",
+      "rol": "administrador",
+      "titulo": "Servicios y tarifas",
+      "duracion": 32.0
+    },
+    {
+      "id": "adm-empleados",
+      "rol": "administrador",
+      "titulo": "Empleados",
+      "duracion": 36.0
+    },
+    {
+      "id": "adm-gestion",
+      "rol": "administrador",
+      "titulo": "Gestionar una reserva desde la agenda",
+      "duracion": 33.0
+    },
+    {
+      "id": "adm-reportes",
+      "rol": "administrador",
+      "titulo": "Reportes: resumen",
+      "duracion": 15.0
+    }
+  ]
+}
