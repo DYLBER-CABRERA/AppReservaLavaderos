@@ -1,5 +1,7 @@
 # ReservaLavadero: Manual de usuario
 
+<p align="center"><img src="img/logo.jpg" alt="Logo de ReservaLavadero" width="220"></p>
+
 | | |
 |---|---|
 | **Sistema** | ReservaLavadero, bot de Telegram para reservar turnos en un lavadero de vehículos |

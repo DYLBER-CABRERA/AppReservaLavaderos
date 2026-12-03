@@ -13,7 +13,6 @@ Estas figuras muestran el recuadro "Captura pendiente" en el PDF. Guarda cada ca
 | Archivo | Sección del manual | Qué pantalla mostrar |
 |---|---|---|
 | `4.3.png` | 4.2 Ver disponibilidad | Fecha sin cupo con las fechas sugeridas como botones. |
-| `4.10.png` | 4.7 Avisos que recibes | Un aviso recibido (recordatorio) en el chat del cliente. |
 | `6.4.png` | 6.4 Horarios y puestos | Menú de Horarios y puestos (Puestos, Horario de atención, Duración de servicios). |
 
 ## Capturas usadas
