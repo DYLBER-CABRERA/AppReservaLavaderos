@@ -8,12 +8,7 @@ Si una pantalla necesita varias capturas con el mismo número, usa un sufijo (`N
 
 ## Capturas que faltan
 
-Estas figuras muestran el recuadro "Captura pendiente" en el PDF. Guarda cada captura con exactamente este nombre.
-
-| Archivo | Sección del manual | Qué pantalla mostrar |
-|---|---|---|
-| `4.3.png` | 4.2 Ver disponibilidad | Fecha sin cupo con las fechas sugeridas como botones. |
-| `6.4.png` | 6.4 Horarios y puestos | Menú de Horarios y puestos (Puestos, Horario de atención, Duración de servicios). |
+Ninguna: todas las figuras del manual tienen su captura.
 
 ## Capturas usadas
 
@@ -37,6 +32,7 @@ Estas figuras muestran el recuadro "Captura pendiente" en el PDF. Guarda cada ca
 | `6.1.png` | 6.1 Agenda con gestión | Detalle de una reserva visto por el administrador. |
 | `6.2.png` | 6.2 Servicios y tarifas | Menú con Servicios, Tipos de vehículo y Tarifas. |
 | `6.3.png` | 6.3 Configuración | Menú de configuración. |
+| `6.4.png` | 6.4 Horarios y puestos | Menú de Horarios y puestos. |
 | `6.5.png` | 6.5 Empleados | Lista de empleados con el botón Desactivar de cada uno. |
 | `6.6.png` | 6.6 Reportes | Página 1 de un reporte. |
 

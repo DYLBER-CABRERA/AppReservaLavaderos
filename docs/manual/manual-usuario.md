@@ -271,8 +271,6 @@ Toca una fecha sugerida para ver sus horas, o **[🔁 Otra fecha]**. Si ningún 
 
 ![Elegir el día y ver las horas libres de un servicio](img/4.2.png)
 
-![Fechas sugeridas cuando no hay cupo](img/4.3.png)
-
 ### 4.3 Reservar turno
 
 La reserva se confirma automáticamente si hay cupo durante toda la duración del servicio. El bot te pide los datos en este orden: tipo de vehículo, servicio, fecha, hora y observaciones.
