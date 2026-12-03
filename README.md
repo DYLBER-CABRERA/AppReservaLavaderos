@@ -16,6 +16,20 @@ Telegram es la única interfaz (BR-11). Cada lavadero tiene sus datos separados 
 > Estado: las 15 SPEC y los ADR siguen en **borrador pendiente de aprobación del estudiante**
 > (ver [`docs/decisiones/CHECKLIST-APROBACION.md`](docs/decisiones/CHECKLIST-APROBACION.md)).
 
+## Cómo correr el programa (arranque rápido)
+
+Cuando ya hiciste la [puesta en marcha](#puesta-en-marcha) una vez, desde la raíz del repositorio:
+
+```bash
+docker compose up -d              # PostgreSQL (Docker Desktop debe estar abierto)
+cd backend
+source .venv/Scripts/activate     # Git Bash en Windows
+python -m src.bootstrap           # arranca el bot; se detiene con Ctrl + C
+```
+
+En PowerShell activa el entorno con `.venvScriptsActivate.ps1`; en CMD, con `.venvScriptsctivate.bat`.
+Después abre tu bot en Telegram y envía `/start`. Si cambias de rama o de código, detén el bot y vuelve a arrancarlo.
+
 ## Requisitos
 
 - Python 3.12
@@ -82,7 +96,7 @@ perfil. El script **no** carga horario, servicios, tipos de vehículo ni tarifas
 administrador en el bot (sin horario de atención no hay franjas para reservar).
 
 Para probar los tres roles con una sola cuenta, pon `DEMO_MODE=true` y `DEMO_LAVADERO_ID=<lavadero_id>` en `.env`
-y usa `/demo_rol cliente|empleado|administrador` ([`docs/DEMO.md`](docs/DEMO.md)).
+y usa `/demo_rol` (muestra un botón por rol; también acepta `/demo_rol cliente|empleado|administrador`) ([`docs/DEMO.md`](docs/DEMO.md)).
 
 ### 6. Arrancar el bot
 
