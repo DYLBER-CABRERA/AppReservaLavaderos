@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' file:; style-src 'unsafe-inline'; img-src data:">
+<title>ReservaLavadero - simulador para el video</title>
+<link rel="icon" href="data:,">
+<style>
+/* Sin transiciones ni animaciones CSS: todo lo que se mueve sale de setTime(t). */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #070b11; }
+body { font-family: "Segoe UI", system-ui, sans-serif, "Segoe UI Emoji"; color: #fff; }
+#escenario { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 40%, #17263a 0%, #0b121c 55%, #070b11 100%); }
+
+#izquierda { position: absolute; left: 90px; top: 300px; width: 520px; }
+#chip { display: inline-block; font-size: 26px; font-weight: 600; padding: 10px 24px; border-radius: 40px;
+  border: 2px solid var(--color); color: var(--color); background: rgba(255,255,255,.04); }
+#titulo { margin-top: 30px; font-size: 58px; line-height: 1.12; font-weight: 700; }
+#numero { margin-top: 26px; font-size: 24px; color: #7f93a8; }
+#progreso { margin-top: 14px; width: 360px; height: 6px; border-radius: 3px; background: #1d2a3a; }
+#progreso div { height: 100%; border-radius: 3px; background: var(--color); }
+
+#derecha { position: absolute; right: 120px; top: 300px; width: 400px; }
+.rol { display: flex; align-items: center; gap: 20px; padding: 22px 26px; margin-bottom: 22px; border-radius: 20px;
+  border: 2px solid #1d2a3a; background: rgba(255,255,255,.02); opacity: .4; }
+.rol.activo { opacity: 1; border-color: var(--color); background: rgba(255,255,255,.08); }
+.rol .icono { font-size: 46px; font-family: "Segoe UI Emoji", sans-serif; }
+.rol .nombre { font-size: 30px; font-weight: 600; }
+
+#onda { position: absolute; left: 0; bottom: 14px; width: 1920px; height: 66px; display: flex; align-items: center;
+  justify-content: center; gap: 7px; }
+#onda i { display: block; width: 6px; border-radius: 3px; background: var(--color); opacity: .55; }
+
+#telefono { position: absolute; left: 670px; top: 14px; width: 580px; height: 974px; border-radius: 54px;
+  background: #05070a; padding: 12px; border: 2px solid #2b3a4d; box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+#pantalla { position: relative; width: 100%; height: 100%; border-radius: 42px; overflow: hidden; background: #0e1621;
+  display: flex; flex-direction: column; }
+#estado { height: 38px; flex: none; display: flex; justify-content: space-between; align-items: center;
+  padding: 4px 34px 0; background: #17212b; font-size: 16px; font-weight: 600; }
+#cabecera { height: 66px; flex: none; display: flex; align-items: center; gap: 14px; padding: 0 20px;
+  background: #17212b; border-bottom: 1px solid #0a1018; }
+#cabecera .atras { font-size: 30px; color: #6ab3f3; }
+#avatar { width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(135deg,#46b2e0,#2b6fd0);
+  display: flex; align-items: center; justify-content: center; font-size: 24px; font-family: "Segoe UI Emoji"; }
+#cabecera .n { font-size: 20px; font-weight: 600; }
+#cabecera .s { font-size: 15px; color: #7f93a8; }
+#cabecera .s.escribe { color: #6ab3f3; }
+#chat { position: relative; flex: 1; overflow: hidden; }
+#mensajes { position: absolute; left: 0; right: 0; top: 0; padding: 12px 14px; }
+.item { display: flow-root; padding-top: 8px; }
+.fecha { text-align: center; }
+.fecha span { display: inline-block; font-size: 14px; padding: 3px 12px; border-radius: 14px; background: #1c2a38; }
+.grupo { width: 468px; }
+.burbuja { background: #182533; border-radius: 6px 16px 16px 16px; padding: 9px 13px 6px; width: fit-content;
+  max-width: 100%; }
+.grupo.kb .burbuja { width: 100%; }
+.grupo.mio { margin-left: auto; display: flex; justify-content: flex-end; }
+.mio .burbuja { background: #2b5278; border-radius: 16px 16px 6px 16px; max-width: 420px; }
+.texto { font-size: 17px; line-height: 1.34; white-space: pre-wrap; overflow-wrap: anywhere; }
+.hora { text-align: right; font-size: 12px; color: #7f93a8; line-height: 1.2; }
+.mio .hora { color: #8fbbe0; }
+.aviso .burbuja { box-shadow: 0 0 0 2px rgba(106,179,243,var(--brillo)); }
+.fila { display: flex; gap: 4px; margin-top: 4px; }
+.boton { position: relative; flex: 1 1 0; min-width: 0; height: 38px; line-height: 38px; text-align: center;
+  font-size: 15.5px; font-weight: 500; border-radius: 8px; background: #2b3b4e; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; padding: 0 6px; }
+.boton .onda-toque { position: absolute; border-radius: 50%; background: #fff; pointer-events: none; }
+.puntos { display: inline-flex; gap: 6px; padding: 13px 15px; background: #182533; border-radius: 6px 16px 16px 16px; }
+.puntos i { width: 8px; height: 8px; border-radius: 50%; background: #7f93a8; }
+#entrada { flex: none; min-height: 62px; display: flex; align-items: center; gap: 12px; padding: 10px 18px;
+  background: #17212b; font-size: 17px; }
+#campo { flex: 1; line-height: 1.35; white-space: pre-wrap; }
+#campo.vacio { color: #66798d; }
+#cursor { display: inline-block; width: 2px; height: 19px; vertical-align: -3px; background: #6ab3f3; }
+#enviar { font-size: 24px; color: #66798d; }
+#enviar.activo { color: #6ab3f3; }
+#toast { position: absolute; left: 50px; right: 50px; top: 45%; padding: 18px; border-radius: 14px; text-align: center;
+  background: #22303f; font-size: 17px; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+</style>
+</head>
+<body>
+<div id="escenario">
+  <div id="izquierda">
+    <div id="chip"></div>
+    <div id="titulo"></div>
+    <div id="numero"></div>
+    <div id="progreso"><div></div></div>
+  </div>
+  <div id="telefono">
+    <div id="pantalla">
+      <div id="estado"><span id="reloj"></span><span>▮▮▮ 5G 🔋</span></div>
+      <div id="cabecera">
+        <span class="atras">‹</span><div id="avatar">🚗</div>
+        <div><div class="n">ReservaLavadero</div><div class="s" id="subtitulo">bot</div></div>
+      </div>
+      <div id="chat"><div id="mensajes"></div></div>
+      <div id="entrada"><span>📎</span><div id="campo"></div><span id="enviar">➤</span></div>
+      <div id="toast" hidden></div>
+    </div>
+  </div>
+  <div id="derecha"></div>
+  <div id="onda"></div>
+</div>
+
+<script src="escenas.js"></script>
+<script>
+"use strict";
+const ROLES = {
+  cliente:       { icono: "🚗", nombre: "Cliente",       color: "#4fb3ff" },
+  empleado:      { icono: "🧽", nombre: "Empleado",      color: "#5fd39a" },
+  administrador: { icono: "👑", nombre: "Administrador", color: "#ffc24d" },
+};
+const BARRAS = 90;
+const $ = (id) => document.getElementById(id);
+
+if (!window.ESCENAS || !window.TIMELINE) {
+  throw new Error("Falta escenas.js: ejecuta capturar_escenas.py --solo-incrustar");
+}
+const DATOS = new Map(window.ESCENAS.escenas.map((e, i) => [e.id, { ...e, orden: i }]));
+const LINEA = [];
+let acumulado = 0;
+for (const t of window.TIMELINE.escenas) {
+  LINEA.push({ ...t, inicio: acumulado, datos: DATOS.get(t.id) });
+  acumulado += t.duracion;
+}
+const TOTAL = acumulado;
+
+// Peso de cada paso (en segundos "naturales"); igual que duracion_sugerida() del script de captura.
+function peso(p) {
+  if (p.t === "usuario") return 0.9 + 0.05 * p.texto.length;
+  if (p.t === "toca") return 1.3;
+  if (p.t === "bot") return 0.8 + Math.min(4.0, 0.8 + 0.012 * p.texto.length);
+  if (p.t === "fecha") return 0.6;
+  return 2.0;
+}
+const acotar = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const suave = (x) => 1 - Math.pow(1 - acotar(x), 3);
+
+function nodo(clase, texto) {
+  const d = document.createElement("div");
+  if (clase) d.className = clase;
+  if (texto !== undefined) d.textContent = texto;
+  return d;
+}
+
+function itemFecha(p) {
+  const item = nodo("item fecha");
+  const s = document.createElement("span");
+  s.textContent = p.texto;
+  item.appendChild(s);
+  return item;
+}
+
+function itemUsuario(p) {
+  const item = nodo("item"), grupo = nodo("grupo mio"), b = nodo("burbuja");
+  b.append(nodo("texto", p.texto), nodo("hora", p.hora + " ✓✓"));
+  grupo.appendChild(b);
+  item.appendChild(grupo);
+  return item;
+}
+
+function itemBot(p) {
+  const aviso = p.origen === "aviso";
+  const item = nodo("item" + (aviso ? " aviso" : ""));
+  const grupo = nodo("grupo" + (p.teclado.length ? " kb" : ""));
+  const b = nodo("burbuja");
+  b.append(nodo("texto", p.texto), nodo("hora", p.hora));
+  grupo.appendChild(b);
+  p.teclado.forEach((fila, i) => {
+    const f = nodo("fila");
+    fila.forEach((etiqueta, j) => {
+      const boton = nodo("boton", etiqueta);
+      boton.dataset.pos = `${p.id}:${i}:${j}`;
+      f.appendChild(boton);
+    });
+    grupo.appendChild(f);
+  });
+  item.dataset.id = p.id;
+  item.appendChild(grupo);
+  return item;
+}
+
+const CONSTRUIR = { fecha: itemFecha, usuario: itemUsuario, bot: itemBot };
+
+// Mensajes de las escenas anteriores del mismo chat (segun el orden de escenas.json, no el de la linea de tiempo).
+function historia(datos) {
+  const previas = [];
+  let i = datos.orden;
+  while (i > 0 && window.ESCENAS.escenas[i].continua) previas.unshift(window.ESCENAS.escenas[--i]);
+  return previas.flatMap((e) => e.pasos).filter((p) => p.t in CONSTRUIR);
+}
+
+function escenaEn(t) {
+  let k = 0;
+  while (k + 1 < LINEA.length && t >= LINEA[k + 1].inicio) k++;
+  return k;
+}
+
+function setTime(segundos) {
+  const t = acotar(Number(segundos) || 0, 0, TOTAL);
+  const k = escenaEn(t), escena = LINEA[k], rol = ROLES[escena.rol];
+  const tau = t - escena.inicio;
+  const pasos = escena.datos.pasos;
+  // 0.5 "naturales" de entrada y 1.5 de lectura final
+  const naturales = 0.5 + pasos.reduce((s, p) => s + peso(p), 0) + 1.5;
+  const n = tau * naturales / escena.duracion;
+
+  // ---- paneles
+  $("escenario").style.setProperty("--color", rol.color);
+  $("chip").textContent = `${rol.icono} ${rol.nombre}`;
+  $("titulo").textContent = escena.titulo;
+  $("numero").textContent = `Escena ${k + 1} de ${LINEA.length}`;
+  $("progreso").firstElementChild.style.width = (100 * acotar(tau / escena.duracion)).toFixed(2) + "%";
+  const entrada = suave(tau / 0.5);
+  $("izquierda").style.opacity = entrada.toFixed(3);
+  $("izquierda").style.transform = `translateX(${((entrada - 1) * 30).toFixed(1)}px)`;
+  $("derecha").replaceChildren(...Object.entries(ROLES).map(([clave, r]) => {
+    const d = nodo("rol" + (clave === escena.rol ? " activo" : ""));
+    d.style.setProperty("--color", r.color);
+    d.append(nodo("icono", r.icono), nodo("nombre", r.nombre));
+    return d;
+  }));
+  $("onda").replaceChildren(...Array.from({ length: BARRAS }, (_, i) => {
+    const barra = document.createElement("i");
+    const v = Math.abs(Math.sin(t * 5.1 + i * 0.47) * 0.6 + Math.sin(t * 2.3 - i * 0.21) * 0.4);
+    const envolvente = 0.25 + 0.75 * Math.sin(Math.PI * (i + 0.5) / BARRAS);
+    barra.style.height = (6 + 56 * v * envolvente).toFixed(1) + "px";
+    return barra;
+  }));
+
+  // ---- recorrido de los pasos hasta el instante n
+  const lista = $("mensajes");
+  lista.replaceChildren();
+  let hora = "";
+  const agregar = (p) => {
+    const el = CONSTRUIR[p.t](p);
+    lista.appendChild(el);
+    if (p.hora) hora = p.hora;
+    return el;
+  };
+  historia(escena.datos).forEach(agregar);
+
+  let inicio = 0.5, escrito = "", escribiendo = false, toast = null;
+  let nuevo = null;      // { el, avance, desde }: ultimo elemento en entrar (para desplazar suavemente)
+  let toque = null;      // { paso, f }
+  for (const p of pasos) {
+    const d = peso(p), u = n - inicio;
+    inicio += d;
+    if (u < 0) break;
+    const f = u / d;
+    if (p.t === "usuario") {
+      const envio = 0.75 * d;
+      if (u < envio) {
+        const letras = Array.from(p.texto);
+        escrito = letras.slice(0, Math.floor(letras.length * acotar(u / (envio * 0.85)))).join("");
+        hora = p.hora;
+      } else {
+        nuevo = { el: agregar(p), avance: (u - envio) / 0.3 };
+      }
+    } else if (p.t === "toca") {
+      if (f < 1) toque = { paso: p, f };
+    } else if (p.t === "bot") {
+      const espera = p.origen === "aviso" ? 0.3 : 0.8;
+      if (u < espera) {
+        if (p.origen !== "aviso") {
+          const item = nodo("item"), puntos = nodo("puntos");
+          for (let i = 0; i < 3; i++) {
+            const punto = document.createElement("i");
+            punto.style.opacity = (0.35 + 0.65 * Math.max(0, Math.sin(t * 8 - i * 1.1))).toFixed(3);
+            puntos.appendChild(punto);
+          }
+          item.appendChild(puntos);
+          lista.appendChild(item);
+          nuevo = { el: item, avance: u / 0.25 };
+          escribiendo = true;
+        }
+      } else {
+        const el = agregar(p);
+        nuevo = { el, avance: (u - espera) / 0.35, desde: p.origen === "aviso" ? 0 : 50 };
+        if (p.origen === "aviso") el.style.setProperty("--brillo", (1 - acotar((u - espera) / (d - espera))).toFixed(3));
+      }
+    } else if (p.t === "fecha") {
+      nuevo = { el: agregar(p), avance: u / 0.3 };
+    } else if (p.t === "toast" && f < 1) {
+      toast = p;
+    }
+  }
+
+  // ---- desplazamiento (siempre anclado abajo)
+  const alto = $("chat").clientHeight;
+  let fondo = lista.offsetHeight;
+  if (nuevo) {
+    const e = suave(nuevo.avance);
+    const antes = fondo - nuevo.el.offsetHeight + Math.min(nuevo.desde || 0, nuevo.el.offsetHeight);
+    fondo = antes + (fondo - antes) * e;
+    nuevo.el.style.opacity = e.toFixed(3);
+  }
+  lista.style.transform = `translateY(${-Math.round(Math.max(0, fondo - alto))}px)`;
+
+  // ---- boton que se toca: resaltado, pulsacion y onda
+  if (toque) {
+    const { paso, f } = toque;
+    const boton = lista.querySelector(`[data-pos="${paso.msg}:${paso.fila}:${paso.col}"]`);
+    if (boton) {
+      const realce = suave((f - 0.1) / 0.2);
+      const pulsado = f >= 0.5 && f < 0.75;
+      boton.style.background = pulsado ? "#4a86bd" : `rgb(${43 + 12 * realce},${59 + 41 * realce},${78 + 70 * realce})`;
+      boton.style.boxShadow = `0 0 0 ${(2 * realce).toFixed(2)}px #6ab3f3`;
+      if (pulsado) boton.style.transform = "scale(0.96)";
+      if (f >= 0.5) {
+        const r = acotar((f - 0.5) / 0.4), lado = 20 + 220 * r;
+        const circulo = document.createElement("span");
+        circulo.className = "onda-toque";
+        circulo.style.cssText = `width:${lado}px;height:${lado}px;left:calc(50% - ${lado / 2}px);` +
+          `top:${19 - lado / 2}px;opacity:${(0.35 * (1 - r)).toFixed(3)}`;
+        boton.appendChild(circulo);
+      }
+    }
+  }
+
+  // ---- barra de escritura, cabecera y aviso emergente
+  const campo = $("campo");
+  campo.className = escrito ? "" : "vacio";
+  campo.textContent = escrito || "Mensaje";
+  if (escrito) {
+    const cursor = document.createElement("span");
+    cursor.id = "cursor";
+    cursor.style.opacity = Math.floor(t * 2.5) % 2 ? "0.2" : "1";
+    campo.appendChild(cursor);
+  }
+  $("enviar").className = escrito ? "activo" : "";
+  $("subtitulo").textContent = escribiendo ? "escribiendo…" : "bot";
+  $("subtitulo").className = escribiendo ? "s escribe" : "s";
+  $("reloj").textContent = hora || (pasos.find((p) => p.hora) || {}).hora || "";
+  $("toast").hidden = !toast;
+  $("toast").textContent = toast ? toast.texto : "";
+}
+
+window.setTime = setTime;
+window.duracionTotal = () => TOTAL;
+window.escenasEnLinea = () => LINEA.map((e) => ({ id: e.id, rol: e.rol, inicio: e.inicio, duracion: e.duracion }));
+// Instante (s) en que han transcurrido `fraccion` (0..1) del paso `i` de la escena `id` (para verificar).
+window.instanteDePaso = (id, i, fraccion) => {
+  const e = LINEA.find((x) => x.id === id), pasos = e.datos.pasos;
+  const naturales = 0.5 + pasos.reduce((s, p) => s + peso(p), 0) + 1.5;
+  const n = 0.5 + pasos.slice(0, i).reduce((s, p) => s + peso(p), 0) + fraccion * peso(pasos[i]);
+  return e.inicio + n * e.duracion / naturales;
+};
+
+function ajustar() {
+  const escala = Math.min(innerWidth / 1920, innerHeight / 1080);
+  const x = (innerWidth - 1920 * escala) / 2, y = (innerHeight - 1080 * escala) / 2;
+  $("escenario").style.transform = `translate(${x}px, ${y}px) scale(${escala})`;
+}
+addEventListener("resize", ajustar);
+ajustar();
+
+// ---- previsualizacion OPCIONAL (apagada por defecto): ?play=1 o barra espaciadora; flechas para saltar; ?t=12.5
+const parametros = new URLSearchParams(location.search);
+let actual = Number(parametros.get("t")) || 0, reproduciendo = false, anterior = null;
+setTime(actual);
+function cuadro(ms) {
+  if (!reproduciendo) return;
+  if (anterior !== null) actual = Math.min(TOTAL, actual + (ms - anterior) / 1000);
+  anterior = ms;
+  setTime(actual);
+  if (actual >= TOTAL) reproduciendo = false;
+  else requestAnimationFrame(cuadro);
+}
+function alternar() {
+  reproduciendo = !reproduciendo;
+  anterior = null;
+  if (reproduciendo) {
+    if (actual >= TOTAL) actual = 0;
+    requestAnimationFrame(cuadro);
+  }
+}
+addEventListener("keydown", (ev) => {
+  if (ev.code === "Space") { ev.preventDefault(); alternar(); }
+  if (ev.code === "ArrowRight" || ev.code === "ArrowLeft") {
+    actual = acotar(actual + (ev.code === "ArrowRight" ? 1 : -1) * (ev.shiftKey ? 10 : 1), 0, TOTAL);
+    setTime(actual);
+  }
+});
+if (parametros.get("play") === "1") alternar();
+</script>
+</body>
+</html>
